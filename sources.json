@@ -4,9 +4,9 @@
       "abap2UI5": {
         "repository": "abap2UI5/abap2UI5",
         "branch": "702",
-        "commit": "cff97518d545d3f76a1ab7488f0308f36df8617f",
-        "tree": "180459dd8f7fa699268b75b0dd4cc6f4883a4a8d",
-        "date": "2026-11-29T16:24:25Z"
+        "commit": "fc5d3421d326a818167b8322bef0b9aacbcd6554",
+        "tree": "8da9d93f17a2766834f6d4f124c5267e6e411b0a",
+        "date": "2026-11-29T16:45:42Z"
       },
       "popups": {
         "repository": "abap2UI5-addons/popups",
