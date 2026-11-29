@@ -598,15 +598,15 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
     " the table itself, or a data reference to it - see val_as_data_ref
     DATA temp151 LIKE REF TO total.
-DATA temp12 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+DATA temp13 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     GET REFERENCE OF total INTO temp151.
-CLEAR temp12.
-temp12-window = nmax( val1 = window val2 = 1 ).
-temp12-window_total = nmax( val1 = total val2 = 0 ).
-temp12-window_total_ref = temp151.
-temp12-window_event = event.
+CLEAR temp13.
+temp13-window = nmax( val1 = window val2 = 1 ).
+temp13-window_total = nmax( val1 = total val2 = 0 ).
+temp13-window_total_ref = temp151.
+temp13-window_event = event.
 result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = temp12 ).
+                                config = temp13 ).
 
   ENDMETHOD.
 

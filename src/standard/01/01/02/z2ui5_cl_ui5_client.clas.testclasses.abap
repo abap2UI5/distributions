@@ -1617,13 +1617,9 @@ DATA lt_msg TYPE temp4.
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
-    " built statement by statement: the downport rewrites a VALUE table
-    " constructor into INSERTs from one shared work area without clearing it
-    " between rows, so an inline `( )` row would arrive as a copy of its
-    " predecessor instead of an all-initial line
-    DATA lt_tab TYPE ty_t_row.
-    DATA temp93 TYPE ty_s_row.
-    DATA temp94 TYPE ty_s_row.
+    DATA temp93 TYPE ty_t_row.
+    DATA temp94 LIKE LINE OF temp93.
+    DATA lt_tab LIKE temp93.
     DATA temp95 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA lo_ajson LIKE temp95.
     DATA lo_act TYPE REF TO z2ui5_if_ui5_ajs.
@@ -1632,14 +1628,17 @@ DATA lt_msg TYPE temp4.
     DATA ls_nest LIKE temp96.
     DATA temp97 TYPE REF TO lcl_empty_filter_keep_rows.
     CLEAR temp93.
-    temp93-title = `first`.
-    temp93-count = 1.
-    INSERT temp93 INTO TABLE lt_tab.
-    INSERT INITIAL LINE INTO TABLE lt_tab.
+    CLEAR temp94.
+    temp94-title = `first`.
+    temp94-count = 1.
+    INSERT temp94 INTO TABLE temp93.
+    CLEAR temp94.
+    INSERT temp94 INTO TABLE temp93.
     CLEAR temp94.
     temp94-title = `third`.
     temp94-count = 3.
-    INSERT temp94 INTO TABLE lt_tab.
+    INSERT temp94 INTO TABLE temp93.
+    lt_tab = temp93.
 
     temp95 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
     lo_ajson = temp95.

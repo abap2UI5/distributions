@@ -616,7 +616,7 @@ CLASS ltcl_app_shapes IMPLEMENTATION.
     INSERT temp16 INTO TABLE lt_nested_comp.
     " a variable as the handle: a method call in this position is a syntax
     " error on a system ("No method can be specified in the current
-    " position"), which neither abaplint nor the transpiler model
+    " position") and a parser_error of abaplint; the transpiler runs it
     lo_nested = cl_abap_structdescr=>create( lt_nested_comp ).
     CREATE DATA mr_handle_nested TYPE HANDLE lo_nested.
     ASSIGN mr_handle_nested->* TO <row>.
@@ -1016,7 +1016,6 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD bind_all.
 
-    DATA lr_tab TYPE REF TO data.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     DATA temp25 LIKE REF TO mo_app->mv_string.
     DATA temp26 LIKE REF TO mo_app->mv_int.
@@ -1037,6 +1036,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
     DATA temp41 LIKE REF TO mo_app->mo_inner->mo_deeper->mv_inner.
     DATA temp42 LIKE REF TO mo_app->mo_inner_2->mv_inner.
     DATA temp43 LIKE REF TO mo_app->ms_with_oref-o_obj->mv_inner.
+    DATA temp44 TYPE REF TO data.
 
     CLEAR mt_bound.
 
@@ -1096,21 +1096,19 @@ bind( temp42 ).
     GET REFERENCE OF mo_app->ms_with_oref-o_obj->mv_inner INTO temp43.
 bind( temp43 ).
     ASSIGN mo_app->ms_with_dref-r_tab->* TO <tab>.
-    " into a typed variable first - the 7.02 downport declares its temporary
-    " LIKE REF TO the operand, which a generic <tab> cannot give it
-    GET REFERENCE OF <tab> INTO lr_tab.
-    bind( lr_tab ).
+    GET REFERENCE OF <tab> INTO temp44.
+bind( temp44 ).
 
   ENDMETHOD.
 
   METHOD roundtrip.
 
-    DATA temp44 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp45 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp45 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    CREATE OBJECT temp44 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp44->main_attri_db_save_srtti( ).
+    DATA temp46 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    CREATE OBJECT temp45 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp45->main_attri_db_save_srtti( ).
 
     " the container serializes itself with the app AND mt_attri inside -
     " o_typedescr is a REF TO cl_abap_typedescr and does not survive this,
@@ -1129,8 +1127,8 @@ bind( temp43 ).
     ENDIF.
 
     model_renew( ).
-    CREATE OBJECT temp45 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp45->main_attri_db_load( ).
+    CREATE OBJECT temp46 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp46->main_attri_db_load( ).
 
   ENDMETHOD.
 
@@ -1158,11 +1156,11 @@ bind( temp43 ).
 
   METHOD row_exists.
 
-    DATA temp46 LIKE sy-subrc.
+    DATA temp47 LIKE sy-subrc.
     DATA temp2 TYPE xsdboolean.
     READ TABLE mr_attri->* WITH KEY name = iv_name TRANSPORTING NO FIELDS.
-    temp46 = sy-subrc.
-    temp2 = boolc( temp46 = 0 ).
+    temp47 = sy-subrc.
+    temp2 = boolc( temp47 = 0 ).
     result = temp2.
 
   ENDMETHOD.
@@ -1174,8 +1172,8 @@ bind( temp43 ).
     " the descriptor object is rebuilt only where the restore parses a
     " payload. A row without a name is a legacy draft (no TYPE_NAME
     " component) - not a state a roundtrip may produce
-    DATA temp47 LIKE LINE OF mr_attri->*.
-    DATA lr_attri LIKE REF TO temp47.
+    DATA temp48 LIKE LINE OF mr_attri->*.
+    DATA lr_attri LIKE REF TO temp48.
     DATA lv_name LIKE LINE OF mt_bound.
       DATA ls_row TYPE z2ui5_if_ui5_types=>ty_s_attri.
       DATA ls_parent TYPE z2ui5_if_ui5_types=>ty_s_attri.
@@ -1204,8 +1202,8 @@ bind( temp43 ).
   METHOD inv_rows_reachable.
 
     " I3 - every row names data that exists on the instance
-    DATA temp48 LIKE LINE OF mr_attri->*.
-    DATA lr_attri LIKE REF TO temp48.
+    DATA temp49 LIKE LINE OF mr_attri->*.
+    DATA lr_attri LIKE REF TO temp49.
           DATA lr_ref TYPE REF TO data.
     LOOP AT mr_attri->* REFERENCE INTO lr_attri.
       IF lr_attri->name CP `MO_DEAD->*`.
@@ -1305,8 +1303,8 @@ bind( temp43 ).
   METHOD inv_srtti_cleared.
 
     " I8 - a successful restore leaves no payload behind
-    DATA temp49 LIKE LINE OF mr_attri->*.
-    DATA lr_attri LIKE REF TO temp49.
+    DATA temp50 LIKE LINE OF mr_attri->*.
+    DATA lr_attri LIKE REF TO temp50.
     LOOP AT mr_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       cl_abap_unit_assert=>fail( |I8: { lr_attri->name } still carries srtti_data| ).
@@ -1369,73 +1367,73 @@ ENDCLASS.
 CLASS ltcl_01_dissolve IMPLEMENTATION.
 
   METHOD rows_per_form.
-    DATA temp50 TYPE string_table.
-    DATA lt_expected LIKE temp50.
+    DATA temp51 TYPE string_table.
+    DATA lt_expected LIKE temp51.
     DATA lv_name LIKE LINE OF lt_expected.
     DATA temp10 TYPE xsdboolean.
     DATA temp1 LIKE sy-subrc.
 
     mo_model->main_attri_refresh( ).
 
-    CLEAR temp50.
-    INSERT `MV_STRING` INTO TABLE temp50.
-    INSERT `MV_PACKED` INTO TABLE temp50.
-    INSERT `MV_XSTR` INTO TABLE temp50.
-    INSERT `MV_MARKUP` INTO TABLE temp50.
-    INSERT `MS_FLAT` INTO TABLE temp50.
-    INSERT `MS_FLAT-COL1` INTO TABLE temp50.
-    INSERT `MS_DEEP` INTO TABLE temp50.
-    INSERT `MS_DEEP-L1` INTO TABLE temp50.
-    INSERT `MS_DEEP-L1-L2` INTO TABLE temp50.
-    INSERT `MS_DEEP-L1-L2-L3` INTO TABLE temp50.
-    INSERT `MS_DEEP-L1-L2-L3-V4` INTO TABLE temp50.
-    INSERT `MT_STD` INTO TABLE temp50.
-    INSERT `MT_SORTED` INTO TABLE temp50.
-    INSERT `MT_STRINGS` INTO TABLE temp50.
-    INSERT `MT_NESTED` INTO TABLE temp50.
-    INSERT `MR_TYPED_TAB` INTO TABLE temp50.
-    INSERT `MR_TYPED_TAB->*` INTO TABLE temp50.
-    INSERT `MR_TYPED_STRUC` INTO TABLE temp50.
-    INSERT `MR_TYPED_STRUC->COL1` INTO TABLE temp50.
-    INSERT `MR_TYPED_ELEM` INTO TABLE temp50.
-    INSERT `MR_TYPED_ELEM->*` INTO TABLE temp50.
-    INSERT `MR_HANDLE_TAB` INTO TABLE temp50.
-    INSERT `MR_HANDLE_TAB->*` INTO TABLE temp50.
-    INSERT `MR_HANDLE_STRUC` INTO TABLE temp50.
-    INSERT `MR_HANDLE_STRUC->SELKZ` INTO TABLE temp50.
-    INSERT `MR_ELEM` INTO TABLE temp50.
-    INSERT `MR_ELEM->*` INTO TABLE temp50.
-    INSERT `MR_ALIAS_STRUC` INTO TABLE temp50.
-    INSERT `MR_ALIAS_STRUC->COL1` INTO TABLE temp50.
-    INSERT `MR_ALIAS_TAB` INTO TABLE temp50.
-    INSERT `MR_ALIAS_TAB->*` INTO TABLE temp50.
-    INSERT `MR_SHARED_A` INTO TABLE temp50.
-    INSERT `MR_SHARED_A->*` INTO TABLE temp50.
-    INSERT `MR_SHARED_B->*` INTO TABLE temp50.
-    INSERT `MR_REF_REF` INTO TABLE temp50.
-    INSERT `MO_INNER` INTO TABLE temp50.
-    INSERT `MO_INNER->MV_INNER` INTO TABLE temp50.
-    INSERT `MO_INNER->MT_OWN` INTO TABLE temp50.
-    INSERT `MO_INNER->MR_SHARED` INTO TABLE temp50.
-    INSERT `MO_INNER->MR_SHARED->*` INTO TABLE temp50.
-    INSERT `MO_INNER->MO_DEEPER` INTO TABLE temp50.
-    INSERT `MO_INNER->MO_DEEPER->MV_INNER` INTO TABLE temp50.
-    INSERT `MO_DEAD` INTO TABLE temp50.
-    INSERT `MO_DEAD->MV_TEXT` INTO TABLE temp50.
-    INSERT `MS_WITH_OREF-O_OBJ` INTO TABLE temp50.
-    INSERT `MS_WITH_OREF-O_OBJ->MV_INNER` INTO TABLE temp50.
-    INSERT `MS_WITH_DREF-R_TAB` INTO TABLE temp50.
-    INSERT `MS_WITH_DREF-R_TAB->*` INTO TABLE temp50.
-    INSERT `MT_ROWS_REF` INTO TABLE temp50.
-    INSERT `MT_COMP` INTO TABLE temp50.
-    INSERT `MT_APPS` INTO TABLE temp50.
-    INSERT `MI_APP` INTO TABLE temp50.
-    INSERT `MR_HANDLE_NESTED` INTO TABLE temp50.
-    INSERT `MR_HANDLE_NESTED->ID` INTO TABLE temp50.
-    INSERT `MR_HANDLE_NESTED->T_ITEMS` INTO TABLE temp50.
-    INSERT `MO_INNER_2` INTO TABLE temp50.
-    INSERT `MO_INNER_2->MR_SHARED` INTO TABLE temp50.
-    lt_expected = temp50.
+    CLEAR temp51.
+    INSERT `MV_STRING` INTO TABLE temp51.
+    INSERT `MV_PACKED` INTO TABLE temp51.
+    INSERT `MV_XSTR` INTO TABLE temp51.
+    INSERT `MV_MARKUP` INTO TABLE temp51.
+    INSERT `MS_FLAT` INTO TABLE temp51.
+    INSERT `MS_FLAT-COL1` INTO TABLE temp51.
+    INSERT `MS_DEEP` INTO TABLE temp51.
+    INSERT `MS_DEEP-L1` INTO TABLE temp51.
+    INSERT `MS_DEEP-L1-L2` INTO TABLE temp51.
+    INSERT `MS_DEEP-L1-L2-L3` INTO TABLE temp51.
+    INSERT `MS_DEEP-L1-L2-L3-V4` INTO TABLE temp51.
+    INSERT `MT_STD` INTO TABLE temp51.
+    INSERT `MT_SORTED` INTO TABLE temp51.
+    INSERT `MT_STRINGS` INTO TABLE temp51.
+    INSERT `MT_NESTED` INTO TABLE temp51.
+    INSERT `MR_TYPED_TAB` INTO TABLE temp51.
+    INSERT `MR_TYPED_TAB->*` INTO TABLE temp51.
+    INSERT `MR_TYPED_STRUC` INTO TABLE temp51.
+    INSERT `MR_TYPED_STRUC->COL1` INTO TABLE temp51.
+    INSERT `MR_TYPED_ELEM` INTO TABLE temp51.
+    INSERT `MR_TYPED_ELEM->*` INTO TABLE temp51.
+    INSERT `MR_HANDLE_TAB` INTO TABLE temp51.
+    INSERT `MR_HANDLE_TAB->*` INTO TABLE temp51.
+    INSERT `MR_HANDLE_STRUC` INTO TABLE temp51.
+    INSERT `MR_HANDLE_STRUC->SELKZ` INTO TABLE temp51.
+    INSERT `MR_ELEM` INTO TABLE temp51.
+    INSERT `MR_ELEM->*` INTO TABLE temp51.
+    INSERT `MR_ALIAS_STRUC` INTO TABLE temp51.
+    INSERT `MR_ALIAS_STRUC->COL1` INTO TABLE temp51.
+    INSERT `MR_ALIAS_TAB` INTO TABLE temp51.
+    INSERT `MR_ALIAS_TAB->*` INTO TABLE temp51.
+    INSERT `MR_SHARED_A` INTO TABLE temp51.
+    INSERT `MR_SHARED_A->*` INTO TABLE temp51.
+    INSERT `MR_SHARED_B->*` INTO TABLE temp51.
+    INSERT `MR_REF_REF` INTO TABLE temp51.
+    INSERT `MO_INNER` INTO TABLE temp51.
+    INSERT `MO_INNER->MV_INNER` INTO TABLE temp51.
+    INSERT `MO_INNER->MT_OWN` INTO TABLE temp51.
+    INSERT `MO_INNER->MR_SHARED` INTO TABLE temp51.
+    INSERT `MO_INNER->MR_SHARED->*` INTO TABLE temp51.
+    INSERT `MO_INNER->MO_DEEPER` INTO TABLE temp51.
+    INSERT `MO_INNER->MO_DEEPER->MV_INNER` INTO TABLE temp51.
+    INSERT `MO_DEAD` INTO TABLE temp51.
+    INSERT `MO_DEAD->MV_TEXT` INTO TABLE temp51.
+    INSERT `MS_WITH_OREF-O_OBJ` INTO TABLE temp51.
+    INSERT `MS_WITH_OREF-O_OBJ->MV_INNER` INTO TABLE temp51.
+    INSERT `MS_WITH_DREF-R_TAB` INTO TABLE temp51.
+    INSERT `MS_WITH_DREF-R_TAB->*` INTO TABLE temp51.
+    INSERT `MT_ROWS_REF` INTO TABLE temp51.
+    INSERT `MT_COMP` INTO TABLE temp51.
+    INSERT `MT_APPS` INTO TABLE temp51.
+    INSERT `MI_APP` INTO TABLE temp51.
+    INSERT `MR_HANDLE_NESTED` INTO TABLE temp51.
+    INSERT `MR_HANDLE_NESTED->ID` INTO TABLE temp51.
+    INSERT `MR_HANDLE_NESTED->T_ITEMS` INTO TABLE temp51.
+    INSERT `MO_INNER_2` INTO TABLE temp51.
+    INSERT `MO_INNER_2->MR_SHARED` INTO TABLE temp51.
+    lt_expected = temp51.
 
     LOOP AT lt_expected INTO lv_name.
       cl_abap_unit_assert=>assert_equals( exp = abap_true act = row_exists( lv_name )
@@ -1526,15 +1524,15 @@ CLASS ltcl_01_dissolve IMPLEMENTATION.
     " sample 138: a leaf seven components down, every level of the same name
     DATA lo_app TYPE REF TO ltcl_app_samples.
     DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    DATA temp52 LIKE REF TO lt_attri.
+    DATA temp53 LIKE REF TO lt_attri.
 DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA temp11 TYPE xsdboolean.
     DATA temp2 LIKE sy-subrc.
     DATA temp12 TYPE xsdboolean.
     DATA temp3 LIKE sy-subrc.
     CREATE OBJECT lo_app TYPE ltcl_app_samples.
-    GET REFERENCE OF lt_attri INTO temp52.
-CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp52 app = lo_app.
+    GET REFERENCE OF lt_attri INTO temp53.
+CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp53 app = lo_app.
     lo_model->main_attri_refresh( ).
 
     READ TABLE lt_attri WITH KEY name = `MS_DATA-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-VAL` TRANSPORTING NO FIELDS.
@@ -1550,8 +1548,8 @@ CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp52 app 
 
   METHOD cycle_self_ends.
     DATA lv_deepest TYPE i.
-    DATA temp53 LIKE LINE OF mr_attri->*.
-    DATA lr_attri LIKE REF TO temp53.
+    DATA temp54 LIKE LINE OF mr_attri->*.
+    DATA lr_attri LIKE REF TO temp54.
       DATA lv_hops TYPE i.
     DATA temp13 TYPE xsdboolean.
     DATA temp14 TYPE xsdboolean.
@@ -1581,8 +1579,8 @@ CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp52 app 
 
   METHOD cycle_two_objects_ends.
     DATA lv_deepest TYPE i.
-    DATA temp54 LIKE LINE OF mr_attri->*.
-    DATA lr_attri LIKE REF TO temp54.
+    DATA temp55 LIKE LINE OF mr_attri->*.
+    DATA lr_attri LIKE REF TO temp55.
       DATA lv_hops TYPE i.
     DATA temp15 TYPE xsdboolean.
     DATA temp16 TYPE xsdboolean.
@@ -1630,7 +1628,7 @@ CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp52 app 
 
     " S28 - a REF TO z2ui5_if_app holding another instance of the app class
     DATA lo_other TYPE REF TO ltcl_app_shapes.
-    DATA temp55 LIKE REF TO lo_other->mv_string.
+    DATA temp56 LIKE REF TO lo_other->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     CREATE OBJECT lo_other TYPE ltcl_app_shapes.
     lo_other->mv_string = `other`.
@@ -1639,8 +1637,8 @@ DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = row_exists( `MI_APP->MV_STRING` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = row_exists( `MI_APP->MT_STD` ) ).
-    GET REFERENCE OF lo_other->mv_string INTO temp55.
-lr_attri = mo_model->main_attri_search( temp55 ).
+    GET REFERENCE OF lo_other->mv_string INTO temp56.
+lr_attri = mo_model->main_attri_search( temp56 ).
     cl_abap_unit_assert=>assert_equals( exp = `MI_APP->MV_STRING`
                                         act = lr_attri->name ).
 
@@ -1648,17 +1646,17 @@ lr_attri = mo_model->main_attri_search( temp55 ).
 
   METHOD refresh_keeps_bindings.
 
-    DATA temp56 LIKE REF TO mo_app->ms_flat.
+    DATA temp57 LIKE REF TO mo_app->ms_flat.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp57 LIKE REF TO mo_app->mv_string.
+    DATA temp58 LIKE REF TO mo_app->mv_string.
 DATA lr_json TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_after TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    GET REFERENCE OF mo_app->ms_flat INTO temp56.
-lr_attri = bind( temp56 ).
+    GET REFERENCE OF mo_app->ms_flat INTO temp57.
+lr_attri = bind( temp57 ).
     CREATE OBJECT lr_attri->custom_filter TYPE ltcl_shp_filter.
     lr_attri->check_json    = abap_false.
-    GET REFERENCE OF mo_app->mv_string INTO temp57.
-lr_json = bind( temp57 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp58.
+lr_json = bind( temp58 ).
     lr_json->check_json = abap_true.
 
     mo_model->main_attri_refresh( ).
@@ -1676,11 +1674,11 @@ lr_json = bind( temp57 ).
 
   METHOD refresh_keeps_window.
 
-    DATA temp58 LIKE REF TO mo_app->mt_std.
+    DATA temp59 LIKE REF TO mo_app->mt_std.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_after TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    GET REFERENCE OF mo_app->mt_std INTO temp58.
-lr_attri = bind( temp58 ).
+    GET REFERENCE OF mo_app->mt_std INTO temp59.
+lr_attri = bind( temp59 ).
     lr_attri->window_size  = 100.
     lr_attri->window_total = 5000.
     lr_attri->window_event = `ROWS`.
@@ -1698,13 +1696,13 @@ lr_attri = bind( temp58 ).
   ENDMETHOD.
 
   METHOD refresh_finds_late_obj.
-    DATA temp59 LIKE REF TO mo_app->mv_string.
+    DATA temp60 LIKE REF TO mo_app->mv_string.
 
     " the app creates its helper AFTER the first bind (sample 117: mo_app is
     " created in render_sub_app, the host's own view was bound before)
     CLEAR mo_app->mi_app.
-    GET REFERENCE OF mo_app->mv_string INTO temp59.
-bind( temp59 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp60.
+bind( temp60 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = row_exists( `MI_APP->MV_STRING` ) ).
 
     CREATE OBJECT mo_app->mi_app TYPE ltcl_app_shapes.
@@ -1791,17 +1789,17 @@ CLASS ltcl_02_search IMPLEMENTATION.
     " Every row the scan resolved on the way stays indexed, so a form of k
     " attributes bound in name order pays k dynamic ASSIGNs per roundtrip,
     " not k*k/2 - and the hit is still confirmed by a fresh ASSIGN
-    DATA temp60 LIKE REF TO mo_app->mv_string.
+    DATA temp61 LIKE REF TO mo_app->mv_string.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     FIELD-SYMBOLS <idx> TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
     DATA temp17 TYPE xsdboolean.
     DATA lr_val LIKE REF TO mo_app->mv_string.
     DATA temp18 TYPE xsdboolean.
-    DATA temp61 LIKE REF TO mo_app->mv_string.
+    DATA temp62 LIKE REF TO mo_app->mv_string.
 DATA lr_again TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp19 TYPE xsdboolean.
-    GET REFERENCE OF mo_app->mv_string INTO temp60.
-lr_row = bind( temp60 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp61.
+lr_row = bind( temp61 ).
 
     READ TABLE mo_model->mt_ref_idx WITH KEY name = `MV_STRING` ASSIGNING <idx>.
     temp17 = boolc( <idx> IS ASSIGNED ).
@@ -1812,8 +1810,8 @@ lr_row = bind( temp60 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp18 ).
 
     " the second search lands on the same row
-    GET REFERENCE OF mo_app->mv_string INTO temp61.
-lr_again = mo_model->main_attri_search( temp61 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp62.
+lr_again = mo_model->main_attri_search( temp62 ).
     temp19 = boolc( lr_again = lr_row ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp19 ).
 
@@ -1837,34 +1835,34 @@ lr_again = mo_model->main_attri_search( temp61 ).
   ENDMETHOD.
 
   METHOD address_per_form.
-    DATA temp62 LIKE REF TO mo_app->mv_string.
+    DATA temp63 LIKE REF TO mo_app->mv_string.
 DATA temp20 TYPE xsdboolean.
     DATA temp21 TYPE xsdboolean.
-    DATA temp63 LIKE REF TO mo_app->mo_inner->mv_inner.
+    DATA temp64 LIKE REF TO mo_app->mo_inner->mv_inner.
 DATA temp22 TYPE xsdboolean.
     DATA temp23 TYPE xsdboolean.
-    DATA temp64 LIKE REF TO mo_app->ms_deep-l1-l2-l3-v4.
+    DATA temp65 LIKE REF TO mo_app->ms_deep-l1-l2-l3-v4.
 DATA temp24 TYPE xsdboolean.
-    DATA temp65 LIKE REF TO mo_app->mr_typed_struc->col1.
+    DATA temp66 LIKE REF TO mo_app->mr_typed_struc->col1.
 DATA temp25 TYPE xsdboolean.
 
     mo_model->main_attri_refresh( ).
 
-    GET REFERENCE OF mo_app->mv_string INTO temp62.
-temp20 = boolc( mo_model->attri_get_val_ref( `MV_STRING` ) = temp62 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp63.
+temp20 = boolc( mo_model->attri_get_val_ref( `MV_STRING` ) = temp63 ).
 cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp20 ).
     temp21 = boolc( mo_model->attri_get_val_ref( `MR_ELEM->*` ) = mo_app->mr_elem ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp21 ).
-    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp63.
-temp22 = boolc( mo_model->attri_get_val_ref( `MO_INNER->MV_INNER` ) = temp63 ).
+    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp64.
+temp22 = boolc( mo_model->attri_get_val_ref( `MO_INNER->MV_INNER` ) = temp64 ).
 cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp22 ).
     temp23 = boolc( mo_model->attri_get_val_ref( `MO_INNER->MR_SHARED->*` ) = mo_app->mo_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp23 ).
-    GET REFERENCE OF mo_app->ms_deep-l1-l2-l3-v4 INTO temp64.
-temp24 = boolc( mo_model->attri_get_val_ref( `MS_DEEP-L1-L2-L3-V4` ) = temp64 ).
+    GET REFERENCE OF mo_app->ms_deep-l1-l2-l3-v4 INTO temp65.
+temp24 = boolc( mo_model->attri_get_val_ref( `MS_DEEP-L1-L2-L3-V4` ) = temp65 ).
 cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp24 ).
-    GET REFERENCE OF mo_app->mr_typed_struc->col1 INTO temp65.
-temp25 = boolc( mo_model->attri_get_val_ref( `MR_TYPED_STRUC->COL1` ) = temp65 ).
+    GET REFERENCE OF mo_app->mr_typed_struc->col1 INTO temp66.
+temp25 = boolc( mo_model->attri_get_val_ref( `MR_TYPED_STRUC->COL1` ) = temp66 ).
 cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp25 ).
 
     TRY.
@@ -1908,15 +1906,15 @@ cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp25 ).
   ENDMETHOD.
 
   METHOD reference_itself_refused.
-        DATA temp66 LIKE REF TO mo_app->mr_handle_tab.
+        DATA temp67 LIKE REF TO mo_app->mr_handle_tab.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp26 TYPE xsdboolean.
 
     " _bind( mr_handle_tab ) hands the REFERENCE over, not the table behind
     " it - refused with a message that says what to do instead
     TRY.
-        GET REFERENCE OF mo_app->mr_handle_tab INTO temp66.
-mo_model->main_attri_search( temp66 ).
+        GET REFERENCE OF mo_app->mr_handle_tab INTO temp67.
+mo_model->main_attri_search( temp67 ).
         cl_abap_unit_assert=>fail( `a reference itself must not be bindable` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         temp26 = boolc( lx->get_text( ) CS `NO DATA REFERENCES` ).
@@ -1929,21 +1927,21 @@ mo_model->main_attri_search( temp66 ).
 
     DATA lo_app TYPE REF TO ltcl_app_samples.
     DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    DATA temp67 LIKE REF TO lt_attri.
+    DATA temp68 LIKE REF TO lt_attri.
 DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA lr_leaf TYPE REF TO data.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    FIELD-SYMBOLS <temp68> LIKE LINE OF lt_attri.
-    DATA temp69 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp70> LIKE LINE OF lt_attri.
-    DATA temp71 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp72> LIKE LINE OF lt_attri.
-    DATA temp73 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp69> LIKE LINE OF lt_attri.
+    DATA temp70 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp71> LIKE LINE OF lt_attri.
+    DATA temp72 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp73> LIKE LINE OF lt_attri.
+    DATA temp74 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_samples.
     GET REFERENCE OF lo_app->ms_data INTO lo_app->mr_alias.
     lo_app->ms_data-ms_data2-val = `two`.
-    GET REFERENCE OF lt_attri INTO temp67.
-CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp67 app = lo_app.
+    GET REFERENCE OF lt_attri INTO temp68.
+CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp68 app = lo_app.
 
     " the leaf reached THROUGH the reference is the owner's leaf
     lr_leaf = lo_model->attri_get_val_ref( `MR_ALIAS->MS_DATA2-VAL` ).
@@ -1951,30 +1949,30 @@ CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp67 app 
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-VAL`
                                         act = lr_attri->name ).
     " ...because every row under the alias names the owner's path
-    temp69 = sy-tabix.
-    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2` ASSIGNING <temp68>.
-    sy-tabix = temp69.
+    temp70 = sy-tabix.
+    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2` ASSIGNING <temp69>.
+    sy-tabix = temp70.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2`
-                                        act = <temp68>-name_ref ).
-    temp71 = sy-tabix.
-    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2-VAL` ASSIGNING <temp70>.
-    sy-tabix = temp71.
+                                        act = <temp69>-name_ref ).
+    temp72 = sy-tabix.
+    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2-VAL` ASSIGNING <temp71>.
+    sy-tabix = temp72.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-VAL`
-                                        act = <temp70>-name_ref ).
-    temp73 = sy-tabix.
-    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2-MS_DATA2-VAL` ASSIGNING <temp72>.
-    sy-tabix = temp73.
+                                        act = <temp71>-name_ref ).
+    temp74 = sy-tabix.
+    READ TABLE lt_attri WITH KEY name = `MR_ALIAS->MS_DATA2-MS_DATA2-VAL` ASSIGNING <temp73>.
+    sy-tabix = temp74.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-MS_DATA2-VAL`
-                                        act = <temp72>-name_ref ).
+                                        act = <temp73>-name_ref ).
 
   ENDMETHOD.
 
@@ -1982,23 +1980,23 @@ CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp67 app 
 
     DATA lo_app TYPE REF TO ltcl_app_samples.
     DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    DATA temp74 LIKE REF TO lt_attri.
+    DATA temp75 LIKE REF TO lt_attri.
 DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp75 LIKE REF TO lo_app->ms_data-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-val.
+    DATA temp76 LIKE REF TO lo_app->ms_data-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-val.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp76 LIKE REF TO lo_app->ms_data-ms_data2-val.
+    DATA temp77 LIKE REF TO lo_app->ms_data-ms_data2-val.
 DATA lr_upper TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     CREATE OBJECT lo_app TYPE ltcl_app_samples.
     lo_app->ms_data-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-val = `deep`.
-    GET REFERENCE OF lt_attri INTO temp74.
-CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp74 app = lo_app.
-    GET REFERENCE OF lo_app->ms_data-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-val INTO temp75.
+    GET REFERENCE OF lt_attri INTO temp75.
+CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp75 app = lo_app.
+    GET REFERENCE OF lo_app->ms_data-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-ms_data2-val INTO temp76.
 lr_attri = lo_model->main_attri_search(
-        temp75 ).
+        temp76 ).
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-MS_DATA2-VAL`
                                         act = lr_attri->name ).
-    GET REFERENCE OF lo_app->ms_data-ms_data2-val INTO temp76.
-lr_upper = lo_model->main_attri_search( temp76 ).
+    GET REFERENCE OF lo_app->ms_data-ms_data2-val INTO temp77.
+lr_upper = lo_model->main_attri_search( temp77 ).
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-VAL`
                                         act = lr_upper->name ).
 
@@ -2009,42 +2007,42 @@ lr_upper = lo_model->main_attri_search( temp76 ).
     " a row whose o_typedescr the restore could not re-resolve - the same
     " type_kind and kind as the searched value, so the prefilter visits it
     " first, and no descriptor. It is skipped, never a CX_SY_REF_IS_INITIAL dump
-    DATA temp77 LIKE REF TO mo_app->mv_string.
+    DATA temp78 LIKE REF TO mo_app->mv_string.
 DATA lo_descr TYPE REF TO cl_abap_typedescr.
-    DATA temp78 TYPE z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp79 LIKE REF TO mo_app->mv_string.
+    DATA temp79 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    DATA temp80 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    GET REFERENCE OF mo_app->mv_string INTO temp77.
-lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( temp77 ).
-    CLEAR temp78.
-    temp78-name = `AA_GONE`.
-    temp78-check_dissolved = abap_true.
-    temp78-type_kind = lo_descr->type_kind.
-    temp78-kind = lo_descr->kind.
-    INSERT temp78 INTO TABLE mr_attri->*.
+    GET REFERENCE OF mo_app->mv_string INTO temp78.
+lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( temp78 ).
+    CLEAR temp79.
+    temp79-name = `AA_GONE`.
+    temp79-check_dissolved = abap_true.
+    temp79-type_kind = lo_descr->type_kind.
+    temp79-kind = lo_descr->kind.
+    INSERT temp79 INTO TABLE mr_attri->*.
 
-    GET REFERENCE OF mo_app->mv_string INTO temp79.
-lr_attri = mo_model->main_attri_search( temp79 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp80.
+lr_attri = mo_model->main_attri_search( temp80 ).
     cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = lr_attri->name ).
 
   ENDMETHOD.
 
   METHOD search_refreshes_late_obj.
-    DATA temp80 LIKE REF TO mo_app->mv_string.
+    DATA temp81 LIKE REF TO mo_app->mv_string.
     DATA lo_other TYPE REF TO ltcl_app_shapes.
-    DATA temp81 LIKE REF TO lo_other->mv_int.
+    DATA temp82 LIKE REF TO lo_other->mv_int.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     CLEAR mo_app->mi_app.
-    GET REFERENCE OF mo_app->mv_string INTO temp80.
-bind( temp80 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp81.
+bind( temp81 ).
     CREATE OBJECT mo_app->mi_app TYPE ltcl_app_shapes.
     lo_other ?= mo_app->mi_app.
 
     " not in mt_attri yet - the search dissolves, finds nothing, refreshes
-    GET REFERENCE OF lo_other->mv_int INTO temp81.
-lr_attri = mo_model->main_attri_search( temp81 ).
+    GET REFERENCE OF lo_other->mv_int INTO temp82.
+lr_attri = mo_model->main_attri_search( temp82 ).
     cl_abap_unit_assert=>assert_equals( exp = `MI_APP->MV_INT`
                                         act = lr_attri->name ).
     " and the earlier bind survived the refresh
@@ -2056,12 +2054,12 @@ lr_attri = mo_model->main_attri_search( temp81 ).
   METHOD unknown_value_is_error.
 
     DATA lv_local TYPE string.
-        DATA temp82 LIKE REF TO lv_local.
+        DATA temp83 LIKE REF TO lv_local.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp27 TYPE xsdboolean.
     TRY.
-        GET REFERENCE OF lv_local INTO temp82.
-mo_model->main_attri_search( temp82 ).
+        GET REFERENCE OF lv_local INTO temp83.
+mo_model->main_attri_search( temp83 ).
         cl_abap_unit_assert=>fail( `a value outside the app must raise` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         temp27 = boolc( lx->get_text( ) CS `BINDING_ERROR` ).
@@ -2080,25 +2078,25 @@ mo_model->main_attri_search( temp82 ).
   METHOD recreated_value_found.
 
     FIELD-SYMBOLS <elem> TYPE any.
-    DATA temp83 LIKE REF TO mo_app->mo_inner->mv_inner.
+    DATA temp84 LIKE REF TO mo_app->mo_inner->mv_inner.
     DATA lr_old_elem LIKE mo_app->mr_elem.
     DATA lo_old_inner LIKE mo_app->mo_inner.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp84 LIKE REF TO mo_app->mo_inner->mv_inner.
+    DATA temp85 LIKE REF TO mo_app->mo_inner->mv_inner.
     DATA lv_model TYPE string.
     DATA temp28 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp29 TYPE xsdboolean.
     DATA temp30 TYPE xsdboolean.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp31 TYPE xsdboolean.
-        DATA temp85 LIKE REF TO lo_old_inner->mv_inner.
+        DATA temp86 LIKE REF TO lo_old_inner->mv_inner.
         DATA temp32 TYPE xsdboolean.
 
     " the first render binds the target of the generic reference and the
     " helper's value
     bind( mo_app->mr_elem ).
-    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp83.
-bind( temp83 ).
+    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp84.
+bind( temp84 ).
     lr_old_elem = mo_app->mr_elem.
     lo_old_inner = mo_app->mo_inner.
 
@@ -2117,8 +2115,8 @@ bind( temp83 ).
                                         act = lr_attri->name ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = lr_attri->bind ).
-    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp84.
-lr_attri = mo_model->main_attri_search( temp84 ).
+    GET REFERENCE OF mo_app->mo_inner->mv_inner INTO temp85.
+lr_attri = mo_model->main_attri_search( temp85 ).
     cl_abap_unit_assert=>assert_equals( exp = `MO_INNER->MV_INNER`
                                         act = lr_attri->name ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
@@ -2142,8 +2140,8 @@ lr_attri = mo_model->main_attri_search( temp84 ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp31 ).
     ENDTRY.
     TRY.
-        GET REFERENCE OF lo_old_inner->mv_inner INTO temp85.
-mo_model->main_attri_search( temp85 ).
+        GET REFERENCE OF lo_old_inner->mv_inner INTO temp86.
+mo_model->main_attri_search( temp86 ).
         cl_abap_unit_assert=>fail( `the replaced helper must not bind` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         temp32 = boolc( lx->get_text( ) CS `BINDING_ERROR` ).
@@ -2193,27 +2191,27 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
   METHOD snapshot_unchanged.
     DATA lt_snapshot TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_snapshot.
     DATA temp29 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp86 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp87 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp88 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp89 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp90 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     bind_all( ).
     CREATE OBJECT temp29 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lt_snapshot = temp29->main_snapshot( ).
-    CREATE OBJECT temp86 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp86->main_snapshot_changed( lt_snapshot ) ).
+    CREATE OBJECT temp87 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp87->main_snapshot_changed( lt_snapshot ) ).
 
     mo_app->mv_string = `changed`.
-    CREATE OBJECT temp87 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp87->main_snapshot_changed( lt_snapshot ) ).
+    CREATE OBJECT temp88 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp88->main_snapshot_changed( lt_snapshot ) ).
 
     " a bound row whose reference is gone: in no snapshot, and no change
     CLEAR mo_app->mr_elem.
-    CREATE OBJECT temp88 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    lt_snapshot = temp88->main_snapshot( ).
     CREATE OBJECT temp89 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp89->main_snapshot_changed( lt_snapshot ) ).
+    lt_snapshot = temp89->main_snapshot( ).
+    CREATE OBJECT temp90 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp90->main_snapshot_changed( lt_snapshot ) ).
 
   ENDMETHOD.
 
@@ -2247,24 +2245,24 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD nothing_bound_is_empty.
-    DATA temp90 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp91 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     mo_model->main_attri_refresh( ).
-    CREATE OBJECT temp90 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    CREATE OBJECT temp91 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     cl_abap_unit_assert=>assert_equals( exp = `{}`
-                                        act = temp90->main_json_stringify( ) ).
+                                        act = temp91->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD values_per_form.
-    DATA temp91 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp92 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp31 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA lo_json LIKE temp91.
+    DATA lo_json LIKE temp92.
 
     bind_all( ).
     CREATE OBJECT temp31 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    temp91 ?= z2ui5_cl_ui5_ajs=>parse( temp31->main_json_stringify( ) ).
-    lo_json = temp91.
+    temp92 ?= z2ui5_cl_ui5_ajs=>parse( temp31->main_json_stringify( ) ).
+    lo_json = temp92.
 
     cl_abap_unit_assert=>assert_equals( exp = `text`
                                         act = lo_json->get_string( `/MV_STRING` ) ).
@@ -2306,47 +2304,47 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     DATA lv_empty TYPE string.
 
     DATA lo_app TYPE REF TO ltcl_app_samples.
-    DATA temp92 TYPE ltcl_app_samples=>ty_t_row.
-    DATA temp93 LIKE LINE OF temp92.
+    DATA temp93 TYPE ltcl_app_samples=>ty_t_row.
+    DATA temp94 LIKE LINE OF temp93.
     DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    DATA temp94 LIKE REF TO lt_attri.
+    DATA temp95 LIKE REF TO lt_attri.
 DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp95 LIKE REF TO lo_app->mt_rows.
+    DATA temp96 LIKE REF TO lo_app->mt_rows.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_json TYPE string.
     DATA temp32 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp36 TYPE xsdboolean.
     DATA temp37 TYPE xsdboolean.
     CREATE OBJECT lo_app TYPE ltcl_app_samples.
-    CLEAR temp92.
     CLEAR temp93.
-    temp93-id = 1.
-    temp93-descr = `initial`.
-    INSERT temp93 INTO TABLE temp92.
-    CLEAR temp93.
-    temp93-id = 2.
-    temp93-descr = `zeros`.
-    temp93-adate = '00000000'.
-    temp93-atime = '000000'.
-    INSERT temp93 INTO TABLE temp92.
-    CLEAR temp93.
-    temp93-id = 3.
-    temp93-descr = `valid`.
-    temp93-adate = '20240115'.
-    temp93-atime = '123045'.
-    INSERT temp93 INTO TABLE temp92.
-    CLEAR temp93.
-    temp93-id = 4.
-    temp93-descr = `empty string moved in`.
-    temp93-adate = lv_empty.
-    temp93-atime = lv_empty.
-    INSERT temp93 INTO TABLE temp92.
-    lo_app->mt_rows = temp92.
+    CLEAR temp94.
+    temp94-id = 1.
+    temp94-descr = `initial`.
+    INSERT temp94 INTO TABLE temp93.
+    CLEAR temp94.
+    temp94-id = 2.
+    temp94-descr = `zeros`.
+    temp94-adate = '00000000'.
+    temp94-atime = '000000'.
+    INSERT temp94 INTO TABLE temp93.
+    CLEAR temp94.
+    temp94-id = 3.
+    temp94-descr = `valid`.
+    temp94-adate = '20240115'.
+    temp94-atime = '123045'.
+    INSERT temp94 INTO TABLE temp93.
+    CLEAR temp94.
+    temp94-id = 4.
+    temp94-descr = `empty string moved in`.
+    temp94-adate = lv_empty.
+    temp94-atime = lv_empty.
+    INSERT temp94 INTO TABLE temp93.
+    lo_app->mt_rows = temp93.
 
-    GET REFERENCE OF lt_attri INTO temp94.
-CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp94 app = lo_app.
-    GET REFERENCE OF lo_app->mt_rows INTO temp95.
-lr_attri = lo_model->main_attri_search( temp95 ).
+    GET REFERENCE OF lt_attri INTO temp95.
+CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = temp95 app = lo_app.
+    GET REFERENCE OF lo_app->mt_rows INTO temp96.
+lr_attri = lo_model->main_attri_search( temp96 ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_ROWS`.
 
@@ -2361,39 +2359,39 @@ lr_attri = lo_model->main_attri_search( temp95 ).
 
   METHOD markup_escaped.
 
-    DATA temp96 LIKE REF TO mo_app->mv_markup.
+    DATA temp97 LIKE REF TO mo_app->mv_markup.
     DATA lv_json TYPE string.
     DATA temp33 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp97 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_json LIKE temp97.
-    GET REFERENCE OF mo_app->mv_markup INTO temp96.
-bind( temp96 ).
+    DATA temp98 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_json LIKE temp98.
+    GET REFERENCE OF mo_app->mv_markup INTO temp97.
+bind( temp97 ).
     CREATE OBJECT temp33 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_json = temp33->main_json_stringify( ).
     " parsed back, the value is what the attribute holds - quotes, angle
     " brackets, ampersand and the line break included
-    temp97 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
-    lo_json = temp97.
+    temp98 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
+    lo_json = temp98.
     cl_abap_unit_assert=>assert_equals( exp = mo_app->mv_markup
                                         act = lo_json->get_string( `/MV_MARKUP` ) ).
 
   ENDMETHOD.
 
   METHOD json_bind_spliced.
-    DATA temp98 LIKE REF TO mo_app->mv_string.
+    DATA temp99 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp99 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp100 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp34 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA lo_result LIKE temp99.
+    DATA lo_result LIKE temp100.
 
     mo_app->mv_string = `{"_version":"1.0","sap.app":{"type":"card"},"sap.card":{"type":"List"}}`.
-    GET REFERENCE OF mo_app->mv_string INTO temp98.
-lr_attri = bind( temp98 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp99.
+lr_attri = bind( temp99 ).
     lr_attri->check_json = abap_true.
 
     CREATE OBJECT temp34 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    temp99 ?= z2ui5_cl_ui5_ajs=>parse( temp34->main_json_stringify( ) ).
-    lo_result = temp99.
+    temp100 ?= z2ui5_cl_ui5_ajs=>parse( temp34->main_json_stringify( ) ).
+    lo_result = temp100.
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-object
                                         act = lo_result->get_node_type( `/MV_STRING` )
                                         msg = `the raw JSON must become a node, not a quoted string` ).
@@ -2403,17 +2401,17 @@ lr_attri = bind( temp98 ).
   ENDMETHOD.
 
   METHOD json_bind_invalid_raises.
-    DATA temp100 LIKE REF TO mo_app->mv_string.
+    DATA temp101 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-        DATA temp101 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+        DATA temp102 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     mo_app->mv_string = `not json at all`.
-    GET REFERENCE OF mo_app->mv_string INTO temp100.
-lr_attri = bind( temp100 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp101.
+lr_attri = bind( temp101 ).
     lr_attri->check_json = abap_true.
     TRY.
-        CREATE OBJECT temp101 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-        temp101->main_json_stringify( ).
+        CREATE OBJECT temp102 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+        temp102->main_json_stringify( ).
         cl_abap_unit_assert=>fail( `an unparseable json bind must raise` ).
       CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
     ENDTRY.
@@ -2421,22 +2419,22 @@ lr_attri = bind( temp100 ).
   ENDMETHOD.
 
   METHOD json_bind_initial_null.
-    DATA temp102 LIKE REF TO mo_app->mv_string.
+    DATA temp103 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_json TYPE string.
     DATA temp35 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp103 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_result LIKE temp103.
+    DATA temp104 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_result LIKE temp104.
 
     CLEAR mo_app->mv_string.
-    GET REFERENCE OF mo_app->mv_string INTO temp102.
-lr_attri = bind( temp102 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp103.
+lr_attri = bind( temp103 ).
     lr_attri->check_json = abap_true.
 
     CREATE OBJECT temp35 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_json = temp35->main_json_stringify( ).
-    temp103 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
-    lo_result = temp103.
+    temp104 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
+    lo_result = temp104.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->exists( lr_attri->name_client )
                                       msg = lv_json ).
     cl_abap_unit_assert=>assert_equals( exp = `null`
@@ -2445,23 +2443,23 @@ lr_attri = bind( temp102 ).
   ENDMETHOD.
 
   METHOD filter_applied.
-    DATA temp104 LIKE REF TO mo_app->ms_flat.
+    DATA temp105 LIKE REF TO mo_app->ms_flat.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp105 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp106 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp36 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA lo_result LIKE temp105.
+    DATA lo_result LIKE temp106.
 
     " the behaviour behind _bind( omit_initial ): an INITIAL field stays
     " absent, so the control keeps its own default instead of receiving ``
     CLEAR mo_app->ms_flat-col1.
     mo_app->ms_flat-col2 = 7.
-    GET REFERENCE OF mo_app->ms_flat INTO temp104.
-lr_attri = bind( temp104 ).
+    GET REFERENCE OF mo_app->ms_flat INTO temp105.
+lr_attri = bind( temp105 ).
     CREATE OBJECT lr_attri->custom_filter TYPE ltcl_shp_filter.
 
     CREATE OBJECT temp36 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
-    temp105 ?= z2ui5_cl_ui5_ajs=>parse( temp36->main_json_stringify( ) ).
-    lo_result = temp105.
+    temp106 ?= z2ui5_cl_ui5_ajs=>parse( temp36->main_json_stringify( ) ).
+    lo_result = temp106.
     cl_abap_unit_assert=>assert_equals( exp = 7
                                         act = lo_result->get_integer( `/MS_FLAT/COL2` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
@@ -2608,30 +2606,30 @@ ENDCLASS.
 CLASS ltcl_04_model_in IMPLEMENTATION.
 
   METHOD typed_app.
-    DATA temp106 TYPE ltcl_app_typed=>ty_t_tab.
-    DATA temp107 LIKE LINE OF temp106.
+    DATA temp107 TYPE ltcl_app_typed=>ty_t_tab.
+    DATA temp108 LIKE LINE OF temp107.
     DATA temp37 TYPE ltcl_app_typed=>ty_t_pos.
     DATA temp38 LIKE LINE OF temp37.
     DATA temp39 TYPE ltcl_app_typed=>ty_t_pos.
     DATA temp40 LIKE LINE OF temp39.
 
     CREATE OBJECT result.
-    CLEAR temp106.
-    temp107-name = `Notebook`.
-    temp107-price = '1249.00'.
+    CLEAR temp107.
+    temp108-name = `Notebook`.
+    temp108-price = '1249.00'.
     CLEAR temp37.
     temp38-qty = 1.
     INSERT temp38 INTO TABLE temp37.
-    temp107-t_pos = temp37.
-    INSERT temp107 INTO TABLE temp106.
-    temp107-name = `Monitor`.
-    temp107-price = '299.00'.
+    temp108-t_pos = temp37.
+    INSERT temp108 INTO TABLE temp107.
+    temp108-name = `Monitor`.
+    temp108-price = '299.00'.
     CLEAR temp39.
     temp40-qty = 2.
     INSERT temp40 INTO TABLE temp39.
-    temp107-t_pos = temp39.
-    INSERT temp107 INTO TABLE temp106.
-    result->mt_tab = temp106.
+    temp108-t_pos = temp39.
+    INSERT temp108 INTO TABLE temp107.
+    result->mt_tab = temp107.
 
   ENDMETHOD.
 
@@ -2650,18 +2648,18 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD tree_app.
-    DATA temp108 TYPE ltcl_app_tree=>ty_t_tree.
-    DATA temp109 LIKE LINE OF temp108.
+    DATA temp109 TYPE ltcl_app_tree=>ty_t_tree.
+    DATA temp110 LIKE LINE OF temp109.
     DATA temp41 TYPE ltcl_app_tree=>ty_t_nodes.
     DATA temp42 LIKE LINE OF temp41.
 
     CREATE OBJECT result.
-    CLEAR temp108.
-    temp109-user = `Manager`.
-    temp109-enabled = abap_false.
-    CLEAR temp109-s_adr.
-    temp109-s_adr-city = `Old Town`.
-    temp109-s_adr-zip = `00000`.
+    CLEAR temp109.
+    temp110-user = `Manager`.
+    temp110-enabled = abap_false.
+    CLEAR temp110-s_adr.
+    temp110-s_adr-city = `Old Town`.
+    temp110-s_adr-zip = `00000`.
     CLEAR temp41.
     temp42-user = `E1`.
     temp42-validated = abap_false.
@@ -2669,9 +2667,9 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     temp42-user = `E2`.
     temp42-validated = abap_false.
     INSERT temp42 INTO TABLE temp41.
-    temp109-nodes = temp41.
-    INSERT temp109 INTO TABLE temp108.
-    result->mt_tree = temp108.
+    temp110-nodes = temp41.
+    INSERT temp110 INTO TABLE temp109.
+    result->mt_tree = temp109.
 
   ENDMETHOD.
 
@@ -2682,14 +2680,14 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD whole_value_per_form.
-    DATA temp110 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp110.
-    DATA temp111 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp111 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp111.
+    DATA temp112 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     FIELD-SYMBOLS <elem> TYPE any.
 
     bind_all( ).
-    temp110 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp110.
+    temp111 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp111.
     lo_front->set( iv_path = `/MV_STRING`
                    iv_val  = `updated` ).
     lo_front->set( iv_path = `/MV_INT`
@@ -2710,8 +2708,8 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     lo_front->set( iv_path = `/MO_INNER_2_MV_INNER`
                    iv_val  = `inner-2-written` ).
 
-    CREATE OBJECT temp111 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp111->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp112 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp112->main_json_to_attri( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = `updated`
                                         act = mo_app->mv_string ).
@@ -2738,21 +2736,21 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   METHOD unbound_not_written.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp112 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp112.
-    DATA temp113 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp113 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp113.
+    DATA temp114 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
 
     mo_model->main_attri_refresh( ).
     lr_attri = row_ref( `MV_STRING` ).
     lr_attri->bind        = abap_false.
     lr_attri->name_client = `/MV_STRING`.
-    temp112 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp112.
+    temp113 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp113.
     lo_front->set( iv_path = `/MV_STRING`
                    iv_val  = `should_not_update` ).
 
-    CREATE OBJECT temp113 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp113->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp114 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp114->main_json_to_attri( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = `text`
                                         act = mo_app->mv_string ).
@@ -2760,23 +2758,23 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD json_bind_not_read_back.
-    DATA temp114 LIKE REF TO mo_app->mv_string.
+    DATA temp115 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp115 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp115.
-    DATA temp116 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp116 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp116.
+    DATA temp117 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
 
     mo_app->mv_string = `{"sap.app":{"type":"card"}}`.
-    GET REFERENCE OF mo_app->mv_string INTO temp114.
-lr_attri = bind( temp114 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp115.
+lr_attri = bind( temp115 ).
     lr_attri->check_json = abap_true.
-    temp115 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp115.
+    temp116 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp116.
     lo_front->set( iv_path = `/MV_STRING`
                    iv_val  = `overwritten` ).
 
-    CREATE OBJECT temp116 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp116->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp117 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp117->main_json_to_attri( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{"sap.app":{"type":"card"}}`
                                         act = mo_app->mv_string
@@ -2788,25 +2786,25 @@ lr_attri = bind( temp114 ).
 
     " the same variable under two client paths: only the path the client
     " carries is written, the other entry is passed over
-    DATA temp117 LIKE REF TO mo_app->mv_string.
+    DATA temp118 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA ls_extra TYPE z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp118 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp118.
-    DATA temp119 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    GET REFERENCE OF mo_app->mv_string INTO temp117.
-lr_attri = bind( temp117 ).
+    DATA temp119 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp119.
+    DATA temp120 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    GET REFERENCE OF mo_app->mv_string INTO temp118.
+lr_attri = bind( temp118 ).
     ls_extra = lr_attri->*.
     ls_extra-name        = `MV_STRING_ALIAS`.
     ls_extra-name_client = `/ALIAS`.
     INSERT ls_extra INTO TABLE mr_attri->*.
-    temp118 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp118.
+    temp119 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp119.
     lo_front->set( iv_path = `/MV_STRING`
                    iv_val  = `once` ).
 
-    CREATE OBJECT temp119 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp119->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp120 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp120->main_json_to_attri( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = `once`
                                         act = mo_app->mv_string ).
@@ -2817,90 +2815,90 @@ lr_attri = bind( temp117 ).
 
     " `1,250.00` typed into an Input bound to a packed SCALAR: traced with
     " the attribute name, row 0 and the raw value, the old value kept
-    DATA temp120 LIKE REF TO mo_app->mv_packed.
-    DATA temp121 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp121.
-    DATA temp122 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    DATA temp123 TYPE decfloat34.
+    DATA temp121 LIKE REF TO mo_app->mv_packed.
+    DATA temp122 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp122.
+    DATA temp123 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp124 TYPE decfloat34.
     DATA temp43 TYPE decfloat34.
-    FIELD-SYMBOLS <temp124> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp125 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp126> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp127 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp128> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp129 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->mv_packed INTO temp120.
-bind( temp120 ).
-    temp121 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp121.
+    FIELD-SYMBOLS <temp125> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp126 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp127> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp128 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp129> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp130 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->mv_packed INTO temp121.
+bind( temp121 ).
+    temp122 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp122.
     lo_front->set( iv_path = `/MV_PACKED`
                    iv_val  = `1,250.00` ).
 
-    CREATE OBJECT temp122 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp122->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp123 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp123->main_json_to_attri( lo_front ).
 
-    temp123 = '1234.56'.
+    temp124 = '1234.56'.
     temp43 = mo_app->mv_packed.
-    cl_abap_unit_assert=>assert_equals( exp = temp123
+    cl_abap_unit_assert=>assert_equals( exp = temp124
                                         act = temp43 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
-    temp125 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp124>.
-    sy-tabix = temp125.
+    temp126 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp125>.
+    sy-tabix = temp126.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MV_PACKED`
-                                        act = <temp124>-name ).
-    temp127 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp126>.
-    sy-tabix = temp127.
+                                        act = <temp125>-name ).
+    temp128 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp127>.
+    sy-tabix = temp128.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = <temp126>-row ).
-    temp129 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp128>.
-    sy-tabix = temp129.
+                                        act = <temp127>-row ).
+    temp130 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp129>.
+    sy-tabix = temp130.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `1,250.00`
-                                        act = <temp128>-value ).
+                                        act = <temp129>-value ).
 
   ENDMETHOD.
 
   METHOD whole_scalar_typed.
 
-    DATA temp130 LIKE REF TO mo_app->mv_date.
-    DATA temp131 LIKE REF TO mo_app->mv_time.
-    DATA temp132 LIKE REF TO mo_app->mv_bool.
-    DATA temp133 LIKE REF TO mo_app->mv_int.
-    DATA temp134 LIKE REF TO mo_app->mv_string.
-    DATA temp135 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp135.
-    DATA temp136 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    DATA temp137 TYPE string.
+    DATA temp131 LIKE REF TO mo_app->mv_date.
+    DATA temp132 LIKE REF TO mo_app->mv_time.
+    DATA temp133 LIKE REF TO mo_app->mv_bool.
+    DATA temp134 LIKE REF TO mo_app->mv_int.
+    DATA temp135 LIKE REF TO mo_app->mv_string.
+    DATA temp136 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp136.
+    DATA temp137 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp138 TYPE string.
-    DATA temp139 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA temp140 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    DATA temp141 TYPE string.
-    GET REFERENCE OF mo_app->mv_date INTO temp130.
-bind( temp130 ).
-    GET REFERENCE OF mo_app->mv_time INTO temp131.
+    DATA temp139 TYPE string.
+    DATA temp140 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp141 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp142 TYPE string.
+    GET REFERENCE OF mo_app->mv_date INTO temp131.
 bind( temp131 ).
-    GET REFERENCE OF mo_app->mv_bool INTO temp132.
+    GET REFERENCE OF mo_app->mv_time INTO temp132.
 bind( temp132 ).
-    GET REFERENCE OF mo_app->mv_int INTO temp133.
+    GET REFERENCE OF mo_app->mv_bool INTO temp133.
 bind( temp133 ).
-    GET REFERENCE OF mo_app->mv_string INTO temp134.
+    GET REFERENCE OF mo_app->mv_int INTO temp134.
 bind( temp134 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp135.
+bind( temp135 ).
 
     " the spellings ajson writes outbound - unpacked like a delta cell
-    temp135 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp135.
+    temp136 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp136.
     lo_front->set( iv_path = `/MV_DATE`
                    iv_val  = `2024-01-15` ).
     lo_front->set( iv_path = `/MV_TIME`
@@ -2911,15 +2909,15 @@ bind( temp134 ).
                    iv_val  = 42 ).
     lo_front->set_null( `/MV_STRING` ).
 
-    CREATE OBJECT temp136 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp136->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp137 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp137->main_json_to_attri( lo_front ).
 
-    temp137 = mo_app->mv_date.
+    temp138 = mo_app->mv_date.
     cl_abap_unit_assert=>assert_equals( exp = `20240115`
-                                        act = temp137 ).
-    temp138 = mo_app->mv_time.
-    cl_abap_unit_assert=>assert_equals( exp = `123045`
                                         act = temp138 ).
+    temp139 = mo_app->mv_time.
+    cl_abap_unit_assert=>assert_equals( exp = `123045`
+                                        act = temp139 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = mo_app->mv_bool ).
     cl_abap_unit_assert=>assert_equals( exp = 42
@@ -2929,84 +2927,84 @@ bind( temp134 ).
     cl_abap_unit_assert=>assert_initial( mo_model->mt_skipped ).
 
     " a plain date keeps the direct assignment, like a delta cell does
-    temp139 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp139.
+    temp140 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp140.
     lo_front->set( iv_path = `/MV_DATE`
                    iv_val  = `20240116` ).
 
-    CREATE OBJECT temp140 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp140->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp141 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp141->main_json_to_attri( lo_front ).
 
-    temp141 = mo_app->mv_date.
+    temp142 = mo_app->mv_date.
     cl_abap_unit_assert=>assert_equals( exp = `20240116`
-                                        act = temp141 ).
+                                        act = temp142 ).
     cl_abap_unit_assert=>assert_initial( mo_model->mt_skipped ).
 
   ENDMETHOD.
 
   METHOD whole_scalar_into_struc.
 
-    DATA temp142 LIKE REF TO mo_app->ms_flat.
+    DATA temp143 LIKE REF TO mo_app->ms_flat.
     DATA ls_before LIKE mo_app->ms_flat.
-    DATA temp143 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp143.
-    DATA temp144 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp145> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp146 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp147> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp148 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->ms_flat INTO temp142.
-bind( temp142 ).
+    DATA temp144 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp144.
+    DATA temp145 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp146> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp147 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp148> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp149 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->ms_flat INTO temp143.
+bind( temp143 ).
     ls_before = mo_app->ms_flat.
-    temp143 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-    lo_front = temp143.
+    temp144 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_front = temp144.
     lo_front->set( iv_path = `/MS_FLAT`
                    iv_val  = `not a structure` ).
 
-    CREATE OBJECT temp144 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp144->main_json_to_attri( lo_front ).
+    CREATE OBJECT temp145 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp145->main_json_to_attri( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = ls_before
                                         act = mo_app->ms_flat ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
-    temp146 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp145>.
-    sy-tabix = temp146.
+    temp147 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp146>.
+    sy-tabix = temp147.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MS_FLAT`
-                                        act = <temp145>-name ).
-    temp148 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp147>.
-    sy-tabix = temp148.
+                                        act = <temp146>-name ).
+    temp149 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp148>.
+    sy-tabix = temp149.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `not a structure`
-                                        act = <temp147>-value ).
+                                        act = <temp148>-value ).
 
   ENDMETHOD.
 
   METHOD markup_round_trips.
 
-    DATA temp149 LIKE REF TO mo_app->mv_markup.
+    DATA temp150 LIKE REF TO mo_app->mv_markup.
     DATA lv_out TYPE string.
     DATA temp44 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA lv_before LIKE mo_app->mv_markup.
-    DATA temp150 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp151 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp45 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    GET REFERENCE OF mo_app->mv_markup INTO temp149.
-bind( temp149 ).
+    GET REFERENCE OF mo_app->mv_markup INTO temp150.
+bind( temp150 ).
     CREATE OBJECT temp44 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_out = temp44->main_json_stringify( ).
     lv_before = mo_app->mv_markup.
     CLEAR mo_app->mv_markup.
 
-    temp150 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
+    temp151 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
     CREATE OBJECT temp45 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp45->main_json_to_attri( temp150 ).
+    temp45->main_json_to_attri( temp151 ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_before
                                         act = mo_app->mv_markup ).
@@ -3016,24 +3014,24 @@ bind( temp149 ).
   METHOD whole_table_round_trips.
 
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    DATA temp151 TYPE ltcl_app_shapes=>ty_s_row.
     DATA temp152 TYPE ltcl_app_shapes=>ty_s_row.
+    DATA temp153 TYPE ltcl_app_shapes=>ty_s_row.
     DATA lv_json TYPE string.
     DATA temp46 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp38 TYPE xsdboolean.
-    DATA temp153 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp154 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp47 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp154> LIKE LINE OF mo_app->mr_typed_tab->*.
-    DATA temp155 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp155> LIKE LINE OF mo_app->mr_typed_tab->*.
+    DATA temp156 LIKE sy-tabix.
 
     bind( mo_app->mr_typed_tab ).
     " the backend appends two rows and ships the table...
-    CLEAR temp151.
-    temp151-col1 = `second`.
-    INSERT temp151 INTO TABLE mo_app->mr_typed_tab->*.
     CLEAR temp152.
-    temp152-col1 = `third`.
+    temp152-col1 = `second`.
     INSERT temp152 INTO TABLE mo_app->mr_typed_tab->*.
+    CLEAR temp153.
+    temp153-col1 = `third`.
+    INSERT temp153 INTO TABLE mo_app->mr_typed_tab->*.
     CREATE OBJECT temp46 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_json = temp46->main_json_stringify( ).
     temp38 = boolc( lv_json CS `"third"` ).
@@ -3042,131 +3040,131 @@ bind( temp149 ).
     " ...the client sends the whole table back with its next event, and the
     " backend holds exactly what it shipped
     CLEAR mo_app->mr_typed_tab->*.
-    temp153 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
+    temp154 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
     CREATE OBJECT temp47 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp47->main_json_to_attri( temp153 ).
+    temp47->main_json_to_attri( temp154 ).
     ASSIGN mo_app->mr_typed_tab->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( <tab> ) ).
-    temp155 = sy-tabix.
-    READ TABLE mo_app->mr_typed_tab->* INDEX 3 ASSIGNING <temp154>.
-    sy-tabix = temp155.
+    temp156 = sy-tabix.
+    READ TABLE mo_app->mr_typed_tab->* INDEX 3 ASSIGNING <temp155>.
+    sy-tabix = temp156.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `third`
-                                        act = <temp154>-col1 ).
+                                        act = <temp155>-col1 ).
 
   ENDMETHOD.
 
   METHOD delta_rows.
 
-    DATA temp156 LIKE REF TO mo_app->mt_std.
-    DATA temp157 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp158> LIKE LINE OF mo_app->mt_std.
-    DATA temp159 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp160> LIKE LINE OF mo_app->mt_std.
-    DATA temp161 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp162> LIKE LINE OF mo_app->mt_std.
-    DATA temp163 LIKE sy-tabix.
-    DATA temp164 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp165> LIKE LINE OF mo_app->mt_std.
-    DATA temp166 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp167> LIKE LINE OF mo_app->mt_std.
-    DATA temp168 LIKE sy-tabix.
-    DATA temp169 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp170> LIKE LINE OF mo_app->mt_std.
-    DATA temp171 LIKE sy-tabix.
-    DATA temp172 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp173> LIKE LINE OF mo_app->mt_std.
-    DATA temp174 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp175> LIKE LINE OF mo_app->mt_std.
-    DATA temp176 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->mt_std INTO temp156.
-bind( temp156 ).
+    DATA temp157 LIKE REF TO mo_app->mt_std.
+    DATA temp158 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp159> LIKE LINE OF mo_app->mt_std.
+    DATA temp160 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp161> LIKE LINE OF mo_app->mt_std.
+    DATA temp162 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp163> LIKE LINE OF mo_app->mt_std.
+    DATA temp164 LIKE sy-tabix.
+    DATA temp165 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp166> LIKE LINE OF mo_app->mt_std.
+    DATA temp167 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp168> LIKE LINE OF mo_app->mt_std.
+    DATA temp169 LIKE sy-tabix.
+    DATA temp170 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp171> LIKE LINE OF mo_app->mt_std.
+    DATA temp172 LIKE sy-tabix.
+    DATA temp173 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp174> LIKE LINE OF mo_app->mt_std.
+    DATA temp175 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp176> LIKE LINE OF mo_app->mt_std.
+    DATA temp177 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->mt_std INTO temp157.
+bind( temp157 ).
 
-    CREATE OBJECT temp157 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp157->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"0":{"COL1":"X"}}}}` ) ).
-    temp159 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp158>.
-    sy-tabix = temp159.
+    CREATE OBJECT temp158 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp158->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"0":{"COL1":"X"}}}}` ) ).
+    temp160 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp159>.
+    sy-tabix = temp160.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = `X`
-                                                                         act = <temp158>-col1 ).
-    temp161 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp160>.
-    sy-tabix = temp161.
+                                                                         act = <temp159>-col1 ).
+    temp162 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp161>.
+    sy-tabix = temp162.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = <temp160>-col2 ).
-    temp163 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp162>.
-    sy-tabix = temp163.
+                                        act = <temp161>-col2 ).
+    temp164 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp163>.
+    sy-tabix = temp164.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `b`
-                                        act = <temp162>-col1 ).
+                                        act = <temp163>-col1 ).
 
-    CREATE OBJECT temp164 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp164->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"1":{"COL2":9}}}}` ) ).
-    temp166 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp165>.
-    sy-tabix = temp166.
+    CREATE OBJECT temp165 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp165->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"1":{"COL2":9}}}}` ) ).
+    temp167 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp166>.
+    sy-tabix = temp167.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = 9
-                                                                         act = <temp165>-col2 ).
-    temp168 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp167>.
-    sy-tabix = temp168.
+                                                                         act = <temp166>-col2 ).
+    temp169 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp168>.
+    sy-tabix = temp169.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `b`
-                                        act = <temp167>-col1 ).
+                                        act = <temp168>-col1 ).
 
     " out of range, garbled and negative indexes: no crash, table unchanged
-    CREATE OBJECT temp169 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp169->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"5":{"COL1":"Z"},"x":{"COL1":"Z"},"-1":{"COL1":"Z"}}}}` ) ).
+    CREATE OBJECT temp170 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp170->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"5":{"COL1":"Z"},"x":{"COL1":"Z"},"-1":{"COL1":"Z"}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 2
                                                                          act = lines( mo_app->mt_std ) ).
-    temp171 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp170>.
-    sy-tabix = temp171.
+    temp172 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp171>.
+    sy-tabix = temp172.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `X`
-                                        act = <temp170>-col1 ).
+                                        act = <temp171>-col1 ).
 
     " a key that CONVERTS but is no row index: `1.5` rounds to 2, `+1`
     " converts to 1 - each would land the cell in a row the client
     " never named. Digits only, so neither writes (a blank-padded and the
     " empty key are in delta_malformed_survives)
-    CREATE OBJECT temp172 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp172->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"1.5":{"COL1":"Z"},"+1":{"COL1":"Z"}}}}` ) ).
-    temp174 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp173>.
-    sy-tabix = temp174.
+    CREATE OBJECT temp173 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp173->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"1.5":{"COL1":"Z"},"+1":{"COL1":"Z"}}}}` ) ).
+    temp175 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp174>.
+    sy-tabix = temp175.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = `X`
-                                                                         act = <temp173>-col1 ).
-    temp176 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp175>.
-    sy-tabix = temp176.
+                                                                         act = <temp174>-col1 ).
+    temp177 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp176>.
+    sy-tabix = temp177.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `b`
-                                        act = <temp175>-col1 ).
+                                        act = <temp176>-col1 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( mo_app->mt_std ) ).
 
@@ -3188,48 +3186,48 @@ bind( temp156 ).
     " from an element of an array (open-abap/open-abap-core#1248, carried
     " by the pin): without a `name` attribute the JSON parser's own ASSERT
     " fires before the model ever sees the body.
-    DATA temp177 LIKE REF TO mo_app->mt_std.
-    DATA temp178 TYPE string_table.
-    DATA lt_hostile LIKE temp178.
+    DATA temp178 LIKE REF TO mo_app->mt_std.
+    DATA temp179 TYPE string_table.
+    DATA lt_hostile LIKE temp179.
     DATA lv_json LIKE LINE OF lt_hostile.
-          DATA temp180 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-      FIELD-SYMBOLS <temp181> LIKE LINE OF mo_app->mt_std.
-      DATA temp182 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp183> LIKE LINE OF mo_app->mt_std.
-      DATA temp184 LIKE sy-tabix.
-    DATA temp185 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp186> LIKE LINE OF mo_app->mt_std.
-    DATA temp187 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp188> LIKE LINE OF mo_app->mt_std.
-    DATA temp189 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->mt_std INTO temp177.
-bind( temp177 ).
+          DATA temp181 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+      FIELD-SYMBOLS <temp182> LIKE LINE OF mo_app->mt_std.
+      DATA temp183 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp184> LIKE LINE OF mo_app->mt_std.
+      DATA temp185 LIKE sy-tabix.
+    DATA temp186 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp187> LIKE LINE OF mo_app->mt_std.
+    DATA temp188 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp189> LIKE LINE OF mo_app->mt_std.
+    DATA temp190 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->mt_std INTO temp178.
+bind( temp178 ).
 
-    CLEAR temp178.
-    INSERT `{"MT_STD":{"__delta":"boom"}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":42}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":null}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":["a","b"]}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":"boom"}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":[1,2]}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":null}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"999999999999":{"COL1":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"1e3":{"COL1":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"":"boom"}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"":{"COL1":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":{"":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":{"NOPE":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":{"__DELTA":"Z"}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":{"COL1":{"__delta":{"0":{"X":1}}}}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":{"__delta":{"0":{"COL2":{"__delta":{"0":{"X":1}}}}}}}` INTO TABLE temp178.
-    INSERT `{"MT_STD":"boom"}` INTO TABLE temp178.
-    INSERT `{"MT_STD":42}` INTO TABLE temp178.
-    lt_hostile = temp178.
+    CLEAR temp179.
+    INSERT `{"MT_STD":{"__delta":"boom"}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":42}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":null}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":["a","b"]}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":"boom"}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":[1,2]}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":null}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"999999999999":{"COL1":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"1e3":{"COL1":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"":"boom"}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"":{"COL1":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":{"":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":{"NOPE":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":{"__DELTA":"Z"}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":{"COL1":{"__delta":{"0":{"X":1}}}}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":{"__delta":{"0":{"COL2":{"__delta":{"0":{"X":1}}}}}}}` INTO TABLE temp179.
+    INSERT `{"MT_STD":"boom"}` INTO TABLE temp179.
+    INSERT `{"MT_STD":42}` INTO TABLE temp179.
+    lt_hostile = temp179.
 
     LOOP AT lt_hostile INTO lv_json.
       TRY.
-          CREATE OBJECT temp180 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-          temp180->main_json_to_attri( delta( lv_json ) ).
+          CREATE OBJECT temp181 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+          temp181->main_json_to_attri( delta( lv_json ) ).
         CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
           " an exception IS a legitimate answer - the handler renders it
         CATCH z2ui5_cx_ui5_ajs_error ##NO_HANDLER.
@@ -3241,23 +3239,23 @@ bind( temp177 ).
       cl_abap_unit_assert=>assert_equals( exp = 2
                                           act = lines( mo_app->mt_std )
                                           msg = |rows changed by { lv_json }| ).
-      temp182 = sy-tabix.
-      READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp181>.
-      sy-tabix = temp182.
+      temp183 = sy-tabix.
+      READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp182>.
+      sy-tabix = temp183.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
       cl_abap_unit_assert=>assert_equals( exp = `a`
-                                          act = <temp181>-col1
+                                          act = <temp182>-col1
                                           msg = |row 1 changed by { lv_json }| ).
-      temp184 = sy-tabix.
-      READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp183>.
-      sy-tabix = temp184.
+      temp185 = sy-tabix.
+      READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp184>.
+      sy-tabix = temp185.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
       cl_abap_unit_assert=>assert_equals( exp = `b`
-                                          act = <temp183>-col1
+                                          act = <temp184>-col1
                                           msg = |row 2 changed by { lv_json }| ).
     ENDLOOP.
 
@@ -3265,26 +3263,26 @@ bind( temp177 ).
     " ABAP numeric text and addresses the row it names. Stated because it
     " looks like the shapes above and is not one - it stays inside the
     " table, which is all this test is about
-    CREATE OBJECT temp185 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp185->main_json_to_attri( delta( `{"MT_STD":{"__delta":{" 1 ":{"COL1":"Z"}}}}` ) ).
+    CREATE OBJECT temp186 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp186->main_json_to_attri( delta( `{"MT_STD":{"__delta":{" 1 ":{"COL1":"Z"}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 2
                                                                          act = lines( mo_app->mt_std ) ).
-    temp187 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp186>.
-    sy-tabix = temp187.
+    temp188 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 1 ASSIGNING <temp187>.
+    sy-tabix = temp188.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `a`
-                                        act = <temp186>-col1 ).
-    temp189 = sy-tabix.
-    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp188>.
-    sy-tabix = temp189.
+                                        act = <temp187>-col1 ).
+    temp190 = sy-tabix.
+    READ TABLE mo_app->mt_std INDEX 2 ASSIGNING <temp189>.
+    sy-tabix = temp190.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Z`
-                                        act = <temp188>-col1 ).
+                                        act = <temp189>-col1 ).
 
   ENDMETHOD.
 
@@ -3297,13 +3295,13 @@ bind( temp177 ).
     " the runtime-built table behind a generic reference (samples 339, 344)
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_key TYPE string.
-    DATA temp190 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp191 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp39 TYPE xsdboolean.
     lr_attri = bind( mo_app->mr_handle_tab ).
     lv_key = substring( val = lr_attri->name_client
                               off = 1 ).
-    CREATE OBJECT temp190 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp190->main_json_to_attri( delta( |\{"{ lv_key }":\{"__delta":\{"1":\{"COL1":"edited"\}\}\}\}| ) ).
+    CREATE OBJECT temp191 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp191->main_json_to_attri( delta( |\{"{ lv_key }":\{"__delta":\{"1":\{"COL1":"edited"\}\}\}\}| ) ).
 
     ASSIGN mo_app->mr_handle_tab->* TO <tab>.
     READ TABLE <tab> INDEX 2 ASSIGNING <row>.
@@ -3320,33 +3318,33 @@ bind( temp177 ).
   METHOD delta_into_helper_table.
 
     " the table inside the helper object (the layout rows of sample 332)
-    DATA temp191 LIKE REF TO mo_app->mo_inner->mt_own.
-    DATA temp192 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp193> LIKE LINE OF mo_app->mo_inner->mt_own.
-    DATA temp194 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp195> LIKE LINE OF mo_app->mo_inner->mt_own.
-    DATA temp196 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->mo_inner->mt_own INTO temp191.
-bind( temp191 ).
-    CREATE OBJECT temp192 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp192->main_json_to_attri( delta( `{"MO_INNER_MT_OWN":{"__delta":{"0":{"COL1":"own-edited","COL2":6}}}}` ) ).
+    DATA temp192 LIKE REF TO mo_app->mo_inner->mt_own.
+    DATA temp193 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp194> LIKE LINE OF mo_app->mo_inner->mt_own.
+    DATA temp195 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp196> LIKE LINE OF mo_app->mo_inner->mt_own.
+    DATA temp197 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->mo_inner->mt_own INTO temp192.
+bind( temp192 ).
+    CREATE OBJECT temp193 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp193->main_json_to_attri( delta( `{"MO_INNER_MT_OWN":{"__delta":{"0":{"COL1":"own-edited","COL2":6}}}}` ) ).
 
-    temp194 = sy-tabix.
-    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp193>.
-    sy-tabix = temp194.
+    temp195 = sy-tabix.
+    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp194>.
+    sy-tabix = temp195.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = `own-edited`
-                                                                         act = <temp193>-col1 ).
-    temp196 = sy-tabix.
-    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp195>.
-    sy-tabix = temp196.
+                                                                         act = <temp194>-col1 ).
+    temp197 = sy-tabix.
+    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp196>.
+    sy-tabix = temp197.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 6
-                                        act = <temp195>-col2 ).
+                                        act = <temp196>-col2 ).
     cl_abap_unit_assert=>assert_initial( mo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -3356,25 +3354,25 @@ bind( temp191 ).
     DATA lo_app TYPE REF TO ltcl_app_tree.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp197> LIKE LINE OF lo_app->mt_tree.
-    DATA temp198 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp199> LIKE LINE OF lo_app->mt_tree.
-    DATA temp200 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp48> LIKE LINE OF <temp199>-nodes.
+    FIELD-SYMBOLS <temp198> LIKE LINE OF lo_app->mt_tree.
+    DATA temp199 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp200> LIKE LINE OF lo_app->mt_tree.
+    DATA temp201 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp48> LIKE LINE OF <temp200>-nodes.
     DATA temp49 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp201> LIKE LINE OF lo_app->mt_tree.
-    DATA temp202 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp50> LIKE LINE OF <temp201>-nodes.
+    FIELD-SYMBOLS <temp202> LIKE LINE OF lo_app->mt_tree.
+    DATA temp203 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp50> LIKE LINE OF <temp202>-nodes.
     DATA temp51 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp203> LIKE LINE OF lo_app->mt_tree.
-    DATA temp204 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp205> LIKE LINE OF lo_app->mt_tree.
-    DATA temp206 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp207> LIKE LINE OF lo_app->mt_tree.
-    DATA temp208 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp209> LIKE LINE OF lo_app->mt_tree.
-    DATA temp210 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp52> LIKE LINE OF <temp209>-nodes.
+    FIELD-SYMBOLS <temp204> LIKE LINE OF lo_app->mt_tree.
+    DATA temp205 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp206> LIKE LINE OF lo_app->mt_tree.
+    DATA temp207 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp208> LIKE LINE OF lo_app->mt_tree.
+    DATA temp209 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp210> LIKE LINE OF lo_app->mt_tree.
+    DATA temp211 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp52> LIKE LINE OF <temp210>-nodes.
     DATA temp53 LIKE sy-tabix.
     lo_app = tree_app( ).
     CREATE DATA lr_attri.
@@ -3383,82 +3381,82 @@ bind( temp191 ).
     " a cell inside the nested table, a root cell next to it
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"ENABLED":true,"NODES":{"__delta":{"1":{"VALIDATED":true}}}}}}` )
                                                 iv_name      = `MT_TREE` ).
-    temp198 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp197>.
-    sy-tabix = temp198.
+    temp199 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp198>.
+    sy-tabix = temp199.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = <temp197>-enabled ).
-    temp200 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp199>.
-    sy-tabix = temp200.
+                                        act = <temp198>-enabled ).
+    temp201 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp200>.
+    sy-tabix = temp201.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp49 = sy-tabix.
-    READ TABLE <temp199>-nodes INDEX 2 ASSIGNING <temp48>.
+    READ TABLE <temp200>-nodes INDEX 2 ASSIGNING <temp48>.
     sy-tabix = temp49.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = <temp48>-validated ).
-    temp202 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp201>.
-    sy-tabix = temp202.
+    temp203 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp202>.
+    sy-tabix = temp203.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp51 = sy-tabix.
-    READ TABLE <temp201>-nodes INDEX 1 ASSIGNING <temp50>.
+    READ TABLE <temp202>-nodes INDEX 1 ASSIGNING <temp50>.
     sy-tabix = temp51.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = <temp50>-validated ).
-    temp204 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp203>.
-    sy-tabix = temp204.
+    temp205 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp204>.
+    sy-tabix = temp205.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Manager`
-                                        act = <temp203>-user ).
+                                        act = <temp204>-user ).
 
     " a structure cell ships whole
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"S_ADR":{"CITY":"Berlin","ZIP":"10115"}}}}` )
                                                 iv_name      = `MT_TREE` ).
-    temp206 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp205>.
-    sy-tabix = temp206.
+    temp207 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp206>.
+    sy-tabix = temp207.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Berlin`
-                                        act = <temp205>-s_adr-city ).
+                                        act = <temp206>-s_adr-city ).
 
     " a whole sub-table value replaces the nested table
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NODES":[{"USER":"NEW","VALIDATED":true}]}}}` )
                                                 iv_name      = `MT_TREE` ).
-    temp208 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp207>.
-    sy-tabix = temp208.
+    temp209 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp208>.
+    sy-tabix = temp209.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( <temp207>-nodes ) ).
-    temp210 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp209>.
-    sy-tabix = temp210.
+                                        act = lines( <temp208>-nodes ) ).
+    temp211 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp210>.
+    sy-tabix = temp211.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp53 = sy-tabix.
-    READ TABLE <temp209>-nodes INDEX 1 ASSIGNING <temp52>.
+    READ TABLE <temp210>-nodes INDEX 1 ASSIGNING <temp52>.
     sy-tabix = temp53.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -3472,46 +3470,46 @@ bind( temp191 ).
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp211 TYPE decfloat34.
+    DATA temp212 TYPE decfloat34.
     DATA temp54 TYPE decfloat34.
     FIELD-SYMBOLS <temp1> LIKE LINE OF lo_app->mt_tab.
     DATA temp2 LIKE sy-tabix.
     DATA lv_date TYPE d VALUE '20240115'.
     DATA lv_time TYPE t VALUE '123045'.
     DATA lv_ts TYPE timestamp VALUE '20240115123045'.
-    FIELD-SYMBOLS <temp212> LIKE LINE OF lo_app->mt_tab.
-    DATA temp213 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp214> LIKE LINE OF lo_app->mt_tab.
-    DATA temp215 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp216> LIKE LINE OF lo_app->mt_tab.
-    DATA temp217 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp218> LIKE LINE OF lo_app->mt_tab.
-    DATA temp219 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp220> LIKE LINE OF lo_app->mt_tab.
-    DATA temp221 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp213> LIKE LINE OF lo_app->mt_tab.
+    DATA temp214 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp215> LIKE LINE OF lo_app->mt_tab.
+    DATA temp216 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp217> LIKE LINE OF lo_app->mt_tab.
+    DATA temp218 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp219> LIKE LINE OF lo_app->mt_tab.
+    DATA temp220 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp221> LIKE LINE OF lo_app->mt_tab.
+    DATA temp222 LIKE sy-tabix.
     DATA lv_date_init TYPE d.
     DATA lv_time_init TYPE t.
-    FIELD-SYMBOLS <temp222> LIKE LINE OF lo_app->mt_tab.
-    DATA temp223 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp224> LIKE LINE OF lo_app->mt_tab.
-    DATA temp225 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp226> LIKE LINE OF lo_app->mt_tab.
-    DATA temp227 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp223> LIKE LINE OF lo_app->mt_tab.
+    DATA temp224 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp225> LIKE LINE OF lo_app->mt_tab.
+    DATA temp226 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp227> LIKE LINE OF lo_app->mt_tab.
+    DATA temp228 LIKE sy-tabix.
     DATA temp40 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp228> LIKE LINE OF lo_app->mt_tab.
-    DATA temp229 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp230> LIKE LINE OF lo_app->mt_tab.
-    DATA temp231 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp229> LIKE LINE OF lo_app->mt_tab.
+    DATA temp230 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp231> LIKE LINE OF lo_app->mt_tab.
+    DATA temp232 LIKE sy-tabix.
     DATA lv_ts_cut TYPE timestamp VALUE '20240115123059'.
-    FIELD-SYMBOLS <temp232> LIKE LINE OF lo_app->mt_tab.
-    DATA temp233 LIKE sy-tabix.
-    DATA temp234 TYPE decfloat34.
+    FIELD-SYMBOLS <temp233> LIKE LINE OF lo_app->mt_tab.
+    DATA temp234 LIKE sy-tabix.
+    DATA temp235 TYPE decfloat34.
     DATA temp55 TYPE decfloat34.
     FIELD-SYMBOLS <temp3> LIKE LINE OF lo_app->mt_tab.
     DATA temp4 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp235> LIKE LINE OF lo_app->mt_tab.
-    DATA temp236 LIKE sy-tabix.
-    DATA temp237 TYPE decfloat34.
+    FIELD-SYMBOLS <temp236> LIKE LINE OF lo_app->mt_tab.
+    DATA temp237 LIKE sy-tabix.
+    DATA temp238 TYPE decfloat34.
     DATA temp56 TYPE decfloat34.
     FIELD-SYMBOLS <temp5> LIKE LINE OF lo_app->mt_tab.
     DATA temp6 LIKE sy-tabix.
@@ -3521,7 +3519,7 @@ bind( temp191 ).
     " accepted
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"PRICE":"1250.00"}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp211 = '1250.00'.
+    temp212 = '1250.00'.
     temp2 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp1>.
     sy-tabix = temp2.
@@ -3529,81 +3527,81 @@ bind( temp191 ).
       ASSERT 1 = 0.
     ENDIF.
     temp54 = <temp1>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp211
+    cl_abap_unit_assert=>assert_equals( exp = temp212
                                         act = temp54 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " the ISO spelling ajson wrote, and a plain date
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"DT":"2024-01-15","TM":"12:30:45","TS":"2024-01-15T12:30:45Z"},"1":{"DT":"20240115","TM":""}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp213 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp212>.
-    sy-tabix = temp213.
+    temp214 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp213>.
+    sy-tabix = temp214.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date
-                                        act = <temp212>-dt ).
-    temp215 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp214>.
-    sy-tabix = temp215.
+                                        act = <temp213>-dt ).
+    temp216 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp215>.
+    sy-tabix = temp216.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_time
-                                        act = <temp214>-tm ).
-    temp217 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp216>.
-    sy-tabix = temp217.
+                                        act = <temp215>-tm ).
+    temp218 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp217>.
+    sy-tabix = temp218.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_ts
-                                        act = <temp216>-ts ).
-    temp219 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp218>.
-    sy-tabix = temp219.
+                                        act = <temp217>-ts ).
+    temp220 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp219>.
+    sy-tabix = temp220.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date
-                                        act = <temp218>-dt ).
-    temp221 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp220>.
-    sy-tabix = temp221.
+                                        act = <temp219>-dt ).
+    temp222 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp221>.
+    sy-tabix = temp222.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp220>-tm ).
+    cl_abap_unit_assert=>assert_initial( <temp221>-tm ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " a cleared picker sends "" - the initial date/time, not eight blanks
     " (which is not IS INITIAL and which ajson shipped back as `    -  -  `)
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"DT":"","TM":""}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp223 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp222>.
-    sy-tabix = temp223.
+    temp224 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp223>.
+    sy-tabix = temp224.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date_init
-                                        act = <temp222>-dt ).
-    temp225 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp224>.
-    sy-tabix = temp225.
+                                        act = <temp223>-dt ).
+    temp226 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp225>.
+    sy-tabix = temp226.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_time_init
-                                        act = <temp224>-tm ).
-    temp227 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp226>.
-    sy-tabix = temp227.
+                                        act = <temp225>-tm ).
+    temp228 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp227>.
+    sy-tabix = temp228.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp40 = boolc( <temp226>-dt IS INITIAL ).
+    temp40 = boolc( <temp227>-dt IS INITIAL ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp40 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
@@ -3614,14 +3612,14 @@ bind( temp191 ).
                                                 iv_name      = `MT_TAB` ).
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"TS":"2024-01-15T12:30:45-05:00"}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp229 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp228>.
-    sy-tabix = temp229.
+    temp230 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp229>.
+    sy-tabix = temp230.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_ts
-                                        act = <temp228>-ts ).
+                                        act = <temp229>-ts ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
     CLEAR lo_model->mt_skipped.
@@ -3630,27 +3628,27 @@ bind( temp191 ).
     " refusal - it comes back untouched with every sibling edit
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"TS":"0000-00-00T00:00:00Z"}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp231 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp230>.
-    sy-tabix = temp231.
+    temp232 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp231>.
+    sy-tabix = temp232.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp230>-ts ).
+    cl_abap_unit_assert=>assert_initial( <temp231>-ts ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " a fraction a short TIMESTAMP cannot carry is cut off, not rounded:
     " rounded, .6 made second 60 - 20240115123060 is no timestamp at all
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"TS":"2024-01-15T12:30:59.6Z"}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp233 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp232>.
-    sy-tabix = temp233.
+    temp234 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp233>.
+    sy-tabix = temp234.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_ts_cut
-                                        act = <temp232>-ts ).
+                                        act = <temp233>-ts ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " refused: the grouped thousands separator, text into a number - the
@@ -3659,7 +3657,7 @@ bind( temp191 ).
     " the same delta lands, a field that is not in the delta is no finding
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"PRICE":"abc","NAME":"Laptop","NOT_A_COMPONENT":"x"},"1":{"PRICE":"1,250.00"}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp234 = '1250.00'.
+    temp235 = '1250.00'.
     temp4 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp3>.
     sy-tabix = temp4.
@@ -3667,17 +3665,17 @@ bind( temp191 ).
       ASSERT 1 = 0.
     ENDIF.
     temp55 = <temp3>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp234
+    cl_abap_unit_assert=>assert_equals( exp = temp235
                                         act = temp55 ).
-    temp236 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp235>.
-    sy-tabix = temp236.
+    temp237 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp236>.
+    sy-tabix = temp237.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Laptop`
-                                        act = <temp235>-name ).
-    temp237 = '299.00'.
+                                        act = <temp236>-name ).
+    temp238 = '299.00'.
     temp6 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp5>.
     sy-tabix = temp6.
@@ -3685,7 +3683,7 @@ bind( temp191 ).
       ASSERT 1 = 0.
     ENDIF.
     temp56 = <temp5>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp237
+    cl_abap_unit_assert=>assert_equals( exp = temp238
                                         act = temp56 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_model->mt_skipped ) ).
@@ -3699,12 +3697,12 @@ bind( temp191 ).
     DATA ls_skip TYPE z2ui5_if_client=>ty_s_model_skip.
     FIELD-SYMBOLS <temp57> LIKE LINE OF lo_model->mt_skipped.
     DATA temp58 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp238> LIKE LINE OF lo_app->mt_tab.
-    DATA temp239 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp59> LIKE LINE OF <temp238>-t_pos.
+    FIELD-SYMBOLS <temp239> LIKE LINE OF lo_app->mt_tab.
+    DATA temp240 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp59> LIKE LINE OF <temp239>-t_pos.
     DATA temp60 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp240> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp241 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp241> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp242 LIKE sy-tabix.
     lo_app = typed_app( ).
     lo_model = typed_model( lo_app ).
 
@@ -3736,27 +3734,27 @@ bind( temp191 ).
     CLEAR lo_model->mt_skipped.
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"1":{"T_POS":{"__delta":{"0":{"QTY":"many"}}}}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp239 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp238>.
-    sy-tabix = temp239.
+    temp240 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp239>.
+    sy-tabix = temp240.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp60 = sy-tabix.
-    READ TABLE <temp238>-t_pos INDEX 1 ASSIGNING <temp59>.
+    READ TABLE <temp239>-t_pos INDEX 1 ASSIGNING <temp59>.
     sy-tabix = temp60.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = <temp59>-qty ).
-    temp241 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp240>.
-    sy-tabix = temp241.
+    temp242 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp241>.
+    sy-tabix = temp242.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_skip = <temp240>.
+    ls_skip = <temp241>.
     cl_abap_unit_assert=>assert_equals( exp = `MT_TAB-T_POS`
                                         act = ls_skip-name ).
     cl_abap_unit_assert=>assert_equals( exp = 1
@@ -3771,27 +3769,27 @@ bind( temp191 ).
   METHOD delta_sorted_refused.
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
-    DATA temp242 TYPE ltcl_app_typed=>ty_s_row.
+    DATA temp243 TYPE ltcl_app_typed=>ty_s_row.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp243 TYPE decfloat34.
+    DATA temp244 TYPE decfloat34.
     DATA temp61 TYPE decfloat34.
     FIELD-SYMBOLS <temp7> LIKE LINE OF lo_app->mt_sorted.
     DATA temp8 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp244> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp245 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp245> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp246 LIKE sy-tabix.
     DATA temp41 TYPE xsdboolean.
     DATA temp6 LIKE sy-subrc.
     DATA temp7 LIKE sy-subrc.
     DATA temp9 LIKE sy-tabix.
-    DATA temp246 LIKE REF TO mo_app->mt_sorted.
-    DATA temp247 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp248> LIKE LINE OF mo_app->mt_sorted.
-    DATA temp249 LIKE sy-tabix.
+    DATA temp247 LIKE REF TO mo_app->mt_sorted.
+    DATA temp248 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp249> LIKE LINE OF mo_app->mt_sorted.
+    DATA temp250 LIKE sy-tabix.
     lo_app = typed_app( ).
-    CLEAR temp242.
-    temp242-name = `Monitor`.
-    temp242-price = '299.00'.
-    INSERT temp242 INTO TABLE lo_app->mt_sorted.
+    CLEAR temp243.
+    temp243-name = `Monitor`.
+    temp243-price = '299.00'.
+    INSERT temp243 INTO TABLE lo_app->mt_sorted.
     lo_model = typed_model( lo_app ).
 
     " a sorted table takes no row delta - every cell of it is traced, the
@@ -3799,7 +3797,7 @@ bind( temp191 ).
     " symbol is a runtime error on a system)
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"PRICE":"1250.00","NAME":"Screen"}}}` )
                                                 iv_name      = `MT_SORTED` ).
-    temp243 = '299.00'.
+    temp244 = '299.00'.
     temp8 = sy-tabix.
     READ TABLE lo_app->mt_sorted INDEX 1 ASSIGNING <temp7>.
     sy-tabix = temp8.
@@ -3807,18 +3805,18 @@ bind( temp191 ).
       ASSERT 1 = 0.
     ENDIF.
     temp61 = <temp7>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp243
+    cl_abap_unit_assert=>assert_equals( exp = temp244
                                         act = temp61 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_model->mt_skipped ) ).
-    temp245 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp244>.
-    sy-tabix = temp245.
+    temp246 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp245>.
+    sy-tabix = temp246.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MT_SORTED`
-                                        act = <temp244>-name ).
+                                        act = <temp245>-name ).
     temp7 = sy-subrc.
     temp9 = sy-tabix.
     READ TABLE lo_model->mt_skipped WITH KEY field = `PRICE` value = `1250.00` TRANSPORTING NO FIELDS.
@@ -3829,18 +3827,18 @@ bind( temp191 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp41 ). "#EC CI_SORTSEQ
 
     " the same for the fixture's sorted table, through the model path
-    GET REFERENCE OF mo_app->mt_sorted INTO temp246.
-bind( temp246 ).
-    CREATE OBJECT temp247 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp247->main_json_to_attri( delta( `{"MT_SORTED":{"__delta":{"0":{"COL2":1}}}}` ) ).
-    temp249 = sy-tabix.
-    READ TABLE mo_app->mt_sorted INDEX 1 ASSIGNING <temp248>.
-    sy-tabix = temp249.
+    GET REFERENCE OF mo_app->mt_sorted INTO temp247.
+bind( temp247 ).
+    CREATE OBJECT temp248 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp248->main_json_to_attri( delta( `{"MT_SORTED":{"__delta":{"0":{"COL2":1}}}}` ) ).
+    temp250 = sy-tabix.
+    READ TABLE mo_app->mt_sorted INDEX 1 ASSIGNING <temp249>.
+    sy-tabix = temp250.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = 9
-                                                                         act = <temp248>-col2 ).
+                                                                         act = <temp249>-col2 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
 
@@ -3853,14 +3851,14 @@ bind( temp246 ).
     DATA ls_skip TYPE z2ui5_if_client=>ty_s_model_skip.
     FIELD-SYMBOLS <temp62> LIKE LINE OF lo_model->mt_skipped.
     DATA temp63 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp250> LIKE LINE OF lo_app->mt_tab.
-    DATA temp251 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp252> LIKE LINE OF lo_app->mt_tab.
-    DATA temp253 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp64> LIKE LINE OF <temp252>-t_pos.
+    FIELD-SYMBOLS <temp251> LIKE LINE OF lo_app->mt_tab.
+    DATA temp252 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp253> LIKE LINE OF lo_app->mt_tab.
+    DATA temp254 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp64> LIKE LINE OF <temp253>-t_pos.
     DATA temp65 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp254> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp255 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp255> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp256 LIKE sy-tabix.
     lo_app = typed_app( ).
     lo_model = typed_model( lo_app ).
 
@@ -3894,22 +3892,22 @@ bind( temp246 ).
     CLEAR lo_model->mt_skipped.
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"1":{"T_POS":{"__delta":{"3":{"QTY":"7"}}}}}}` )
                                                 iv_name      = `MT_TAB` ).
-    temp251 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp250>.
-    sy-tabix = temp251.
+    temp252 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp251>.
+    sy-tabix = temp252.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( <temp250>-t_pos ) ).
-    temp253 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp252>.
-    sy-tabix = temp253.
+                                        act = lines( <temp251>-t_pos ) ).
+    temp254 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp253>.
+    sy-tabix = temp254.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp65 = sy-tabix.
-    READ TABLE <temp252>-t_pos INDEX 1 ASSIGNING <temp64>.
+    READ TABLE <temp253>-t_pos INDEX 1 ASSIGNING <temp64>.
     sy-tabix = temp65.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -3918,13 +3916,13 @@ bind( temp246 ).
                                         act = <temp64>-qty ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
-    temp255 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp254>.
-    sy-tabix = temp255.
+    temp256 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp255>.
+    sy-tabix = temp256.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_skip = <temp254>.
+    ls_skip = <temp255>.
     cl_abap_unit_assert=>assert_equals( exp = `MT_TAB-T_POS`
                                         act = ls_skip-name ).
     cl_abap_unit_assert=>assert_equals( exp = 4
@@ -3941,18 +3939,18 @@ bind( temp246 ).
     DATA lo_app TYPE REF TO ltcl_app_tree.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp256> LIKE LINE OF lo_app->mt_tree.
-    DATA temp257 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp258> LIKE LINE OF lo_app->mt_tree.
-    DATA temp259 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp260> LIKE LINE OF lo_app->mt_tree.
-    DATA temp261 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp262> LIKE LINE OF lo_app->mt_tree.
-    DATA temp263 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp264> LIKE LINE OF lo_app->mt_tree.
-    DATA temp265 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp266> LIKE LINE OF lo_app->mt_tree.
-    DATA temp267 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp257> LIKE LINE OF lo_app->mt_tree.
+    DATA temp258 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp259> LIKE LINE OF lo_app->mt_tree.
+    DATA temp260 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp261> LIKE LINE OF lo_app->mt_tree.
+    DATA temp262 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp263> LIKE LINE OF lo_app->mt_tree.
+    DATA temp264 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp265> LIKE LINE OF lo_app->mt_tree.
+    DATA temp266 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp267> LIKE LINE OF lo_app->mt_tree.
+    DATA temp268 LIKE sy-tabix.
     lo_app = tree_app( ).
     CREATE DATA lr_attri.
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lr_attri app = lo_app.
@@ -3961,22 +3959,22 @@ bind( temp246 ).
     " structure, read from its current model - every component lands
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"S_ADR":{"CITY":"New Town","ZIP":"00000"}}}}` )
                                                 iv_name      = `MT_TREE` ).
-    temp257 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp256>.
-    sy-tabix = temp257.
+    temp258 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp257>.
+    sy-tabix = temp258.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `New Town`
-                                        act = <temp256>-s_adr-city ).
-    temp259 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp258>.
-    sy-tabix = temp259.
+                                        act = <temp257>-s_adr-city ).
+    temp260 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp259>.
+    sy-tabix = temp260.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `00000`
-                                        act = <temp258>-s_adr-zip ).
+                                        act = <temp259>-s_adr-zip ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " a component the object leaves out is cleared, not kept: the cell is a
@@ -3985,38 +3983,38 @@ bind( temp246 ).
     " requests the two readings agree; this pins which one the model takes
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"S_ADR":{"CITY":"Other Town"}}}}` )
                                                 iv_name      = `MT_TREE` ).
-    temp261 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp260>.
-    sy-tabix = temp261.
+    temp262 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp261>.
+    sy-tabix = temp262.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Other Town`
-                                        act = <temp260>-s_adr-city ).
-    temp263 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp262>.
-    sy-tabix = temp263.
+                                        act = <temp261>-s_adr-city ).
+    temp264 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp263>.
+    sy-tabix = temp264.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp262>-s_adr-zip ).
+    cl_abap_unit_assert=>assert_initial( <temp263>-s_adr-zip ).
     " the sibling cells of the row are no part of the structure
-    temp265 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp264>.
-    sy-tabix = temp265.
+    temp266 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp265>.
+    sy-tabix = temp266.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Manager`
-                                        act = <temp264>-user ).
-    temp267 = sy-tabix.
-    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp266>.
-    sy-tabix = temp267.
+                                        act = <temp265>-user ).
+    temp268 = sy-tabix.
+    READ TABLE lo_app->mt_tree INDEX 1 ASSIGNING <temp267>.
+    sy-tabix = temp268.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( <temp266>-nodes ) ).
+                                        act = lines( <temp267>-nodes ) ).
 
   ENDMETHOD.
 
@@ -4028,30 +4026,30 @@ bind( temp246 ).
     " but a runtime error, so the skip has to be decided up front. The
     " reference cell needs no crafted request - ajson ships it as its plain
     " value, and an Input bound to it sends a string back
-    DATA temp268 LIKE REF TO mo_app->mt_rows_ref.
+    DATA temp269 LIKE REF TO mo_app->mt_rows_ref.
     DATA lr_before TYPE REF TO string.
     FIELD-SYMBOLS <temp66> LIKE LINE OF mo_app->mt_rows_ref.
     DATA temp67 LIKE sy-tabix.
-    DATA temp269 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp270> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp271 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp272> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp273 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp274> LIKE LINE OF mo_app->mt_rows_ref.
-    DATA temp275 LIKE sy-tabix.
+    DATA temp270 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp271> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp272 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp273> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp274 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp275> LIKE LINE OF mo_app->mt_rows_ref.
+    DATA temp276 LIKE sy-tabix.
     DATA temp42 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp276> LIKE LINE OF mo_app->mt_rows_ref.
-    DATA temp277 LIKE sy-tabix.
-    DATA temp278 LIKE REF TO mo_app->mt_nested.
-    DATA temp279 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp280> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp281 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp282> LIKE LINE OF mo_app->mt_nested.
-    DATA temp283 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp284> LIKE LINE OF mo_app->mt_nested.
-    DATA temp285 LIKE sy-tabix.
-    GET REFERENCE OF mo_app->mt_rows_ref INTO temp268.
-bind( temp268 ).
+    FIELD-SYMBOLS <temp277> LIKE LINE OF mo_app->mt_rows_ref.
+    DATA temp278 LIKE sy-tabix.
+    DATA temp279 LIKE REF TO mo_app->mt_nested.
+    DATA temp280 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp281> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp282 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp283> LIKE LINE OF mo_app->mt_nested.
+    DATA temp284 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp285> LIKE LINE OF mo_app->mt_nested.
+    DATA temp286 LIKE sy-tabix.
+    GET REFERENCE OF mo_app->mt_rows_ref INTO temp269.
+bind( temp269 ).
     temp67 = sy-tabix.
     READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp66>.
     sy-tabix = temp67.
@@ -4059,115 +4057,115 @@ bind( temp268 ).
       ASSERT 1 = 0.
     ENDIF.
     lr_before = <temp66>-r_elem.
-    CREATE OBJECT temp269 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp269->main_json_to_attri( delta( `{"MT_ROWS_REF":{"__delta":{"0":{"R_ELEM":"x"}}}}` ) ).
+    CREATE OBJECT temp270 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp270->main_json_to_attri( delta( `{"MT_ROWS_REF":{"__delta":{"0":{"R_ELEM":"x"}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 1
                                                                          act = lines( mo_model->mt_skipped ) ).
-    temp271 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp270>.
-    sy-tabix = temp271.
+    temp272 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp271>.
+    sy-tabix = temp272.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `R_ELEM`
-                                        act = <temp270>-field ).
-    temp273 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp272>.
-    sy-tabix = temp273.
+                                        act = <temp271>-field ).
+    temp274 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp273>.
+    sy-tabix = temp274.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `x`
-                                        act = <temp272>-value ).
-    temp275 = sy-tabix.
-    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp274>.
-    sy-tabix = temp275.
+                                        act = <temp273>-value ).
+    temp276 = sy-tabix.
+    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp275>.
+    sy-tabix = temp276.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp42 = boolc( <temp274>-r_elem = lr_before ).
+    temp42 = boolc( <temp275>-r_elem = lr_before ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42 ).
-    temp277 = sy-tabix.
-    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp276>.
-    sy-tabix = temp277.
+    temp278 = sy-tabix.
+    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp277>.
+    sy-tabix = temp278.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `cell-ref`
-                                        act = <temp276>-r_elem->* ).
+                                        act = <temp277>-r_elem->* ).
 
     " a scalar into a nested table column, next to a digit-only key that
     " would address a component by position: the first is traced, the
     " second skipped, the row is untouched
     CLEAR mo_model->mt_skipped.
-    GET REFERENCE OF mo_app->mt_nested INTO temp278.
-bind( temp278 ).
-    CREATE OBJECT temp279 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp279->main_json_to_attri( delta( `{"MT_NESTED":{"__delta":{"0":{"T_ITEMS":"x","0":"y"}}}}` ) ).
+    GET REFERENCE OF mo_app->mt_nested INTO temp279.
+bind( temp279 ).
+    CREATE OBJECT temp280 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp280->main_json_to_attri( delta( `{"MT_NESTED":{"__delta":{"0":{"T_ITEMS":"x","0":"y"}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 1
                                                                          act = lines( mo_model->mt_skipped ) ).
-    temp281 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp280>.
-    sy-tabix = temp281.
+    temp282 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp281>.
+    sy-tabix = temp282.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `T_ITEMS`
-                                        act = <temp280>-field ).
-    temp283 = sy-tabix.
-    READ TABLE mo_app->mt_nested INDEX 1 ASSIGNING <temp282>.
-    sy-tabix = temp283.
+                                        act = <temp281>-field ).
+    temp284 = sy-tabix.
+    READ TABLE mo_app->mt_nested INDEX 1 ASSIGNING <temp283>.
+    sy-tabix = temp284.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( <temp282>-t_items ) ).
-    temp285 = sy-tabix.
-    READ TABLE mo_app->mt_nested INDEX 1 ASSIGNING <temp284>.
-    sy-tabix = temp285.
+                                        act = lines( <temp283>-t_items ) ).
+    temp286 = sy-tabix.
+    READ TABLE mo_app->mt_nested INDEX 1 ASSIGNING <temp285>.
+    sy-tabix = temp286.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `n1`
-                                        act = <temp284>-id ).
+                                        act = <temp285>-id ).
 
   ENDMETHOD.
 
   METHOD delta_mass_edit.
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
-      DATA temp286 TYPE ltcl_app_typed=>ty_s_row.
+      DATA temp287 TYPE ltcl_app_typed=>ty_s_row.
       DATA temp68 TYPE ltcl_app_typed=>ty_t_pos.
       DATA temp69 LIKE LINE OF temp68.
       DATA temp70 TYPE ltcl_app_typed=>ty_t_pos_sorted.
       DATA temp71 LIKE LINE OF temp70.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA lv_json TYPE string.
-      FIELD-SYMBOLS <temp287> LIKE LINE OF lo_app->mt_tab.
-      DATA temp288 LIKE sy-tabix.
-    DATA temp289 TYPE decfloat34.
+      FIELD-SYMBOLS <temp288> LIKE LINE OF lo_app->mt_tab.
+      DATA temp289 LIKE sy-tabix.
+    DATA temp290 TYPE decfloat34.
     DATA temp72 TYPE decfloat34.
     FIELD-SYMBOLS <temp9> LIKE LINE OF lo_app->mt_tab.
     DATA temp10 LIKE sy-tabix.
-    DATA temp290 TYPE decfloat34.
+    DATA temp291 TYPE decfloat34.
     DATA temp73 TYPE decfloat34.
     FIELD-SYMBOLS <temp11> LIKE LINE OF lo_app->mt_tab.
     DATA temp12 LIKE sy-tabix.
-    DATA temp291 TYPE decfloat34.
+    DATA temp292 TYPE decfloat34.
     DATA temp74 TYPE decfloat34.
     FIELD-SYMBOLS <temp13> LIKE LINE OF lo_app->mt_tab.
     DATA temp14 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp292> LIKE LINE OF lo_app->mt_tab.
-    DATA temp293 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp75> LIKE LINE OF <temp292>-t_pos.
+    FIELD-SYMBOLS <temp293> LIKE LINE OF lo_app->mt_tab.
+    DATA temp294 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp75> LIKE LINE OF <temp293>-t_pos.
     DATA temp76 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp294> LIKE LINE OF lo_app->mt_tab.
-    DATA temp295 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp77> LIKE LINE OF <temp294>-t_sorted.
+    FIELD-SYMBOLS <temp295> LIKE LINE OF lo_app->mt_tab.
+    DATA temp296 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp77> LIKE LINE OF <temp295>-t_sorted.
     DATA temp78 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp296> LIKE LINE OF lo_app->mt_tab.
-    DATA temp297 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp79> LIKE LINE OF <temp296>-t_pos.
+    FIELD-SYMBOLS <temp297> LIKE LINE OF lo_app->mt_tab.
+    DATA temp298 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp79> LIKE LINE OF <temp297>-t_pos.
     DATA temp80 LIKE sy-tabix.
     DATA temp43 TYPE xsdboolean.
     DATA temp11 LIKE sy-subrc.
@@ -4175,18 +4173,18 @@ bind( temp278 ).
     DATA temp13 LIKE sy-subrc.
     CREATE OBJECT lo_app TYPE ltcl_app_typed.
     DO 6 TIMES.
-      CLEAR temp286.
-      temp286-name = |row-{ sy-index }|.
-      temp286-price = sy-index * 100.
+      CLEAR temp287.
+      temp287-name = |row-{ sy-index }|.
+      temp287-price = sy-index * 100.
       CLEAR temp68.
       temp69-qty = sy-index.
       INSERT temp69 INTO TABLE temp68.
-      temp286-t_pos = temp68.
+      temp287-t_pos = temp68.
       CLEAR temp70.
       temp71-qty = 1.
       INSERT temp71 INTO TABLE temp70.
-      temp286-t_sorted = temp70.
-      INSERT temp286 INTO TABLE lo_app->mt_tab.
+      temp287-t_sorted = temp70.
+      INSERT temp287 INTO TABLE lo_app->mt_tab.
     ENDDO.
     lo_model = typed_model( lo_app ).
 
@@ -4218,16 +4216,16 @@ bind( temp278 ).
 
     " every name landed, the good prices too
     DO 6 TIMES.
-      temp288 = sy-tabix.
-      READ TABLE lo_app->mt_tab INDEX sy-index ASSIGNING <temp287>.
-      sy-tabix = temp288.
+      temp289 = sy-tabix.
+      READ TABLE lo_app->mt_tab INDEX sy-index ASSIGNING <temp288>.
+      sy-tabix = temp289.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
       cl_abap_unit_assert=>assert_equals( exp = |edited-{ sy-index }|
-                                          act = <temp287>-name ).
+                                          act = <temp288>-name ).
     ENDDO.
-    temp289 = '10.50'.
+    temp290 = '10.50'.
     temp10 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp9>.
     sy-tabix = temp10.
@@ -4235,9 +4233,9 @@ bind( temp278 ).
       ASSERT 1 = 0.
     ENDIF.
     temp72 = <temp9>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp289
+    cl_abap_unit_assert=>assert_equals( exp = temp290
                                         act = temp72 ).
-    temp290 = '60.50'.
+    temp291 = '60.50'.
     temp12 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 6 ASSIGNING <temp11>.
     sy-tabix = temp12.
@@ -4245,11 +4243,11 @@ bind( temp278 ).
       ASSERT 1 = 0.
     ENDIF.
     temp73 = <temp11>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp290
+    cl_abap_unit_assert=>assert_equals( exp = temp291
                                         act = temp73 ).
     " the refused price keeps its value - the good name in the SAME row was
     " written
-    temp291 = '300'.
+    temp292 = '300'.
     temp14 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 3 ASSIGNING <temp13>.
     sy-tabix = temp14.
@@ -4257,31 +4255,31 @@ bind( temp278 ).
       ASSERT 1 = 0.
     ENDIF.
     temp74 = <temp13>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp291
+    cl_abap_unit_assert=>assert_equals( exp = temp292
                                         act = temp74 ).
     " the nested standard table took its cell, the nested sorted one did not
-    temp293 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 4 ASSIGNING <temp292>.
-    sy-tabix = temp293.
+    temp294 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 4 ASSIGNING <temp293>.
+    sy-tabix = temp294.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp76 = sy-tabix.
-    READ TABLE <temp292>-t_pos INDEX 1 ASSIGNING <temp75>.
+    READ TABLE <temp293>-t_pos INDEX 1 ASSIGNING <temp75>.
     sy-tabix = temp76.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 9
                                         act = <temp75>-qty ).
-    temp295 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 5 ASSIGNING <temp294>.
-    sy-tabix = temp295.
+    temp296 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 5 ASSIGNING <temp295>.
+    sy-tabix = temp296.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp78 = sy-tabix.
-    READ TABLE <temp294>-t_sorted INDEX 1 ASSIGNING <temp77>.
+    READ TABLE <temp295>-t_sorted INDEX 1 ASSIGNING <temp77>.
     sy-tabix = temp78.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4289,14 +4287,14 @@ bind( temp278 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = <temp77>-qty ).
     " a cell the delta did not name is untouched, and no row came or went
-    temp297 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp296>.
-    sy-tabix = temp297.
+    temp298 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp297>.
+    sy-tabix = temp298.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp80 = sy-tabix.
-    READ TABLE <temp296>-t_pos INDEX 1 ASSIGNING <temp79>.
+    READ TABLE <temp297>-t_pos INDEX 1 ASSIGNING <temp79>.
     sy-tabix = temp80.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4332,64 +4330,64 @@ bind( temp278 ).
     DATA lv_ts   TYPE timestamp VALUE '20240229120000'.
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
-    FIELD-SYMBOLS <temp298> LIKE LINE OF lo_app->mt_tab.
-    DATA temp299 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp300> LIKE LINE OF lo_app->mt_tab.
-    DATA temp301 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp302> LIKE LINE OF lo_app->mt_tab.
-    DATA temp303 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp299> LIKE LINE OF lo_app->mt_tab.
+    DATA temp300 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp301> LIKE LINE OF lo_app->mt_tab.
+    DATA temp302 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp303> LIKE LINE OF lo_app->mt_tab.
+    DATA temp304 LIKE sy-tabix.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp304 LIKE REF TO lo_app->mt_tab.
+    DATA temp305 LIKE REF TO lo_app->mt_tab.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_out TYPE string.
     DATA temp81 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp305 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp306 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp82 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp306> LIKE LINE OF lo_app->mt_tab.
-    DATA temp307 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp307> LIKE LINE OF lo_app->mt_tab.
+    DATA temp308 LIKE sy-tabix.
     FIELD-SYMBOLS <temp83> LIKE LINE OF lo_app->mt_tab.
     DATA temp84 LIKE sy-tabix.
     DATA temp45 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp308> LIKE LINE OF lo_app->mt_tab.
-    DATA temp309 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp309> LIKE LINE OF lo_app->mt_tab.
+    DATA temp310 LIKE sy-tabix.
     FIELD-SYMBOLS <temp85> LIKE LINE OF lo_app->mt_tab.
     DATA temp86 LIKE sy-tabix.
     DATA temp46 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp310> LIKE LINE OF lo_app->mt_tab.
-    DATA temp311 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp312> LIKE LINE OF lo_app->mt_tab.
-    DATA temp313 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp314> LIKE LINE OF lo_app->mt_tab.
-    DATA temp315 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp316> LIKE LINE OF lo_app->mt_tab.
-    DATA temp317 LIKE sy-tabix.
-    DATA temp318 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    FIELD-SYMBOLS <temp311> LIKE LINE OF lo_app->mt_tab.
+    DATA temp312 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp313> LIKE LINE OF lo_app->mt_tab.
+    DATA temp314 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp315> LIKE LINE OF lo_app->mt_tab.
+    DATA temp316 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp317> LIKE LINE OF lo_app->mt_tab.
+    DATA temp318 LIKE sy-tabix.
+    DATA temp319 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     lo_app = typed_app( ).
     " row 1 leaves all three initial, row 2 fills them
-    temp299 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp298>.
-    sy-tabix = temp299.
+    temp300 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp299>.
+    sy-tabix = temp300.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp298>-dt = lv_date.
-    temp301 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp300>.
-    sy-tabix = temp301.
+    <temp299>-dt = lv_date.
+    temp302 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp301>.
+    sy-tabix = temp302.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp300>-tm = lv_time.
-    temp303 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp302>.
-    sy-tabix = temp303.
+    <temp301>-tm = lv_time.
+    temp304 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp303>.
+    sy-tabix = temp304.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp302>-ts = lv_ts.
+    <temp303>-ts = lv_ts.
     lo_model = typed_model( lo_app ).
-    GET REFERENCE OF lo_app->mt_tab INTO temp304.
-lr_attri = lo_model->main_attri_search( temp304 ).
+    GET REFERENCE OF lo_app->mt_tab INTO temp305.
+lr_attri = lo_model->main_attri_search( temp305 ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_TAB`.
     CREATE OBJECT temp81 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
@@ -4398,16 +4396,16 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     " the client sends the table back whole (a row added or removed on the
     " client replaces the delta with the array)
     CLEAR lo_app->mt_tab.
-    temp305 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
+    temp306 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
     CREATE OBJECT temp82 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp82->main_json_to_attri( temp305 ).
+    temp82->main_json_to_attri( temp306 ).
 
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_app->mt_tab ) ).
-    temp307 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp306>.
-    sy-tabix = temp307.
+    temp308 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp307>.
+    sy-tabix = temp308.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -4417,12 +4415,12 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp45 = boolc( <temp306>-dt IS INITIAL ).
+    temp45 = boolc( <temp307>-dt IS INITIAL ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp45
                                       msg = |an initial date came back as '{ <temp83>-dt }'| ).
-    temp309 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp308>.
-    sy-tabix = temp309.
+    temp310 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp309>.
+    sy-tabix = temp310.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -4432,122 +4430,122 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp46 = boolc( <temp308>-tm IS INITIAL ).
+    temp46 = boolc( <temp309>-tm IS INITIAL ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp46
                                       msg = |an initial time came back as '{ <temp85>-tm }'| ).
-    temp311 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp310>.
-    sy-tabix = temp311.
+    temp312 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp311>.
+    sy-tabix = temp312.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp310>-ts ).
-    temp313 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp312>.
-    sy-tabix = temp313.
+    cl_abap_unit_assert=>assert_initial( <temp311>-ts ).
+    temp314 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp313>.
+    sy-tabix = temp314.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date
-                                        act = <temp312>-dt ).
-    temp315 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp314>.
-    sy-tabix = temp315.
+                                        act = <temp313>-dt ).
+    temp316 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp315>.
+    sy-tabix = temp316.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_time
-                                        act = <temp314>-tm ).
-    temp317 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp316>.
-    sy-tabix = temp317.
+                                        act = <temp315>-tm ).
+    temp318 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp317>.
+    sy-tabix = temp318.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_ts
-                                        act = <temp316>-ts ).
+                                        act = <temp317>-ts ).
     " and the next render ships exactly what the first one did
-    CREATE OBJECT temp318 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    CREATE OBJECT temp319 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_out
-                                        act = temp318->main_json_stringify( ) ).
+                                        act = temp319->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD delta_null_clears.
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
-    FIELD-SYMBOLS <temp319> LIKE LINE OF lo_app->mt_tab.
-    DATA temp320 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp321> LIKE LINE OF lo_app->mt_tab.
-    DATA temp322 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp323> LIKE LINE OF lo_app->mt_tab.
-    DATA temp324 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp320> LIKE LINE OF lo_app->mt_tab.
+    DATA temp321 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp322> LIKE LINE OF lo_app->mt_tab.
+    DATA temp323 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp324> LIKE LINE OF lo_app->mt_tab.
+    DATA temp325 LIKE sy-tabix.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp325> LIKE LINE OF lo_app->mt_tab.
-    DATA temp326 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp327> LIKE LINE OF lo_app->mt_tab.
-    DATA temp328 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp329> LIKE LINE OF lo_app->mt_tab.
-    DATA temp330 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp326> LIKE LINE OF lo_app->mt_tab.
+    DATA temp327 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp328> LIKE LINE OF lo_app->mt_tab.
+    DATA temp329 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp330> LIKE LINE OF lo_app->mt_tab.
+    DATA temp331 LIKE sy-tabix.
     FIELD-SYMBOLS <temp87> LIKE LINE OF lo_app->mt_tab.
     DATA temp88 LIKE sy-tabix.
     DATA temp47 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp331> LIKE LINE OF lo_app->mt_tab.
-    DATA temp332 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp332> LIKE LINE OF lo_app->mt_tab.
+    DATA temp333 LIKE sy-tabix.
     FIELD-SYMBOLS <temp89> LIKE LINE OF lo_app->mt_tab.
     DATA temp90 LIKE sy-tabix.
     DATA temp48 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp333> LIKE LINE OF lo_app->mt_tab.
-    DATA temp334 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp335> LIKE LINE OF lo_app->mt_tab.
-    DATA temp336 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp337> LIKE LINE OF lo_app->mt_tab.
-    DATA temp338 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp334> LIKE LINE OF lo_app->mt_tab.
+    DATA temp335 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp336> LIKE LINE OF lo_app->mt_tab.
+    DATA temp337 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp338> LIKE LINE OF lo_app->mt_tab.
+    DATA temp339 LIKE sy-tabix.
     lo_app = typed_app( ).
-    temp320 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp319>.
-    sy-tabix = temp320.
+    temp321 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp320>.
+    sy-tabix = temp321.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp319>-dt = '20240115'.
-    temp322 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp321>.
-    sy-tabix = temp322.
+    <temp320>-dt = '20240115'.
+    temp323 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp322>.
+    sy-tabix = temp323.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp321>-tm = '123045'.
-    temp324 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp323>.
-    sy-tabix = temp324.
+    <temp322>-tm = '123045'.
+    temp325 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp324>.
+    sy-tabix = temp325.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp323>-ts = '20240115123045'.
+    <temp324>-ts = '20240115123045'.
     lo_model = typed_model( lo_app ).
 
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"NAME":null,"PRICE":null,"DT":null,"TM":null,"TS":null}}}` )
         iv_name      = `MT_TAB` ).
 
-    temp326 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp325>.
-    sy-tabix = temp326.
+    temp327 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp326>.
+    sy-tabix = temp327.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp325>-name ).
-    temp328 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp327>.
-    sy-tabix = temp328.
+    cl_abap_unit_assert=>assert_initial( <temp326>-name ).
+    temp329 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp328>.
+    sy-tabix = temp329.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp327>-price ).
-    temp330 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp329>.
-    sy-tabix = temp330.
+    cl_abap_unit_assert=>assert_initial( <temp328>-price ).
+    temp331 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp330>.
+    sy-tabix = temp331.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -4557,12 +4555,12 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp47 = boolc( <temp329>-dt IS INITIAL ).
+    temp47 = boolc( <temp330>-dt IS INITIAL ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp47
                                       msg = |a null date became '{ <temp87>-dt }'| ).
-    temp332 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp331>.
-    sy-tabix = temp332.
+    temp333 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp332>.
+    sy-tabix = temp333.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -4572,33 +4570,33 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp48 = boolc( <temp331>-tm IS INITIAL ).
+    temp48 = boolc( <temp332>-tm IS INITIAL ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp48
                                       msg = |a null time became '{ <temp89>-tm }'| ).
-    temp334 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp333>.
-    sy-tabix = temp334.
+    temp335 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp334>.
+    sy-tabix = temp335.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp333>-ts ).
+    cl_abap_unit_assert=>assert_initial( <temp334>-ts ).
     " the other row and the nested table are not part of the delta
-    temp336 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp335>.
-    sy-tabix = temp336.
+    temp337 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp336>.
+    sy-tabix = temp337.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Monitor`
-                                        act = <temp335>-name ).
-    temp338 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp337>.
-    sy-tabix = temp338.
+                                        act = <temp336>-name ).
+    temp339 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp338>.
+    sy-tabix = temp339.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( <temp337>-t_pos ) ).
+                                        act = lines( <temp338>-t_pos ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -4607,45 +4605,45 @@ lr_attri = lo_model->main_attri_search( temp304 ).
 
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_app TYPE REF TO ltcl_app_conv.
-    DATA temp339 TYPE ltcl_app_conv=>ty_t_row.
-    DATA temp340 LIKE LINE OF temp339.
+    DATA temp340 TYPE ltcl_app_conv=>ty_t_row.
+    DATA temp341 LIKE LINE OF temp340.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp341 TYPE decfloat34.
+    DATA temp342 TYPE decfloat34.
     FIELD-SYMBOLS <temp91> LIKE LINE OF lo_app->mt_row.
     DATA temp92 LIKE sy-tabix.
-    DATA temp342 TYPE string.
+    DATA temp343 TYPE string.
     FIELD-SYMBOLS <temp93> LIKE LINE OF lo_app->mt_row.
     DATA temp94 LIKE sy-tabix.
     DATA lv_big TYPE p LENGTH 16 DECIMALS 0.
-    FIELD-SYMBOLS <temp343> LIKE LINE OF lo_app->mt_row.
-    DATA temp344 LIKE sy-tabix.
-    DATA temp345 TYPE decfloat34.
+    FIELD-SYMBOLS <temp344> LIKE LINE OF lo_app->mt_row.
+    DATA temp345 LIKE sy-tabix.
+    DATA temp346 TYPE decfloat34.
     DATA temp95 TYPE decfloat34.
     FIELD-SYMBOLS <temp15> LIKE LINE OF lo_app->mt_row.
     DATA temp16 LIKE sy-tabix.
-    DATA temp346 TYPE decfloat34.
+    DATA temp347 TYPE decfloat34.
     DATA temp96 TYPE decfloat34.
     FIELD-SYMBOLS <temp17> LIKE LINE OF lo_app->mt_row.
     DATA temp18 LIKE sy-tabix.
-    DATA temp347 TYPE decfloat34.
+    DATA temp348 TYPE decfloat34.
     DATA temp97 TYPE decfloat34.
     FIELD-SYMBOLS <temp19> LIKE LINE OF lo_app->mt_row.
     DATA temp20 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp348> LIKE LINE OF lo_app->mt_row.
-    DATA temp349 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp350> LIKE LINE OF lo_app->mt_row.
-    DATA temp351 LIKE sy-tabix.
-    DATA temp352 TYPE string.
+    FIELD-SYMBOLS <temp349> LIKE LINE OF lo_app->mt_row.
+    DATA temp350 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp351> LIKE LINE OF lo_app->mt_row.
+    DATA temp352 LIKE sy-tabix.
+    DATA temp353 TYPE string.
     FIELD-SYMBOLS <temp98> LIKE LINE OF lo_app->mt_row.
     DATA temp99 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp353> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp354 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp354> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp355 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_conv.
-    CLEAR temp339.
-    temp340-qty = 7.
-    temp340-text = `seven`.
-    INSERT temp340 INTO TABLE temp339.
-    lo_app->mt_row = temp339.
+    CLEAR temp340.
+    temp341-qty = 7.
+    temp341-text = `seven`.
+    INSERT temp341 INTO TABLE temp340.
+    lo_app->mt_row = temp340.
     CREATE DATA lr_attri.
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lr_attri app = lo_app.
 
@@ -4654,14 +4652,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"DEC":0.1,"NUMC":"42","BIG":"9007199254740993","PRICE":-12.5}}}` )
         iv_name      = `MT_ROW` ).
-    temp341 = '0.1'.
+    temp342 = '0.1'.
     temp92 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp91>.
     sy-tabix = temp92.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = temp341
+    cl_abap_unit_assert=>assert_equals( exp = temp342
                                         act = <temp91>-dec ).
     temp94 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp93>.
@@ -4669,20 +4667,20 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp342 = <temp93>-numc.
+    temp343 = <temp93>-numc.
     cl_abap_unit_assert=>assert_equals( exp = `00042`
-                                        act = temp342 ).
+                                        act = temp343 ).
     lv_big = 9007199254740992.
     lv_big = lv_big + 1.
-    temp344 = sy-tabix.
-    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp343>.
-    sy-tabix = temp344.
+    temp345 = sy-tabix.
+    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp344>.
+    sy-tabix = temp345.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_big
-                                        act = <temp343>-big ).
-    temp345 = '-12.5'.
+                                        act = <temp344>-big ).
+    temp346 = '-12.5'.
     temp16 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp15>.
     sy-tabix = temp16.
@@ -4690,7 +4688,7 @@ lr_attri = lo_model->main_attri_search( temp304 ).
       ASSERT 1 = 0.
     ENDIF.
     temp95 = <temp15>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp345
+    cl_abap_unit_assert=>assert_equals( exp = temp346
                                         act = temp95 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
@@ -4699,7 +4697,7 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"PRICE":"1.235"}}}` )
         iv_name      = `MT_ROW` ).
-    temp346 = '1.24'.
+    temp347 = '1.24'.
     temp18 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp17>.
     sy-tabix = temp18.
@@ -4707,12 +4705,12 @@ lr_attri = lo_model->main_attri_search( temp304 ).
       ASSERT 1 = 0.
     ENDIF.
     temp96 = <temp17>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp346
+    cl_abap_unit_assert=>assert_equals( exp = temp347
                                         act = temp96 ).
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"PRICE":"-1.235"}}}` )
         iv_name      = `MT_ROW` ).
-    temp347 = '-1.24'.
+    temp348 = '-1.24'.
     temp20 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp19>.
     sy-tabix = temp20.
@@ -4720,7 +4718,7 @@ lr_attri = lo_model->main_attri_search( temp304 ).
       ASSERT 1 = 0.
     ENDIF.
     temp97 = <temp19>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp347
+    cl_abap_unit_assert=>assert_equals( exp = temp348
                                         act = temp97 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
@@ -4730,41 +4728,41 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"QTY":true,"FLAG":true,"TEXT":true}}}` )
         iv_name      = `MT_ROW` ).
-    temp349 = sy-tabix.
-    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp348>.
-    sy-tabix = temp349.
+    temp350 = sy-tabix.
+    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp349>.
+    sy-tabix = temp350.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 7
-                                        act = <temp348>-qty ).
-    temp351 = sy-tabix.
-    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp350>.
-    sy-tabix = temp351.
+                                        act = <temp349>-qty ).
+    temp352 = sy-tabix.
+    READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp351>.
+    sy-tabix = temp352.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = <temp350>-flag ).
-    temp352 = abap_true.
+                                        act = <temp351>-flag ).
+    temp353 = abap_true.
     temp99 = sy-tabix.
     READ TABLE lo_app->mt_row INDEX 1 ASSIGNING <temp98>.
     sy-tabix = temp99.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = temp352
+    cl_abap_unit_assert=>assert_equals( exp = temp353
                                         act = <temp98>-text ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
-    temp354 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp353>.
-    sy-tabix = temp354.
+    temp355 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp354>.
+    sy-tabix = temp355.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `QTY`
-                                        act = <temp353>-field ).
+                                        act = <temp354>-field ).
 
   ENDMETHOD.
 
@@ -4772,8 +4770,8 @@ lr_attri = lo_model->main_attri_search( temp304 ).
 
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_app TYPE REF TO ltcl_app_deep3.
-    DATA temp355 TYPE ltcl_app_deep3=>ty_t_top.
-    DATA temp356 LIKE LINE OF temp355.
+    DATA temp356 TYPE ltcl_app_deep3=>ty_t_top.
+    DATA temp357 LIKE LINE OF temp356.
     DATA temp100 TYPE ltcl_app_deep3=>ty_t_mid.
     DATA temp101 LIKE LINE OF temp100.
     DATA temp21 TYPE ltcl_app_deep3=>ty_t_leaf.
@@ -4781,40 +4779,40 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     DATA temp23 TYPE ltcl_app_deep3=>ty_t_leaf.
     DATA temp24 LIKE LINE OF temp23.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp357> LIKE LINE OF lo_app->mt_top.
-    DATA temp358 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp102> LIKE LINE OF <temp357>-t_mid.
+    FIELD-SYMBOLS <temp358> LIKE LINE OF lo_app->mt_top.
+    DATA temp359 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp102> LIKE LINE OF <temp358>-t_mid.
     DATA temp103 LIKE sy-tabix.
     FIELD-SYMBOLS <temp25> LIKE LINE OF <temp102>-t_leaf.
     DATA temp26 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp359> LIKE LINE OF lo_app->mt_top.
-    DATA temp360 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp104> LIKE LINE OF <temp359>-t_mid.
+    FIELD-SYMBOLS <temp360> LIKE LINE OF lo_app->mt_top.
+    DATA temp361 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp104> LIKE LINE OF <temp360>-t_mid.
     DATA temp105 LIKE sy-tabix.
     FIELD-SYMBOLS <temp27> LIKE LINE OF <temp104>-t_leaf.
     DATA temp28 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp361> LIKE LINE OF lo_app->mt_top.
-    DATA temp362 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp106> LIKE LINE OF <temp361>-t_mid.
+    FIELD-SYMBOLS <temp362> LIKE LINE OF lo_app->mt_top.
+    DATA temp363 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp106> LIKE LINE OF <temp362>-t_mid.
     DATA temp107 LIKE sy-tabix.
     FIELD-SYMBOLS <temp29> LIKE LINE OF <temp106>-t_leaf.
     DATA temp30 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp363> LIKE LINE OF lo_app->mt_top.
-    DATA temp364 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp108> LIKE LINE OF <temp363>-t_mid.
+    FIELD-SYMBOLS <temp364> LIKE LINE OF lo_app->mt_top.
+    DATA temp365 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp108> LIKE LINE OF <temp364>-t_mid.
     DATA temp109 LIKE sy-tabix.
     FIELD-SYMBOLS <temp31> LIKE LINE OF <temp108>-t_leaf.
     DATA temp32 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp365> LIKE LINE OF lo_app->mt_top.
-    DATA temp366 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp110> LIKE LINE OF <temp365>-t_mid.
+    FIELD-SYMBOLS <temp366> LIKE LINE OF lo_app->mt_top.
+    DATA temp367 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp110> LIKE LINE OF <temp366>-t_mid.
     DATA temp111 LIKE sy-tabix.
     DATA ls_skip TYPE z2ui5_if_client=>ty_s_model_skip.
     FIELD-SYMBOLS <temp112> LIKE LINE OF lo_model->mt_skipped.
     DATA temp113 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_deep3.
-    CLEAR temp355.
-    temp356-id = `T1`.
+    CLEAR temp356.
+    temp357-id = `T1`.
     CLEAR temp100.
     temp101-name = `M1`.
     CLEAR temp21.
@@ -4833,9 +4831,9 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     INSERT temp24 INTO TABLE temp23.
     temp101-t_leaf = temp23.
     INSERT temp101 INTO TABLE temp100.
-    temp356-t_mid = temp100.
-    INSERT temp356 INTO TABLE temp355.
-    lo_app->mt_top = temp355.
+    temp357-t_mid = temp100.
+    INSERT temp357 INTO TABLE temp356.
+    lo_app->mt_top = temp356.
     CREATE DATA lr_attri.
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lr_attri app = lo_app.
 
@@ -4844,14 +4842,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
         io_val_front = delta( `{"__delta":{"0":{"T_MID":{"__delta":{"1":{"T_LEAF":{"__delta":{"1":{"TXT":"edited","QTY":"lots"}}}}}}}}}` )
         iv_name      = `MT_TOP` ).
 
-    temp358 = sy-tabix.
-    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp357>.
-    sy-tabix = temp358.
+    temp359 = sy-tabix.
+    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp358>.
+    sy-tabix = temp359.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp103 = sy-tabix.
-    READ TABLE <temp357>-t_mid INDEX 2 ASSIGNING <temp102>.
+    READ TABLE <temp358>-t_mid INDEX 2 ASSIGNING <temp102>.
     sy-tabix = temp103.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4864,14 +4862,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `edited`
                                         act = <temp25>-txt ).
-    temp360 = sy-tabix.
-    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp359>.
-    sy-tabix = temp360.
+    temp361 = sy-tabix.
+    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp360>.
+    sy-tabix = temp361.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp105 = sy-tabix.
-    READ TABLE <temp359>-t_mid INDEX 2 ASSIGNING <temp104>.
+    READ TABLE <temp360>-t_mid INDEX 2 ASSIGNING <temp104>.
     sy-tabix = temp105.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4885,14 +4883,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = <temp27>-qty ).
     " nothing else moved
-    temp362 = sy-tabix.
-    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp361>.
-    sy-tabix = temp362.
+    temp363 = sy-tabix.
+    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp362>.
+    sy-tabix = temp363.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp107 = sy-tabix.
-    READ TABLE <temp361>-t_mid INDEX 2 ASSIGNING <temp106>.
+    READ TABLE <temp362>-t_mid INDEX 2 ASSIGNING <temp106>.
     sy-tabix = temp107.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4905,14 +4903,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `L2`
                                         act = <temp29>-txt ).
-    temp364 = sy-tabix.
-    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp363>.
-    sy-tabix = temp364.
+    temp365 = sy-tabix.
+    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp364>.
+    sy-tabix = temp365.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp109 = sy-tabix.
-    READ TABLE <temp363>-t_mid INDEX 1 ASSIGNING <temp108>.
+    READ TABLE <temp364>-t_mid INDEX 1 ASSIGNING <temp108>.
     sy-tabix = temp109.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4925,14 +4923,14 @@ lr_attri = lo_model->main_attri_search( temp304 ).
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `L1`
                                         act = <temp31>-txt ).
-    temp366 = sy-tabix.
-    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp365>.
-    sy-tabix = temp366.
+    temp367 = sy-tabix.
+    READ TABLE lo_app->mt_top INDEX 1 ASSIGNING <temp366>.
+    sy-tabix = temp367.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp111 = sy-tabix.
-    READ TABLE <temp365>-t_mid INDEX 2 ASSIGNING <temp110>.
+    READ TABLE <temp366>-t_mid INDEX 2 ASSIGNING <temp110>.
     sy-tabix = temp111.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -4968,53 +4966,53 @@ lr_attri = lo_model->main_attri_search( temp304 ).
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp367 LIKE REF TO lo_app->mt_tab.
+    DATA temp368 LIKE REF TO lo_app->mt_tab.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp368 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp369> LIKE LINE OF lo_app->mt_tab.
-    DATA temp370 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp371> LIKE LINE OF lo_app->mt_tab.
-    DATA temp372 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp114> LIKE LINE OF <temp371>-t_pos.
+    DATA temp369 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp370> LIKE LINE OF lo_app->mt_tab.
+    DATA temp371 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp372> LIKE LINE OF lo_app->mt_tab.
+    DATA temp373 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp114> LIKE LINE OF <temp372>-t_pos.
     DATA temp115 LIKE sy-tabix.
-    DATA temp373 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp374> LIKE LINE OF lo_app->mt_tab.
-    DATA temp375 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp376> LIKE LINE OF lo_app->mt_tab.
-    DATA temp377 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp378> LIKE LINE OF lo_app->mt_tab.
-    DATA temp379 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp380> LIKE LINE OF lo_app->mt_tab.
-    DATA temp381 LIKE sy-tabix.
-    DATA temp382 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp374 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp375> LIKE LINE OF lo_app->mt_tab.
+    DATA temp376 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp377> LIKE LINE OF lo_app->mt_tab.
+    DATA temp378 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp379> LIKE LINE OF lo_app->mt_tab.
+    DATA temp380 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp381> LIKE LINE OF lo_app->mt_tab.
+    DATA temp382 LIKE sy-tabix.
+    DATA temp383 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     lo_app = typed_app( ).
     lo_model = typed_model( lo_app ).
-    GET REFERENCE OF lo_app->mt_tab INTO temp367.
-lr_attri = lo_model->main_attri_search( temp367 ).
+    GET REFERENCE OF lo_app->mt_tab INTO temp368.
+lr_attri = lo_model->main_attri_search( temp368 ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_TAB`.
 
     " the client removed the first row: the array is the table now
-    CREATE OBJECT temp368 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp368->main_json_to_attri( delta( `{"MT_TAB":[{"NAME":"Monitor","PRICE":"299.00","T_POS":[{"QTY":2}]}]}` ) ).
+    CREATE OBJECT temp369 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp369->main_json_to_attri( delta( `{"MT_TAB":[{"NAME":"Monitor","PRICE":"299.00","T_POS":[{"QTY":2}]}]}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 1
                                                                          act = lines( lo_app->mt_tab ) ).
-    temp370 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp369>.
-    sy-tabix = temp370.
+    temp371 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp370>.
+    sy-tabix = temp371.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Monitor`
-                                        act = <temp369>-name ).
-    temp372 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp371>.
-    sy-tabix = temp372.
+                                        act = <temp370>-name ).
+    temp373 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp372>.
+    sy-tabix = temp373.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp115 = sy-tabix.
-    READ TABLE <temp371>-t_pos INDEX 1 ASSIGNING <temp114>.
+    READ TABLE <temp372>-t_pos INDEX 1 ASSIGNING <temp114>.
     sy-tabix = temp115.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -5023,46 +5021,46 @@ lr_attri = lo_model->main_attri_search( temp367 ).
                                         act = <temp114>-qty ).
 
     " the client added two rows, one with a nested table of its own
-    CREATE OBJECT temp373 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp373->main_json_to_attri( delta( `{"MT_TAB":[{"NAME":"Monitor"},{"NAME":"Mouse","T_POS":[{"QTY":4},{"QTY":5}]},{"NAME":"Pad"}]}` ) ).
+    CREATE OBJECT temp374 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp374->main_json_to_attri( delta( `{"MT_TAB":[{"NAME":"Monitor"},{"NAME":"Mouse","T_POS":[{"QTY":4},{"QTY":5}]},{"NAME":"Pad"}]}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 3
                                                                          act = lines( lo_app->mt_tab ) ).
-    temp375 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp374>.
-    sy-tabix = temp375.
+    temp376 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp375>.
+    sy-tabix = temp376.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( <temp374>-t_pos ) ).
-    temp377 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 3 ASSIGNING <temp376>.
-    sy-tabix = temp377.
+                                        act = lines( <temp375>-t_pos ) ).
+    temp378 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 3 ASSIGNING <temp377>.
+    sy-tabix = temp378.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Pad`
-                                        act = <temp376>-name ).
+                                        act = <temp377>-name ).
     " a whole value is the whole row: what the array leaves out is initial
-    temp379 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp378>.
-    sy-tabix = temp379.
+    temp380 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp379>.
+    sy-tabix = temp380.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp378>-price ).
-    temp381 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp380>.
-    sy-tabix = temp381.
+    cl_abap_unit_assert=>assert_initial( <temp379>-price ).
+    temp382 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp381>.
+    sy-tabix = temp382.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp380>-t_pos ).
+    cl_abap_unit_assert=>assert_initial( <temp381>-t_pos ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " and the empty array empties it
-    CREATE OBJECT temp382 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp382->main_json_to_attri( delta( `{"MT_TAB":[]}` ) ).
+    CREATE OBJECT temp383 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp383->main_json_to_attri( delta( `{"MT_TAB":[]}` ) ).
     cl_abap_unit_assert=>assert_initial( lo_app->mt_tab ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
@@ -5074,21 +5072,21 @@ lr_attri = lo_model->main_attri_search( temp367 ).
     DATA lv_time TYPE t VALUE '123045'.
 
     DATA lo_app TYPE REF TO ltcl_app_typed.
-    FIELD-SYMBOLS <temp383> LIKE LINE OF lo_app->mt_tab.
-    DATA temp384 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp385> LIKE LINE OF lo_app->mt_tab.
-    DATA temp386 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp387> LIKE LINE OF lo_app->mt_tab.
-    DATA temp388 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp384> LIKE LINE OF lo_app->mt_tab.
+    DATA temp385 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp386> LIKE LINE OF lo_app->mt_tab.
+    DATA temp387 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp388> LIKE LINE OF lo_app->mt_tab.
+    DATA temp389 LIKE sy-tabix.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp389> LIKE LINE OF lo_app->mt_tab.
-    DATA temp390 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp391> LIKE LINE OF lo_app->mt_tab.
-    DATA temp392 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp393> LIKE LINE OF lo_app->mt_tab.
-    DATA temp394 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp395> LIKE LINE OF lo_app->mt_tab.
-    DATA temp396 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp390> LIKE LINE OF lo_app->mt_tab.
+    DATA temp391 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp392> LIKE LINE OF lo_app->mt_tab.
+    DATA temp393 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp394> LIKE LINE OF lo_app->mt_tab.
+    DATA temp395 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp396> LIKE LINE OF lo_app->mt_tab.
+    DATA temp397 LIKE sy-tabix.
     DATA temp49 TYPE xsdboolean.
     DATA temp14 LIKE sy-subrc.
     DATA temp15 LIKE sy-subrc.
@@ -5097,38 +5095,38 @@ lr_attri = lo_model->main_attri_search( temp367 ).
     DATA temp17 LIKE sy-subrc.
     DATA temp18 LIKE sy-subrc.
     DATA temp19 LIKE sy-tabix.
-    DATA temp397 TYPE string.
+    DATA temp398 TYPE string.
     FIELD-SYMBOLS <temp116> LIKE LINE OF lo_app->mt_tab.
     DATA temp117 LIKE sy-tabix.
-    DATA temp398 TYPE string.
+    DATA temp399 TYPE string.
     FIELD-SYMBOLS <temp118> LIKE LINE OF lo_app->mt_tab.
     DATA temp119 LIKE sy-tabix.
-    DATA temp399 LIKE REF TO mo_app->mv_date.
-    DATA temp400 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp401> LIKE LINE OF mo_model->mt_skipped.
-    DATA temp402 LIKE sy-tabix.
+    DATA temp400 LIKE REF TO mo_app->mv_date.
+    DATA temp401 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp402> LIKE LINE OF mo_model->mt_skipped.
+    DATA temp403 LIKE sy-tabix.
     lo_app = typed_app( ).
-    temp384 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp383>.
-    sy-tabix = temp384.
+    temp385 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp384>.
+    sy-tabix = temp385.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp383>-dt = lv_date.
-    temp386 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp385>.
-    sy-tabix = temp386.
+    <temp384>-dt = lv_date.
+    temp387 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp386>.
+    sy-tabix = temp387.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp385>-tm = lv_time.
-    temp388 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp387>.
-    sy-tabix = temp388.
+    <temp386>-tm = lv_time.
+    temp389 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp388>.
+    sy-tabix = temp389.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp387>-dt = lv_date.
+    <temp388>-dt = lv_date.
     lo_model = typed_model( lo_app ).
 
     " what a DatePicker / TimePicker without valueFormat writes: its display
@@ -5137,39 +5135,39 @@ lr_attri = lo_model->main_attri_search( temp367 ).
         io_val_front = delta( `{"__delta":{"0":{"DT":"15.01.2024","TM":"12.30"},"1":{"DT":"Jan 15, 2024","NAME":"kept"}}}` )
         iv_name      = `MT_TAB` ).
 
-    temp390 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp389>.
-    sy-tabix = temp390.
+    temp391 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp390>.
+    sy-tabix = temp391.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date
-                                        act = <temp389>-dt ).
-    temp392 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp391>.
-    sy-tabix = temp392.
+                                        act = <temp390>-dt ).
+    temp393 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp392>.
+    sy-tabix = temp393.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_time
-                                        act = <temp391>-tm ).
-    temp394 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp393>.
-    sy-tabix = temp394.
+                                        act = <temp392>-tm ).
+    temp395 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp394>.
+    sy-tabix = temp395.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_date
-                                        act = <temp393>-dt ).
+                                        act = <temp394>-dt ).
     " the good cell of the same row still lands
-    temp396 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp395>.
-    sy-tabix = temp396.
+    temp397 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp396>.
+    sy-tabix = temp397.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `kept`
-                                        act = <temp395>-name ).
+                                        act = <temp396>-name ).
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( lo_model->mt_skipped ) ).
     temp15 = sy-subrc.
@@ -5200,38 +5198,38 @@ lr_attri = lo_model->main_attri_search( temp367 ).
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp397 = <temp116>-dt.
+    temp398 = <temp116>-dt.
     cl_abap_unit_assert=>assert_equals( exp = `20240229`
-                                        act = temp397 ).
+                                        act = temp398 ).
     temp119 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp118>.
     sy-tabix = temp119.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp398 = <temp118>-tm.
+    temp399 = <temp118>-tm.
     cl_abap_unit_assert=>assert_equals( exp = `235959`
-                                        act = temp398 ).
+                                        act = temp399 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " the same rule for a bound scalar - the whole-value path shares it
     mo_app->mv_date = lv_date.
-    GET REFERENCE OF mo_app->mv_date INTO temp399.
-bind( temp399 ).
-    CREATE OBJECT temp400 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp400->main_json_to_attri( delta( `{"MV_DATE":"15.01.2024"}` ) ).
+    GET REFERENCE OF mo_app->mv_date INTO temp400.
+bind( temp400 ).
+    CREATE OBJECT temp401 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp401->main_json_to_attri( delta( `{"MV_DATE":"15.01.2024"}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = lv_date
                                                                          act = mo_app->mv_date ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
-    temp402 = sy-tabix.
-    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp401>.
-    sy-tabix = temp402.
+    temp403 = sy-tabix.
+    READ TABLE mo_model->mt_skipped INDEX 1 ASSIGNING <temp402>.
+    sy-tabix = temp403.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MV_DATE`
-                                        act = <temp401>-name ).
+                                        act = <temp402>-name ).
 
   ENDMETHOD.
 
@@ -5240,10 +5238,10 @@ bind( temp399 ).
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_app TYPE REF TO ltcl_app_deep3.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp403> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp404 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp405> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp406 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp404> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp405 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp406> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp407 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_deep3.
     CLEAR lo_app->ms_head.
     lo_app->ms_head-qty = 1.
@@ -5258,22 +5256,22 @@ bind( temp399 ).
                                         act = lo_app->ms_head-txt ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
-    temp404 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp403>.
-    sy-tabix = temp404.
+    temp405 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp404>.
+    sy-tabix = temp405.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MS_HEAD`
-                                        act = <temp403>-name ).
-    temp406 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp405>.
-    sy-tabix = temp406.
+                                        act = <temp404>-name ).
+    temp407 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp406>.
+    sy-tabix = temp407.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = <temp405>-value ).
+                                        act = <temp406>-value ).
 
   ENDMETHOD.
 
@@ -5284,21 +5282,21 @@ bind( temp399 ).
     DATA lv_unicode TYPE string.
     DATA lv_text TYPE string.
     DATA lo_app TYPE REF TO ltcl_app_typed.
-    FIELD-SYMBOLS <temp407> LIKE LINE OF lo_app->mt_tab.
-    DATA temp408 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp408> LIKE LINE OF lo_app->mt_tab.
+    DATA temp409 LIKE sy-tabix.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp409 LIKE REF TO lo_app->mt_tab.
+    DATA temp410 LIKE REF TO lo_app->mt_tab.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_out TYPE string.
     DATA temp120 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp410 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp411 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp121 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp411> LIKE LINE OF lo_app->mt_tab.
-    DATA temp412 LIKE sy-tabix.
-    DATA temp413 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp412> LIKE LINE OF lo_app->mt_tab.
+    DATA temp413 LIKE sy-tabix.
+    DATA temp414 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA lv_exp TYPE string.
-    FIELD-SYMBOLS <temp414> LIKE LINE OF lo_app->mt_tab.
-    DATA temp415 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp415> LIKE LINE OF lo_app->mt_tab.
+    DATA temp416 LIKE sy-tabix.
     lv_unicode = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4E282ACF09F9880` ).
     lv_text = `"double" 'single' \\ back\slash / slash { brace } </script>`
                  && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
@@ -5307,16 +5305,16 @@ DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
                  && ` trailing backslash \`.
 
     lo_app = typed_app( ).
-    temp408 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp407>.
-    sy-tabix = temp408.
+    temp409 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp408>.
+    sy-tabix = temp409.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp407>-name = lv_text.
+    <temp408>-name = lv_text.
     lo_model = typed_model( lo_app ).
-    GET REFERENCE OF lo_app->mt_tab INTO temp409.
-lr_attri = lo_model->main_attri_search( temp409 ).
+    GET REFERENCE OF lo_app->mt_tab INTO temp410.
+lr_attri = lo_model->main_attri_search( temp410 ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_TAB`.
     CREATE OBJECT temp120 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
@@ -5324,33 +5322,33 @@ lr_attri = lo_model->main_attri_search( temp409 ).
 
     " whole: out and in again, unchanged
     CLEAR lo_app->mt_tab.
-    temp410 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
+    temp411 ?= z2ui5_cl_ui5_ajs=>parse( lv_out ).
     CREATE OBJECT temp121 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp121->main_json_to_attri( temp410 ).
-    temp412 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp411>.
-    sy-tabix = temp412.
+    temp121->main_json_to_attri( temp411 ).
+    temp413 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp412>.
+    sy-tabix = temp413.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_text
-                                        act = <temp411>-name ).
+                                        act = <temp412>-name ).
 
     " a row delta carries the same characters in the JSON escapes a browser
     " writes - \" \\ \/ \t \r\n, and \u00e4 for the a-umlaut
-    CREATE OBJECT temp413 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp413->main_json_to_attri( delta( `{"MT_TAB":{"__delta":{"1":{"NAME":"q\"b\\s\/t\tn\r\nu\u00e4"}}}}` ) ).
+    CREATE OBJECT temp414 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp414->main_json_to_attri( delta( `{"MT_TAB":{"__delta":{"1":{"NAME":"q\"b\\s\/t\tn\r\nu\u00e4"}}}}` ) ).
     lv_exp = `q"b\s/t` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
                 && `n` && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
                 && `u` && z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4` ).
-    temp415 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp414>.
-    sy-tabix = temp415.
+    temp416 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp415>.
+    sy-tabix = temp416.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = <temp414>-name ).
+                                        act = <temp415>-name ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -5386,73 +5384,73 @@ lr_attri = lo_model->main_attri_search( temp409 ).
   METHOD whole_value_dates.
 
     DATA lo_app TYPE REF TO ltcl_app_edge.
-    DATA temp416 TYPE ltcl_app_edge=>ty_t_line.
-    DATA temp417 LIKE LINE OF temp416.
-    DATA temp418 TYPE ltcl_app_edge=>ty_t_form.
-    DATA temp419 LIKE LINE OF temp418.
+    DATA temp417 TYPE ltcl_app_edge=>ty_t_line.
+    DATA temp418 LIKE LINE OF temp417.
+    DATA temp419 TYPE ltcl_app_edge=>ty_t_form.
+    DATA temp420 LIKE LINE OF temp419.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp420 LIKE REF TO lo_app->ms_form.
-    DATA temp421 LIKE REF TO lo_app->mt_line.
-    DATA temp422 LIKE REF TO lo_app->mt_form.
-    DATA temp423 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp421 LIKE REF TO lo_app->ms_form.
+    DATA temp422 LIKE REF TO lo_app->mt_line.
+    DATA temp423 LIKE REF TO lo_app->mt_form.
     DATA temp424 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp425 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    DATA temp426 TYPE string.
+    DATA temp426 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp427 TYPE string.
-    DATA temp428 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    DATA temp429 TYPE string.
-    DATA temp430 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp431> LIKE LINE OF lo_app->mt_line.
-    DATA temp432 LIKE sy-tabix.
-    DATA temp433 TYPE string.
+    DATA temp428 TYPE string.
+    DATA temp429 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp430 TYPE string.
+    DATA temp431 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp432> LIKE LINE OF lo_app->mt_line.
+    DATA temp433 LIKE sy-tabix.
+    DATA temp434 TYPE string.
     FIELD-SYMBOLS <temp122> LIKE LINE OF lo_app->mt_line.
     DATA temp123 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp434> LIKE LINE OF lo_app->mt_line.
-    DATA temp435 LIKE sy-tabix.
-    DATA temp436 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp437> LIKE LINE OF lo_app->mt_form.
-    DATA temp438 LIKE sy-tabix.
-    DATA temp439 TYPE string.
+    FIELD-SYMBOLS <temp435> LIKE LINE OF lo_app->mt_line.
+    DATA temp436 LIKE sy-tabix.
+    DATA temp437 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp438> LIKE LINE OF lo_app->mt_form.
+    DATA temp439 LIKE sy-tabix.
+    DATA temp440 TYPE string.
     FIELD-SYMBOLS <temp124> LIKE LINE OF lo_app->mt_form.
     DATA temp125 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp440> LIKE LINE OF lo_app->mt_form.
-    DATA temp441 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp441> LIKE LINE OF lo_app->mt_form.
+    DATA temp442 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_edge.
     CLEAR lo_app->ms_form.
     lo_app->ms_form-name = `a`.
     lo_app->ms_form-dt = '20240115'.
     lo_app->ms_form-tm = '123000'.
-    CLEAR temp416.
-    temp417-id = 1.
-    CLEAR temp417-s_form.
-    temp417-s_form-name = `l1`.
-    temp417-s_form-dt = '20240115'.
-    temp417-s_form-tm = '123000'.
-    INSERT temp417 INTO TABLE temp416.
-    lo_app->mt_line = temp416.
-    CLEAR temp418.
-    temp419-name = `r1`.
-    temp419-dt = '20240115'.
-    INSERT temp419 INTO TABLE temp418.
-    lo_app->mt_form = temp418.
+    CLEAR temp417.
+    temp418-id = 1.
+    CLEAR temp418-s_form.
+    temp418-s_form-name = `l1`.
+    temp418-s_form-dt = '20240115'.
+    temp418-s_form-tm = '123000'.
+    INSERT temp418 INTO TABLE temp417.
+    lo_app->mt_line = temp417.
+    CLEAR temp419.
+    temp420-name = `r1`.
+    temp420-dt = '20240115'.
+    INSERT temp420 INTO TABLE temp419.
+    lo_app->mt_form = temp419.
     lo_model = edge_model( lo_app ).
-    GET REFERENCE OF lo_app->ms_form INTO temp420.
-edge_bind( io_model = lo_model
-               ir_val   = temp420
-               iv_name  = `/MS_FORM` ).
-    GET REFERENCE OF lo_app->mt_line INTO temp421.
+    GET REFERENCE OF lo_app->ms_form INTO temp421.
 edge_bind( io_model = lo_model
                ir_val   = temp421
-               iv_name  = `/MT_LINE` ).
-    GET REFERENCE OF lo_app->mt_form INTO temp422.
+               iv_name  = `/MS_FORM` ).
+    GET REFERENCE OF lo_app->mt_line INTO temp422.
 edge_bind( io_model = lo_model
                ir_val   = temp422
+               iv_name  = `/MT_LINE` ).
+    GET REFERENCE OF lo_app->mt_form INTO temp423.
+edge_bind( io_model = lo_model
+               ir_val   = temp423
                iv_name  = `/MT_FORM` ).
 
     " an emptied date and time are initial: ajson ships an initial one as
     " "", and assigned as it comes that would be a date of blanks on a system
-    CREATE OBJECT temp423 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp423->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"b","DT":"","TM":""}}` ) ).
+    CREATE OBJECT temp424 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp424->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"b","DT":"","TM":""}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `b`
                                                                          act = lo_app->ms_form-name ).
     cl_abap_unit_assert=>assert_initial( lo_app->ms_form-dt ).
@@ -5461,8 +5459,8 @@ edge_bind( io_model = lo_model
 
     " the blanks such a date goes out as come back initial - refusing them
     " would refuse the structure, and every later edit of it with them
-    CREATE OBJECT temp424 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp424->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"c","DT":"    -  -  ","TM":"  :  :  "}}` ) ).
+    CREATE OBJECT temp425 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp425->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"c","DT":"    -  -  ","TM":"  :  :  "}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `c`
                                                                          act = lo_app->ms_form-name ).
     cl_abap_unit_assert=>assert_initial( lo_app->ms_form-dt ).
@@ -5471,87 +5469,87 @@ edge_bind( io_model = lo_model
 
     " plain digits (valueFormat yyyyMMdd / HHmmss) read like the ISO form,
     " as a cell reads them
-    CREATE OBJECT temp425 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp425->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"d","DT":"20240301","TM":"123000"}}` ) ).
-    temp426 = lo_app->ms_form-dt.
+    CREATE OBJECT temp426 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp426->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"d","DT":"20240301","TM":"123000"}}` ) ).
+    temp427 = lo_app->ms_form-dt.
     cl_abap_unit_assert=>assert_equals( exp                                  = `20240301`
-                                                                         act = temp426 ).
-    temp427 = lo_app->ms_form-tm.
+                                                                         act = temp427 ).
+    temp428 = lo_app->ms_form-tm.
     cl_abap_unit_assert=>assert_equals( exp = `123000`
-                                        act = temp427 ).
+                                        act = temp428 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " a date that is none still refuses the value - traced, the old one kept
-    CREATE OBJECT temp428 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp428->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"e","DT":"Jan 15, 2024"}}` ) ).
+    CREATE OBJECT temp429 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp429->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"e","DT":"Jan 15, 2024"}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `d`
                                                                          act = lo_app->ms_form-name ).
-    temp429 = lo_app->ms_form-dt.
+    temp430 = lo_app->ms_form-dt.
     cl_abap_unit_assert=>assert_equals( exp = `20240301`
-                                        act = temp429 ).
+                                        act = temp430 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
     CLEAR lo_model->mt_skipped.
 
     " the same for a structure cell of a row ...
-    CREATE OBJECT temp430 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp430->main_json_to_attri(
+    CREATE OBJECT temp431 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp431->main_json_to_attri(
         delta( `{"MT_LINE":{"__delta":{"0":{"S_FORM":{"NAME":"l2","DT":"20240302","TM":""}}}}}` ) ).
-    temp432 = sy-tabix.
-    READ TABLE lo_app->mt_line INDEX 1 ASSIGNING <temp431>.
-    sy-tabix = temp432.
+    temp433 = sy-tabix.
+    READ TABLE lo_app->mt_line INDEX 1 ASSIGNING <temp432>.
+    sy-tabix = temp433.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp                                  = `l2`
-                                                                         act = <temp431>-s_form-name ).
+                                                                         act = <temp432>-s_form-name ).
     temp123 = sy-tabix.
     READ TABLE lo_app->mt_line INDEX 1 ASSIGNING <temp122>.
     sy-tabix = temp123.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp433 = <temp122>-s_form-dt.
+    temp434 = <temp122>-s_form-dt.
     cl_abap_unit_assert=>assert_equals( exp = `20240302`
-                                        act = temp433 ).
-    temp435 = sy-tabix.
-    READ TABLE lo_app->mt_line INDEX 1 ASSIGNING <temp434>.
-    sy-tabix = temp435.
+                                        act = temp434 ).
+    temp436 = sy-tabix.
+    READ TABLE lo_app->mt_line INDEX 1 ASSIGNING <temp435>.
+    sy-tabix = temp436.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp434>-s_form-tm ).
+    cl_abap_unit_assert=>assert_initial( <temp435>-s_form-tm ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
     " ... and for a whole table
-    CREATE OBJECT temp436 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp436->main_json_to_attri(
+    CREATE OBJECT temp437 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp437->main_json_to_attri(
         delta( `{"MT_FORM":[{"NAME":"r1","DT":""},{"NAME":"r2","DT":"20240102","TM":"  :  :  "}]}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 2
                                                                          act = lines( lo_app->mt_form ) ).
-    temp438 = sy-tabix.
-    READ TABLE lo_app->mt_form INDEX 1 ASSIGNING <temp437>.
-    sy-tabix = temp438.
+    temp439 = sy-tabix.
+    READ TABLE lo_app->mt_form INDEX 1 ASSIGNING <temp438>.
+    sy-tabix = temp439.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp437>-dt ).
+    cl_abap_unit_assert=>assert_initial( <temp438>-dt ).
     temp125 = sy-tabix.
     READ TABLE lo_app->mt_form INDEX 2 ASSIGNING <temp124>.
     sy-tabix = temp125.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp439 = <temp124>-dt.
+    temp440 = <temp124>-dt.
     cl_abap_unit_assert=>assert_equals( exp = `20240102`
-                                        act = temp439 ).
-    temp441 = sy-tabix.
-    READ TABLE lo_app->mt_form INDEX 2 ASSIGNING <temp440>.
-    sy-tabix = temp441.
+                                        act = temp440 ).
+    temp442 = sy-tabix.
+    READ TABLE lo_app->mt_form INDEX 2 ASSIGNING <temp441>.
+    sy-tabix = temp442.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp440>-tm ).
+    cl_abap_unit_assert=>assert_initial( <temp441>-tm ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -5562,29 +5560,27 @@ edge_bind( io_model = lo_model
     DATA lr_inner TYPE REF TO string.
     DATA lo_app TYPE REF TO ltcl_app_edge.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp442 LIKE REF TO lo_app->ms_withref.
-    DATA temp443 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp443 LIKE REF TO lo_app->ms_withref.
     DATA temp444 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp445 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp51 TYPE xsdboolean.
 
-    " CREATE DATA, not NEW: the downport turns a NEW of data into a CREATE
-    " OBJECT (abap-check, section 4)
     CREATE DATA lr_inner.
     lr_inner->* = `inner`.
     CREATE OBJECT lo_app TYPE ltcl_app_edge.
     lo_app->ms_withref-name = `x`.
     lo_app->ms_withref-r = lr_inner.
     lo_model = edge_model( lo_app ).
-    GET REFERENCE OF lo_app->ms_withref INTO temp442.
+    GET REFERENCE OF lo_app->ms_withref INTO temp443.
 edge_bind( io_model = lo_model
-               ir_val   = temp442
+               ir_val   = temp443
                iv_name  = `/MS_WITHREF` ).
 
     " what the client sends back when NAME is edited: the whole structure,
     " the data reference as ajson wrote it - its target's value, under a
     " lower-case name - and the object reference as null
-    CREATE OBJECT temp443 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp443->main_json_to_attri( delta( `{"MS_WITHREF":{"NAME":"edited","r":"typed","O":null}}` ) ).
+    CREATE OBJECT temp444 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp444->main_json_to_attri( delta( `{"MS_WITHREF":{"NAME":"edited","r":"typed","O":null}}` ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
     cl_abap_unit_assert=>assert_equals( exp = `edited`
                                         act = lo_app->ms_withref-name ).
@@ -5596,8 +5592,8 @@ edge_bind( io_model = lo_model
 
     " a bound object reference stays what it was as well
     lo_app->ms_withref-o = lo_app.
-    CREATE OBJECT temp444 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp444->main_json_to_attri( delta( `{"MS_WITHREF":{"NAME":"again","O":null}}` ) ).
+    CREATE OBJECT temp445 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp445->main_json_to_attri( delta( `{"MS_WITHREF":{"NAME":"again","O":null}}` ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
     cl_abap_unit_assert=>assert_equals( exp = `again`
                                         act = lo_app->ms_withref-name ).
@@ -5613,9 +5609,9 @@ edge_bind( io_model = lo_model
     DATA lr_none TYPE REF TO ltcl_app_edge=>ty_s_row.
     DATA lo_app TYPE REF TO ltcl_app_edge.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp445 LIKE REF TO lo_app->mt_refs.
-    DATA temp446 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp446 LIKE REF TO lo_app->mt_refs.
     DATA temp447 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp448 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     DATA temp52 TYPE xsdboolean.
     DATA temp20 LIKE sy-subrc.
     DATA temp53 TYPE xsdboolean.
@@ -5628,15 +5624,15 @@ edge_bind( io_model = lo_model
     INSERT lr_row INTO TABLE lo_app->mt_refs.
     INSERT lr_none INTO TABLE lo_app->mt_refs.
     lo_model = edge_model( lo_app ).
-    GET REFERENCE OF lo_app->mt_refs INTO temp445.
+    GET REFERENCE OF lo_app->mt_refs INTO temp446.
 edge_bind( io_model = lo_model
-               ir_val   = temp445
+               ir_val   = temp446
                iv_name  = `/MT_REFS` ).
 
     " ajson writes the row a reference points to - that is what the client
     " edits, and where the cells go
-    CREATE OBJECT temp446 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp446->main_json_to_attri( delta( `{"MT_REFS":{"__delta":{"0":{"NAME":"edited","QTY":7}}}}` ) ).
+    CREATE OBJECT temp447 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp447->main_json_to_attri( delta( `{"MT_REFS":{"__delta":{"0":{"NAME":"edited","QTY":7}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `edited`
                                                                          act = lr_row->name ).
     cl_abap_unit_assert=>assert_equals( exp = 7
@@ -5645,8 +5641,8 @@ edge_bind( io_model = lo_model
 
     " a refused cell keeps its old value and is traced, and so is every
     " cell of a row whose reference points nowhere
-    CREATE OBJECT temp447 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp447->main_json_to_attri( delta( `{"MT_REFS":{"__delta":{"0":{"QTY":"seven"},"1":{"NAME":"lost"}}}}` ) ).
+    CREATE OBJECT temp448 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp448->main_json_to_attri( delta( `{"MT_REFS":{"__delta":{"0":{"QTY":"seven"},"1":{"NAME":"lost"}}}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = 7
                                                                          act = lr_row->qty ).
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -5672,19 +5668,19 @@ edge_bind( io_model = lo_model
     DATA lo_app TYPE REF TO ltcl_app_edge.
     FIELD-SYMBOLS <row> TYPE ltcl_app_edge=>ty_s_wide.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp448 LIKE REF TO lo_app->ms_wide-name.
-    DATA temp449 LIKE REF TO lo_app->ms_wide-changed_at.
-    DATA temp450 LIKE REF TO lo_app->ms_flat.
-    DATA temp451 LIKE REF TO lo_app->mt_wide.
-    DATA temp452 LIKE REF TO lo_app->ms_deep.
-    DATA temp453 LIKE REF TO lo_app->mv_big.
+    DATA temp449 LIKE REF TO lo_app->ms_wide-name.
+    DATA temp450 LIKE REF TO lo_app->ms_wide-changed_at.
+    DATA temp451 LIKE REF TO lo_app->ms_flat.
+    DATA temp452 LIKE REF TO lo_app->mt_wide.
+    DATA temp453 LIKE REF TO lo_app->ms_deep.
+    DATA temp454 LIKE REF TO lo_app->mv_big.
     DATA lo_out TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp126 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp454 TYPE string_table.
-    DATA lt_quoted LIKE temp454.
-    DATA temp456 TYPE string_table.
-    DATA lt_number LIKE temp456.
-    DATA temp458 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp455 TYPE string_table.
+    DATA lt_quoted LIKE temp455.
+    DATA temp457 TYPE string_table.
+    DATA lt_number LIKE temp457.
+    DATA temp459 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     CREATE OBJECT lo_app TYPE ltcl_app_edge.
     wide_fill( CHANGING cs_wide = lo_app->ms_wide ).
     wide_fill( CHANGING cs_wide = lo_app->ms_flat ).
@@ -5695,29 +5691,29 @@ edge_bind( io_model = lo_model
     wide_fill( CHANGING cs_wide = <row> ).
     lo_app->mv_big = '12.5'.
     lo_model = edge_model( lo_app ).
-    GET REFERENCE OF lo_app->ms_wide-name INTO temp448.
-edge_bind( io_model = lo_model
-               ir_val   = temp448
-               iv_name  = `/MS_WIDE/NAME` ).
-    GET REFERENCE OF lo_app->ms_wide-changed_at INTO temp449.
+    GET REFERENCE OF lo_app->ms_wide-name INTO temp449.
 edge_bind( io_model = lo_model
                ir_val   = temp449
-               iv_name  = `/MS_WIDE/CHANGED_AT` ).
-    GET REFERENCE OF lo_app->ms_flat INTO temp450.
+               iv_name  = `/MS_WIDE/NAME` ).
+    GET REFERENCE OF lo_app->ms_wide-changed_at INTO temp450.
 edge_bind( io_model = lo_model
                ir_val   = temp450
-               iv_name  = `/MS_FLAT` ).
-    GET REFERENCE OF lo_app->mt_wide INTO temp451.
+               iv_name  = `/MS_WIDE/CHANGED_AT` ).
+    GET REFERENCE OF lo_app->ms_flat INTO temp451.
 edge_bind( io_model = lo_model
                ir_val   = temp451
-               iv_name  = `/MT_WIDE` ).
-    GET REFERENCE OF lo_app->ms_deep INTO temp452.
+               iv_name  = `/MS_FLAT` ).
+    GET REFERENCE OF lo_app->mt_wide INTO temp452.
 edge_bind( io_model = lo_model
                ir_val   = temp452
-               iv_name  = `/MS_DEEP` ).
-    GET REFERENCE OF lo_app->mv_big INTO temp453.
+               iv_name  = `/MT_WIDE` ).
+    GET REFERENCE OF lo_app->ms_deep INTO temp453.
 edge_bind( io_model = lo_model
                ir_val   = temp453
+               iv_name  = `/MS_DEEP` ).
+    GET REFERENCE OF lo_app->mv_big INTO temp454.
+edge_bind( io_model = lo_model
+               ir_val   = temp454
                iv_name  = `/MV_BIG` ).
 
     CREATE OBJECT temp126 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
@@ -5726,13 +5722,13 @@ edge_bind( io_model = lo_model
     " a number a double rounds goes out as text - a component bound on its
     " own, a flat structure and the rows of a table (the fast road), a deep
     " value (the general road)
-    CLEAR temp454.
-    INSERT `/MS_WIDE/CHANGED_AT` INTO TABLE temp454.
-    INSERT `/MS_FLAT/CHANGED_AT` INTO TABLE temp454.
-    INSERT `/MT_WIDE/1/CHANGED_AT` INTO TABLE temp454.
-    INSERT `/MS_DEEP/S_WIDE/CHANGED_AT` INTO TABLE temp454.
-    INSERT `/MS_DEEP/T_WIDE/1/CHANGED_AT` INTO TABLE temp454.
-    lt_quoted = temp454.
+    CLEAR temp455.
+    INSERT `/MS_WIDE/CHANGED_AT` INTO TABLE temp455.
+    INSERT `/MS_FLAT/CHANGED_AT` INTO TABLE temp455.
+    INSERT `/MT_WIDE/1/CHANGED_AT` INTO TABLE temp455.
+    INSERT `/MS_DEEP/S_WIDE/CHANGED_AT` INTO TABLE temp455.
+    INSERT `/MS_DEEP/T_WIDE/1/CHANGED_AT` INTO TABLE temp455.
+    lt_quoted = temp455.
     LOOP AT lt_quoted INTO lv_path.
       cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-string
                                           act = lo_out->get_node_type( lv_path )
@@ -5748,14 +5744,14 @@ edge_bind( io_model = lo_model
 
     " what a double holds stays a number: a price of 8 bytes, a short
     " decfloat, a float
-    CLEAR temp456.
-    INSERT `/MS_FLAT/PRICE` INTO TABLE temp456.
-    INSERT `/MS_FLAT/RATIO` INTO TABLE temp456.
-    INSERT `/MT_WIDE/1/PRICE` INTO TABLE temp456.
-    INSERT `/MS_DEEP/S_WIDE/PRICE` INTO TABLE temp456.
-    INSERT `/MS_DEEP/S_WIDE/RATIO` INTO TABLE temp456.
-    INSERT `/MV_BIG` INTO TABLE temp456.
-    lt_number = temp456.
+    CLEAR temp457.
+    INSERT `/MS_FLAT/PRICE` INTO TABLE temp457.
+    INSERT `/MS_FLAT/RATIO` INTO TABLE temp457.
+    INSERT `/MT_WIDE/1/PRICE` INTO TABLE temp457.
+    INSERT `/MS_DEEP/S_WIDE/PRICE` INTO TABLE temp457.
+    INSERT `/MS_DEEP/S_WIDE/RATIO` INTO TABLE temp457.
+    INSERT `/MV_BIG` INTO TABLE temp457.
+    lt_number = temp457.
     LOOP AT lt_number INTO lv_path.
       cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-number
                                           act = lo_out->get_node_type( lv_path )
@@ -5763,8 +5759,8 @@ edge_bind( io_model = lo_model
     ENDLOOP.
 
     " the edit of a sibling sends the text back as it came: nothing moves
-    CREATE OBJECT temp458 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp458->main_json_to_attri( delta( `{"MS_WIDE":{"NAME":"b","CHANGED_AT":"20240115123045.1234567"},` &&
+    CREATE OBJECT temp459 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp459->main_json_to_attri( delta( `{"MS_WIDE":{"NAME":"b","CHANGED_AT":"20240115123045.1234567"},` &&
                                                                           `"MS_FLAT":{"NAME":"b","CHANGED_AT":"20240115123045.1234567",` &&
                                                                           `"PRICE":12.5,"RATIO":0.5}}` ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
@@ -5780,29 +5776,29 @@ edge_bind( io_model = lo_model
   METHOD delta_numc_refused.
 
     DATA lo_app TYPE REF TO ltcl_app_conv.
-    DATA temp459 TYPE ltcl_app_conv=>ty_t_row.
-    DATA temp460 LIKE LINE OF temp459.
+    DATA temp460 TYPE ltcl_app_conv=>ty_t_row.
+    DATA temp461 LIKE LINE OF temp460.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp461 TYPE string_table.
-    DATA lt_refused LIKE temp461.
+    DATA temp462 TYPE string_table.
+    DATA lt_refused LIKE temp462.
     DATA lv_value LIKE LINE OF lt_refused.
-      DATA temp463 TYPE string.
+      DATA temp464 TYPE string.
       FIELD-SYMBOLS <temp127> LIKE LINE OF lo_app->mt_row.
       DATA temp128 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp464> LIKE LINE OF lo_model->mt_skipped.
-      DATA temp465 LIKE sy-tabix.
-    DATA temp466 TYPE string.
+      FIELD-SYMBOLS <temp465> LIKE LINE OF lo_model->mt_skipped.
+      DATA temp466 LIKE sy-tabix.
+    DATA temp467 TYPE string.
     FIELD-SYMBOLS <temp129> LIKE LINE OF lo_app->mt_row.
     DATA temp130 LIKE sy-tabix.
-    DATA temp467 TYPE string.
+    DATA temp468 TYPE string.
     FIELD-SYMBOLS <temp131> LIKE LINE OF lo_app->mt_row.
     DATA temp132 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_conv.
-    CLEAR temp459.
-    temp460-numc = '00042'.
-    INSERT temp460 INTO TABLE temp459.
-    lo_app->mt_row = temp459.
+    CLEAR temp460.
+    temp461-numc = '00042'.
+    INSERT temp461 INTO TABLE temp460.
+    lo_app->mt_row = temp460.
     CREATE DATA lr_attri.
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lr_attri app = lo_app.
 
@@ -5810,11 +5806,11 @@ edge_bind( io_model = lo_model
     " the first would lose the letter, the second keep the sign on the
     " transpiled runtime, the third lose its first digit - so each is
     " refused, the old value kept
-    CLEAR temp461.
-    INSERT `12a3` INTO TABLE temp461.
-    INSERT `-5` INTO TABLE temp461.
-    INSERT `123456` INTO TABLE temp461.
-    lt_refused = temp461.
+    CLEAR temp462.
+    INSERT `12a3` INTO TABLE temp462.
+    INSERT `-5` INTO TABLE temp462.
+    INSERT `123456` INTO TABLE temp462.
+    lt_refused = temp462.
     LOOP AT lt_refused INTO lv_value.
       CLEAR lo_model->mt_skipped.
       model_in( lo_model )->delta_apply_to_table(
@@ -5826,18 +5822,18 @@ edge_bind( io_model = lo_model
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      temp463 = <temp127>-numc.
+      temp464 = <temp127>-numc.
       cl_abap_unit_assert=>assert_equals( exp = `00042`
-                                          act = temp463
+                                          act = temp464
                                           msg = lv_value ).
-      temp465 = sy-tabix.
-      READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp464>.
-      sy-tabix = temp465.
+      temp466 = sy-tabix.
+      READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp465>.
+      sy-tabix = temp466.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
       cl_abap_unit_assert=>assert_equals( exp = lv_value
-                                          act = <temp464>-value ).
+                                          act = <temp465>-value ).
     ENDLOOP.
 
     " leading zeros are no digits of the value, and the emptied field is 0
@@ -5850,9 +5846,9 @@ edge_bind( io_model = lo_model
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp466 = <temp129>-numc.
+    temp467 = <temp129>-numc.
     cl_abap_unit_assert=>assert_equals( exp = `00007`
-                                        act = temp466 ).
+                                        act = temp467 ).
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NUMC":""}}}` )
                                                 iv_name      = `MT_ROW` ).
     temp132 = sy-tabix.
@@ -5861,9 +5857,9 @@ edge_bind( io_model = lo_model
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp467 = <temp131>-numc.
+    temp468 = <temp131>-numc.
     cl_abap_unit_assert=>assert_equals( exp = `00000`
-                                        act = temp467 ).
+                                        act = temp468 ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -5953,15 +5949,15 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   METHOD save_restore_in_place.
     DATA lv_before TYPE string.
     DATA temp133 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp468 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp469 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp470 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind_all( ).
     CREATE OBJECT temp133 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp133->main_json_stringify( ).
 
-    CREATE OBJECT temp468 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp468->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp469 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp469->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_not_bound( act = mo_app->mr_handle_tab
                                            msg = `the save must detach the generic reference` ).
     cl_abap_unit_assert=>assert_not_bound( mo_app->mr_elem ).
@@ -5975,8 +5971,8 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( mo_app->mt_std ) ).
 
-    CREATE OBJECT temp469 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp469->main_attri_db_load( ).
+    CREATE OBJECT temp470 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp470->main_attri_db_load( ).
     inv_all( lv_before ).
 
   ENDMETHOD.
@@ -5987,12 +5983,12 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     FIELD-SYMBOLS <nested> TYPE any.
     DATA lv_before TYPE string.
     DATA temp134 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    FIELD-SYMBOLS <temp470> LIKE LINE OF mo_app->mt_rows_ref.
-    DATA temp471 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp472> LIKE LINE OF mo_app->mt_rows_ref.
-    DATA temp473 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp474> LIKE LINE OF mo_app->mt_comp.
-    DATA temp475 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp471> LIKE LINE OF mo_app->mt_rows_ref.
+    DATA temp472 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp473> LIKE LINE OF mo_app->mt_rows_ref.
+    DATA temp474 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp475> LIKE LINE OF mo_app->mt_comp.
+    DATA temp476 LIKE sy-tabix.
 
     bind_all( ).
     CREATE OBJECT temp134 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
@@ -6014,35 +6010,35 @@ CLASS ltcl_05_draft IMPLEMENTATION.
                                         act = mo_app->mo_inner->mo_deeper->mv_inner ).
     cl_abap_unit_assert=>assert_equals( exp = `in-struc`
                                         act = mo_app->ms_with_oref-o_obj->mv_inner ).
-    temp471 = sy-tabix.
-    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp470>.
-    sy-tabix = temp471.
+    temp472 = sy-tabix.
+    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp471>.
+    sy-tabix = temp472.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `cell-ref`
-                                        act = <temp470>-r_elem->* ).
-    temp473 = sy-tabix.
-    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp472>.
-    sy-tabix = temp473.
+                                        act = <temp471>-r_elem->* ).
+    temp474 = sy-tabix.
+    READ TABLE mo_app->mt_rows_ref INDEX 1 ASSIGNING <temp473>.
+    sy-tabix = temp474.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `cell-obj`
-                                        act = <temp472>-o_obj->mv_inner ).
+                                        act = <temp473>-o_obj->mv_inner ).
     cl_abap_unit_assert=>assert_equals( exp = `protected`
                                         act = mo_app->get_protected( ) ).
     " the rows of the descriptor table survive, the descriptors they held do
     " not (an RTTI descriptor is not serializable), and neither is an error
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( mo_app->mt_comp ) ).
-    temp475 = sy-tabix.
-    READ TABLE mo_app->mt_comp INDEX 1 ASSIGNING <temp474>.
-    sy-tabix = temp475.
+    temp476 = sy-tabix.
+    READ TABLE mo_app->mt_comp INDEX 1 ASSIGNING <temp475>.
+    sy-tabix = temp476.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_not_bound( <temp474>-type ).
+    cl_abap_unit_assert=>assert_not_bound( <temp475>-type ).
     ASSIGN mo_app->mr_handle_nested->* TO <nested>.
     ASSIGN COMPONENT `T_ITEMS` OF STRUCTURE <nested> TO <tab>.
     cl_abap_unit_assert=>assert_subrc( ).
@@ -6089,20 +6085,20 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD payload_two_documents.
-    DATA temp476 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp477 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp478 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind( mo_app->mr_shared_a ).
-    CREATE OBJECT temp476 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp476->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp477 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp477->main_attri_db_save_srtti( ).
 
     " type and data on the canonical row, each a document of its own
     cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_B` )-srtti_type ).
     cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_B` )-srtti_data ).
     cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_A` )-srtti_type ).
 
-    CREATE OBJECT temp477 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp477->main_attri_db_load( ).
+    CREATE OBJECT temp478 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp478->main_attri_db_load( ).
     inv_identity_shared( ).
     cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_B` )-srtti_type ).
 
@@ -6111,14 +6107,14 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   METHOD payload_one_document_old.
 
     FIELD-SYMBOLS <val> TYPE any.
-    DATA temp478 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp479 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_val TYPE REF TO data.
-    DATA temp479 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp480 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind( mo_app->mr_shared_a ).
-    CREATE OBJECT temp478 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp478->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp479 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp479->main_attri_db_save_srtti( ).
 
     " rewrite the row in the legacy shape: one combined document and no
     " type of its own
@@ -6129,8 +6125,8 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     lr_row->srtti_data = legacy_document( <val> ).
     CLEAR lr_row->srtti_type.
 
-    CREATE OBJECT temp479 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp479->main_attri_db_load( ).
+    CREATE OBJECT temp480 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp480->main_attri_db_load( ).
     cl_abap_unit_assert=>assert_bound( act = mo_app->mr_shared_a
                                        msg = `the one-document payload was not restored` ).
     cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_B` )-srtti_data ).
@@ -6150,37 +6146,37 @@ CLASS ltcl_05_draft IMPLEMENTATION.
 
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     DATA ls_row TYPE ltcl_shp_inner=>ty_s_row.
-    DATA temp480 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp481 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp482 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lo_app TYPE REF TO ltcl_app_shared_last.
-    DATA temp482 TYPE REF TO cl_abap_tabledescr.
-    DATA lo_tab LIKE temp482.
+    DATA temp483 TYPE REF TO cl_abap_tabledescr.
+    DATA lo_tab LIKE temp483.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA ls_bind TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_before TYPE string.
     DATA temp137 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp483 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    FIELD-SYMBOLS <temp484> LIKE LINE OF lr_attri->*.
-    DATA temp485 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp486> LIKE LINE OF lr_attri->*.
-    DATA temp487 LIKE sy-tabix.
+    DATA temp484 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    FIELD-SYMBOLS <temp485> LIKE LINE OF lr_attri->*.
+    DATA temp486 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp487> LIKE LINE OF lr_attri->*.
+    DATA temp488 LIKE sy-tabix.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp488 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp489 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp55 TYPE xsdboolean.
     DATA temp56 TYPE xsdboolean.
-    DATA temp489 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp490 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     " the fixture's own shared table: the canonical row is MR_SHARED_B->*
     bind( mo_app->mr_shared_a ).
-    CREATE OBJECT temp480 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp480->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp481 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp481->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_B` )-srtti_data ).
     cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_A` )-srtti_data ).
     cl_abap_unit_assert=>assert_initial( row( `MO_INNER->MR_SHARED` )-srtti_data ).
-    CREATE OBJECT temp481 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp481->main_attri_db_load( ).
+    CREATE OBJECT temp482 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp482->main_attri_db_load( ).
     inv_identity_shared( ).
 
     " and the app where the nested reference sorts LAST: the payload lives
@@ -6188,8 +6184,8 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     " from there
     CREATE OBJECT lo_app TYPE ltcl_app_shared_last.
     CREATE OBJECT lo_app->mz_inner.
-    temp482 ?= cl_abap_typedescr=>describe_by_data( lo_app->mz_inner->mt_own ).
-    lo_tab = temp482.
+    temp483 ?= cl_abap_typedescr=>describe_by_data( lo_app->mz_inner->mt_own ).
+    lo_tab = temp483.
     CREATE DATA lo_app->mr_table TYPE HANDLE lo_tab.
     ASSIGN lo_app->mr_table->* TO <tab>.
     ls_row-col1 = `shared`.
@@ -6207,22 +6203,22 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     CREATE OBJECT temp137 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_before = temp137->main_json_stringify( ).
 
-    CREATE OBJECT temp483 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp483->main_attri_db_save_srtti( ).
-    temp485 = sy-tabix.
-    READ TABLE lr_attri->* WITH KEY name = `MZ_INNER->MR_SHARED` ASSIGNING <temp484>.
-    sy-tabix = temp485.
+    CREATE OBJECT temp484 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp484->main_attri_db_save_srtti( ).
+    temp486 = sy-tabix.
+    READ TABLE lr_attri->* WITH KEY name = `MZ_INNER->MR_SHARED` ASSIGNING <temp485>.
+    sy-tabix = temp486.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_not_initial( <temp484>-srtti_data ).
-    temp487 = sy-tabix.
-    READ TABLE lr_attri->* WITH KEY name = `MR_TABLE` ASSIGNING <temp486>.
-    sy-tabix = temp487.
+    cl_abap_unit_assert=>assert_not_initial( <temp485>-srtti_data ).
+    temp488 = sy-tabix.
+    READ TABLE lr_attri->* WITH KEY name = `MR_TABLE` ASSIGNING <temp487>.
+    sy-tabix = temp488.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp486>-srtti_data ).
+    cl_abap_unit_assert=>assert_initial( <temp487>-srtti_data ).
 
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_app ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
@@ -6233,21 +6229,21 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_app.
-    CREATE OBJECT temp488 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp488->main_attri_db_load( ).
+    CREATE OBJECT temp489 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp489->main_attri_db_load( ).
 
     temp55 = boolc( lo_app->mr_table = lo_app->mr_table_tmp ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp55 ).
     temp56 = boolc( lo_app->mr_table = lo_app->mz_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp56 ).
-    CREATE OBJECT temp489 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    CREATE OBJECT temp490 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp489->main_json_stringify( ) ).
+                                        act = temp490->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD dead_objects_stay_quiet.
-    DATA temp490 LIKE REF TO mo_app->mv_string.
+    DATA temp491 LIKE REF TO mo_app->mv_string.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     bind_all( ).
@@ -6258,8 +6254,8 @@ DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     " the row it left behind carries no descriptor and is skipped by the
     " search instead of dumping it
     cl_abap_unit_assert=>assert_not_bound( row( `MO_DEAD->MV_TEXT` )-o_typedescr ).
-    GET REFERENCE OF mo_app->mv_string INTO temp490.
-lr_attri = mo_model->main_attri_search( temp490 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp491.
+lr_attri = mo_model->main_attri_search( temp491 ).
     cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = lr_attri->name ).
     " a refresh drops the orphan rows for good
@@ -6269,9 +6265,9 @@ lr_attri = mo_model->main_attri_search( temp490 ).
   ENDMETHOD.
 
   METHOD broken_payload_bound_loud.
-    DATA temp491 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp492 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_payload TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-        DATA temp492 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+        DATA temp493 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp57 TYPE xsdboolean.
         DATA temp58 TYPE xsdboolean.
@@ -6280,14 +6276,14 @@ lr_attri = mo_model->main_attri_search( temp490 ).
     " upgrade, a type change): the load says so - the alternative is an
     " app running on a cleared reference and a view that comes back empty
     bind( mo_app->mr_handle_tab ).
-    CREATE OBJECT temp491 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp491->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp492 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp492->main_attri_db_save_srtti( ).
     lr_payload = row_ref( `MR_HANDLE_TAB` ).
     lr_payload->srtti_data = `this is not the serialized type`.
 
     TRY.
-        CREATE OBJECT temp492 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-        temp492->main_attri_db_load( ).
+        CREATE OBJECT temp493 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+        temp493->main_attri_db_load( ).
         cl_abap_unit_assert=>fail( `a failed restore of BOUND data must not pass silently` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         temp57 = boolc( lx->get_text( ) CS `APP_STATE_RESTORE_ERROR` ).
@@ -6303,19 +6299,19 @@ lr_attri = mo_model->main_attri_search( temp490 ).
     " nothing reads it, so it keeps the lenient treatment - the payload
     " stays on the row (only a SUCCESSFUL restore clears it), the reference
     " the save cleared stays unbound, everything else is restored
-    DATA temp493 LIKE REF TO mo_app->mv_string.
-    DATA temp494 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA lr_broken TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    DATA temp494 LIKE REF TO mo_app->mv_string.
     DATA temp495 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    GET REFERENCE OF mo_app->mv_string INTO temp493.
-bind( temp493 ).
-    CREATE OBJECT temp494 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp494->main_attri_db_save_srtti( ).
+    DATA lr_broken TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    DATA temp496 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    GET REFERENCE OF mo_app->mv_string INTO temp494.
+bind( temp494 ).
+    CREATE OBJECT temp495 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp495->main_attri_db_save_srtti( ).
     lr_broken = row_ref( `MR_ELEM` ).
     lr_broken->srtti_data = `this is not the serialized type`.
 
-    CREATE OBJECT temp495 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp495->main_attri_db_load( ).
+    CREATE OBJECT temp496 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp496->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_not_initial( row( `MR_ELEM` )-srtti_data ).
     cl_abap_unit_assert=>assert_not_bound( mo_app->mr_elem ).
@@ -6326,14 +6322,14 @@ bind( temp493 ).
   METHOD attribute_gone_skipped.
     DATA lv_before TYPE string.
     DATA temp138 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp496 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp497 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp497 TYPE z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp498 TYPE z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp499 TYPE z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp500 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp501 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp500 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    DATA temp501 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp502 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     " the class lost an attribute since the draft was written: its rows are
     " skipped by every restore step, the rest comes back, and a bind on
@@ -6341,8 +6337,8 @@ bind( temp493 ).
     bind_all( ).
     CREATE OBJECT temp138 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp138->main_json_stringify( ).
-    CREATE OBJECT temp496 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp496->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp497 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp497->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( mo_app ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( mr_attri->* ).
     CLEAR mo_app.
@@ -6353,55 +6349,55 @@ bind( temp493 ).
                                           IMPORTING any = mr_attri->* ).
     " the rows of the attribute that is gone: a plain one, and a dref with
     " a payload nobody can put anywhere
-    CLEAR temp497.
-    temp497-name = `MV_GONE`.
-    temp497-check_dissolved = abap_true.
-    temp497-type_kind = row( `MV_STRING` )-type_kind.
-    temp497-kind = row( `MV_STRING` )-kind.
-    temp497-bind = abap_true.
-    temp497-name_client = `/MV_GONE`.
-    INSERT temp497 INTO TABLE mr_attri->*.
     CLEAR temp498.
-    temp498-name = `MR_GONE`.
+    temp498-name = `MV_GONE`.
     temp498-check_dissolved = abap_true.
-    temp498-type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-    temp498-srtti_data = `payload of a reference nobody has`.
+    temp498-type_kind = row( `MV_STRING` )-type_kind.
+    temp498-kind = row( `MV_STRING` )-kind.
+    temp498-bind = abap_true.
+    temp498-name_client = `/MV_GONE`.
     INSERT temp498 INTO TABLE mr_attri->*.
     CLEAR temp499.
-    temp499-name = `MR_GONE->*`.
-    temp499-name_parent = `MR_GONE`.
+    temp499-name = `MR_GONE`.
     temp499-check_dissolved = abap_true.
-    temp499-type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
-    temp499-name_ref = `MR_SHARED_B->*`.
+    temp499-type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+    temp499-srtti_data = `payload of a reference nobody has`.
     INSERT temp499 INTO TABLE mr_attri->*.
+    CLEAR temp500.
+    temp500-name = `MR_GONE->*`.
+    temp500-name_parent = `MR_GONE`.
+    temp500-check_dissolved = abap_true.
+    temp500-type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+    temp500-name_ref = `MR_SHARED_B->*`.
+    INSERT temp500 INTO TABLE mr_attri->*.
 
     model_renew( ).
-    CREATE OBJECT temp500 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp500->main_attri_db_load( ).
+    CREATE OBJECT temp501 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp501->main_attri_db_load( ).
 
     inv_identity_shared( ).
     inv_search_finds_bound( ).
     " the model is the old one - MV_GONE has no value to ship
-    CREATE OBJECT temp501 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    CREATE OBJECT temp502 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp501->main_json_stringify( ) ).
+                                        act = temp502->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD attribute_new_found.
-    DATA temp502 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp503 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp503 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp504 LIKE REF TO mo_app->mv_xstr.
+    DATA temp504 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp505 LIKE REF TO mo_app->mv_xstr.
 DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     " the class gained an attribute since the draft was written: it has no
     " row yet, and the first bind on it finds it through a refresh - with
     " every earlier bind kept
     bind_all( ).
-    CREATE OBJECT temp502 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp502->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp503 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp503->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( mo_app ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( mr_attri->* ).
     CLEAR mo_app.
@@ -6412,11 +6408,11 @@ DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
                                           IMPORTING any = mr_attri->* ).
     DELETE mr_attri->* WHERE name = `MV_XSTR`.
     model_renew( ).
-    CREATE OBJECT temp503 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp503->main_attri_db_load( ).
+    CREATE OBJECT temp504 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp504->main_attri_db_load( ).
 
-    GET REFERENCE OF mo_app->mv_xstr INTO temp504.
-lr_attri = mo_model->main_attri_search( temp504 ).
+    GET REFERENCE OF mo_app->mv_xstr INTO temp505.
+lr_attri = mo_model->main_attri_search( temp505 ).
     cl_abap_unit_assert=>assert_equals( exp = `MV_XSTR`
                                         act = lr_attri->name ).
     inv_search_finds_bound( ).
@@ -6430,16 +6426,16 @@ lr_attri = mo_model->main_attri_search( temp504 ).
     DATA lo_a TYPE REF TO ltcl_shp_sub_a.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp505 LIKE REF TO lo_host->mv_selectedkey.
+    DATA temp506 LIKE REF TO lo_host->mv_selectedkey.
 DATA ls_bind TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp506 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp507 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
     DATA lo_b TYPE REF TO ltcl_shp_sub_b.
-    DATA temp507 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    FIELD-SYMBOLS <temp508> LIKE LINE OF lr_attri->*.
-    DATA temp509 LIKE sy-tabix.
-    DATA temp510 LIKE REF TO lo_host->mv_selectedkey.
+    DATA temp508 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    FIELD-SYMBOLS <temp509> LIKE LINE OF lr_attri->*.
+    DATA temp510 LIKE sy-tabix.
+    DATA temp511 LIKE REF TO lo_host->mv_selectedkey.
     DATA temp59 TYPE xsdboolean.
     DATA temp22 LIKE sy-subrc.
     CREATE OBJECT lo_host TYPE ltcl_app_host.
@@ -6451,8 +6447,8 @@ DATA ls_bind TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     CREATE DATA lr_attri.
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lr_attri app = lo_host.
-    GET REFERENCE OF lo_host->mv_selectedkey INTO temp505.
-ls_bind = lo_model->main_attri_search( temp505 ).
+    GET REFERENCE OF lo_host->mv_selectedkey INTO temp506.
+ls_bind = lo_model->main_attri_search( temp506 ).
     ls_bind->bind = abap_true.
     ls_bind->name_client = `/MV_SELECTEDKEY`.
     ls_bind = lo_model->main_attri_search( lo_a->mt_table ).
@@ -6464,8 +6460,8 @@ ls_bind = lo_model->main_attri_search( temp505 ).
     " roundtrip 2: the host holds sub-app B, whose attributes have OTHER
     " names, when the draft is restored. The rows of A resolve to nothing
     " and keep no descriptor - the restore must not raise over them
-    CREATE OBJECT temp506 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp506->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp507 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp507->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_host ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
     CLEAR lo_host.
@@ -6479,20 +6475,20 @@ ls_bind = lo_model->main_attri_search( temp505 ).
     lo_b->fill( ).
     lo_host->mo_app = lo_b.
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_host.
-    CREATE OBJECT temp507 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp507->main_attri_db_load( ).
-    temp509 = sy-tabix.
-    READ TABLE lr_attri->* WITH KEY name = `MO_APP->MO_LAYOUT->MV_INNER` ASSIGNING <temp508>.
-    sy-tabix = temp509.
+    CREATE OBJECT temp508 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp508->main_attri_db_load( ).
+    temp510 = sy-tabix.
+    READ TABLE lr_attri->* WITH KEY name = `MO_APP->MO_LAYOUT->MV_INNER` ASSIGNING <temp509>.
+    sy-tabix = temp510.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_not_bound( <temp508>-o_typedescr ).
+    cl_abap_unit_assert=>assert_not_bound( <temp509>-o_typedescr ).
 
     " the host's own bind first - it walks the A rows of its own kind and
     " must not dump on the first one without a descriptor
-    GET REFERENCE OF lo_host->mv_selectedkey INTO temp510.
-ls_bind = lo_model->main_attri_search( temp510 ).
+    GET REFERENCE OF lo_host->mv_selectedkey INTO temp511.
+ls_bind = lo_model->main_attri_search( temp511 ).
     cl_abap_unit_assert=>assert_equals( exp = `MV_SELECTEDKEY`
                                         act = ls_bind->name ).
     " then B's table: not in mt_attri, so the search refreshes and finds it
@@ -6516,17 +6512,17 @@ ls_bind = lo_model->main_attri_search( temp510 ).
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA ls_bind TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp511 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp512 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp512 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp513 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lo_b TYPE REF TO ltcl_shp_sub_b.
     DATA lv_before TYPE string.
     DATA temp139 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp60 TYPE xsdboolean.
-    DATA temp513 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp514 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp515 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp515 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp516 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA lo_b_restored TYPE REF TO ltcl_shp_sub_b.
     DATA temp61 TYPE xsdboolean.
     CREATE OBJECT lo_host TYPE ltcl_app_host.
@@ -6541,8 +6537,8 @@ ls_bind = lo_model->main_attri_search( temp510 ).
     ls_bind->bind = abap_true.
     ls_bind->name_client = `/MO_APP_MT_TABLE`.
 
-    CREATE OBJECT temp511 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp511->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp512 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp512->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_host ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
     CLEAR lo_host.
@@ -6552,8 +6548,8 @@ ls_bind = lo_model->main_attri_search( temp510 ).
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_host.
-    CREATE OBJECT temp512 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp512->main_attri_db_load( ).
+    CREATE OBJECT temp513 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp513->main_attri_db_load( ).
 
     CREATE OBJECT lo_b TYPE ltcl_shp_sub_b.
     CREATE OBJECT lo_b->mo_lay.
@@ -6567,8 +6563,8 @@ ls_bind = lo_model->main_attri_search( temp510 ).
     temp60 = boolc( lv_before CS `"MO_APP_MT_DATA"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp60 ).
 
-    CREATE OBJECT temp513 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp513->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp514 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp514->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_host ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
     CLEAR lo_host.
@@ -6578,12 +6574,12 @@ ls_bind = lo_model->main_attri_search( temp510 ).
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_host.
-    CREATE OBJECT temp514 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp514->main_attri_db_load( ).
+    CREATE OBJECT temp515 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp515->main_attri_db_load( ).
 
-    CREATE OBJECT temp515 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    CREATE OBJECT temp516 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp515->main_json_stringify( ) ).
+                                        act = temp516->main_json_stringify( ) ).
     lo_b_restored ?= lo_host->mo_app.
     cl_abap_unit_assert=>assert_bound( lo_b_restored->mt_data ).
     temp61 = boolc( lo_b_restored->mt_data = lo_b_restored->mo_lay->mr_shared ).
@@ -6595,25 +6591,25 @@ ls_bind = lo_model->main_attri_search( temp510 ).
   ENDMETHOD.
 
   METHOD bind_options_survive.
-    DATA temp516 LIKE REF TO mo_app->ms_flat.
+    DATA temp517 LIKE REF TO mo_app->ms_flat.
 DATA lr_flat TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp517 LIKE REF TO mo_app->mv_string.
+    DATA temp518 LIKE REF TO mo_app->mv_string.
 DATA lr_json TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_before TYPE string.
     DATA temp140 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp62 TYPE xsdboolean.
     DATA temp63 TYPE xsdboolean.
-    DATA temp518 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp519 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     " the filter and the json flag travel in mt_attri - a filter class that
     " is not serializable is refused at bind time (srv_bind)
     CLEAR mo_app->ms_flat-col1.
-    GET REFERENCE OF mo_app->ms_flat INTO temp516.
-lr_flat = bind( temp516 ).
+    GET REFERENCE OF mo_app->ms_flat INTO temp517.
+lr_flat = bind( temp517 ).
     CREATE OBJECT lr_flat->custom_filter TYPE ltcl_shp_filter.
     mo_app->mv_string = `{"sap.app":{"type":"card"}}`.
-    GET REFERENCE OF mo_app->mv_string INTO temp517.
-lr_json = bind( temp517 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp518.
+lr_json = bind( temp518 ).
     lr_json->check_json = abap_true.
     CREATE OBJECT temp140 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp140->main_json_stringify( ).
@@ -6627,9 +6623,9 @@ lr_json = bind( temp517 ).
     cl_abap_unit_assert=>assert_bound( row( `MS_FLAT` )-custom_filter ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = row( `MV_STRING` )-check_json ).
-    CREATE OBJECT temp518 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    CREATE OBJECT temp519 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp518->main_json_stringify( ) ).
+                                        act = temp519->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -6638,7 +6634,7 @@ lr_json = bind( temp517 ).
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row> TYPE any.
     DATA ls_sel TYPE ltcl_app_shapes=>ty_s_row_sel.
-    DATA temp519 LIKE REF TO mo_app->mv_markup.
+    DATA temp520 LIKE REF TO mo_app->mv_markup.
     DATA lv_before TYPE string.
     DATA temp141 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA lv_markup LIKE mo_app->mv_markup.
@@ -6649,8 +6645,8 @@ lr_json = bind( temp517 ).
     ls_sel-col1 = mo_app->mv_markup.
     INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_sel TO <row>.
-    GET REFERENCE OF mo_app->mv_markup INTO temp519.
-bind( temp519 ).
+    GET REFERENCE OF mo_app->mv_markup INTO temp520.
+bind( temp520 ).
     bind( mo_app->mr_handle_tab ).
     CREATE OBJECT temp141 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp141->main_json_stringify( ).
@@ -6667,9 +6663,9 @@ bind( temp519 ).
   METHOD cell_bind_after_restore.
     DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_bind TYPE REF TO z2ui5_cl_ui5_srv_bind.
-    FIELD-SYMBOLS <temp520> TYPE ltcl_shp_inner=>ty_s_row.
-DATA lr_row LIKE REF TO <temp520>.
-    DATA temp521 LIKE REF TO mo_app->mo_inner->mt_own.
+    FIELD-SYMBOLS <temp521> TYPE ltcl_shp_inner=>ty_s_row.
+DATA lr_row LIKE REF TO <temp521>.
+    DATA temp522 LIKE REF TO mo_app->mo_inner->mt_own.
 DATA temp142 LIKE REF TO lr_row->col1.
 DATA temp33 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 DATA lv_path TYPE string.
@@ -6677,7 +6673,7 @@ DATA lv_path TYPE string.
     FIELD-SYMBOLS <row> TYPE any.
     DATA temp64 TYPE xsdboolean.
     FIELD-SYMBOLS <cell> TYPE any.
-    DATA temp522 TYPE REF TO data.
+    DATA temp523 TYPE REF TO data.
 DATA temp143 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp65 TYPE xsdboolean.
 
@@ -6692,15 +6688,15 @@ DATA temp143 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     CREATE OBJECT lo_bind TYPE z2ui5_cl_ui5_srv_bind EXPORTING APP = lo_cont.
 
     " row 1 of the helper's own table, the layout row of sample 332
-    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp520>.
+    READ TABLE mo_app->mo_inner->mt_own INDEX 1 ASSIGNING <temp521>.
 IF sy-subrc <> 0.
   ASSERT 1 = 0.
 ENDIF.
-GET REFERENCE OF <temp520> INTO lr_row.
-    GET REFERENCE OF mo_app->mo_inner->mt_own INTO temp521.
+GET REFERENCE OF <temp521> INTO lr_row.
+    GET REFERENCE OF mo_app->mo_inner->mt_own INTO temp522.
 GET REFERENCE OF lr_row->col1 INTO temp142.
 CLEAR temp33.
-temp33-tab = temp521.
+temp33-tab = temp522.
 temp33-tab_index = 1.
 lv_path = lo_bind->main( val    = temp142
                                    config = temp33 ).
@@ -6714,11 +6710,11 @@ lv_path = lo_bind->main( val    = temp142
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp64 ).
     ASSIGN COMPONENT `COL1` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
-GET REFERENCE OF <cell> INTO temp522.
+GET REFERENCE OF <cell> INTO temp523.
 CLEAR temp143.
 temp143-tab = mo_app->mr_handle_tab.
 temp143-tab_index = 2.
-lv_path = lo_bind->main( val    = temp522
+lv_path = lo_bind->main( val    = temp523
                              config = temp143 ).
     temp65 = boolc( lv_path CP `{/*/1/COL1}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp65
@@ -6729,20 +6725,20 @@ lv_path = lo_bind->main( val    = temp522
   METHOD interface_and_obj_table.
 
     DATA lo_other TYPE REF TO ltcl_app_shapes.
-    DATA temp523 LIKE REF TO lo_other->mv_string.
-    DATA temp524 LIKE REF TO mo_app->mv_string.
+    DATA temp524 LIKE REF TO lo_other->mv_string.
+    DATA temp525 LIKE REF TO mo_app->mv_string.
     DATA lv_before TYPE string.
     DATA temp144 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA lo_restored TYPE REF TO ltcl_app_shapes.
-    FIELD-SYMBOLS <temp525> LIKE LINE OF mo_app->mt_apps.
-    DATA temp526 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp526> LIKE LINE OF mo_app->mt_apps.
+    DATA temp527 LIKE sy-tabix.
     CREATE OBJECT lo_other TYPE ltcl_app_shapes.
     lo_other->mv_string = `other`.
     mo_app->mi_app = lo_other.
-    GET REFERENCE OF lo_other->mv_string INTO temp523.
-bind( temp523 ).
-    GET REFERENCE OF mo_app->mv_string INTO temp524.
+    GET REFERENCE OF lo_other->mv_string INTO temp524.
 bind( temp524 ).
+    GET REFERENCE OF mo_app->mv_string INTO temp525.
+bind( temp525 ).
     CREATE OBJECT temp144 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp144->main_json_stringify( ).
 
@@ -6755,14 +6751,14 @@ bind( temp524 ).
     " S29 - the table of objects, row by row
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_app->mt_apps ) ).
-    temp526 = sy-tabix.
-    READ TABLE mo_app->mt_apps INDEX 1 ASSIGNING <temp525>.
-    sy-tabix = temp526.
+    temp527 = sy-tabix.
+    READ TABLE mo_app->mt_apps INDEX 1 ASSIGNING <temp526>.
+    sy-tabix = temp527.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `in-table`
-                                        act = <temp525>->mv_inner ).
+                                        act = <temp526>->mv_inner ).
     inv_json_unchanged( lv_before ).
     inv_search_finds_bound( ).
 
@@ -6799,17 +6795,17 @@ bind( temp524 ).
 
 
   METHOD alias_cleared_stays_cleared.
-    DATA temp527 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp528 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp529 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp530 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp531 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     " roundtrip 1: the alias into mt_std, as the fixture has it
     bind_all( ).
-    CREATE OBJECT temp527 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp527->main_attri_db_save_srtti( ).
     CREATE OBJECT temp528 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp528->main_attri_reattach( ).
+    temp528->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp529 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp529->main_attri_reattach( ).
     cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
                                         act = row( `MR_ALIAS_TAB->*` )-name_ref ).
 
@@ -6817,11 +6813,11 @@ bind( temp524 ).
     CLEAR mo_app->mr_alias_tab.
 
     " the save drops the alias the child row carried - nothing to re-point
-    CREATE OBJECT temp529 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp529->main_attri_db_save_srtti( ).
-    cl_abap_unit_assert=>assert_initial( row( `MR_ALIAS_TAB->*` )-name_ref ).
     CREATE OBJECT temp530 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp530->main_attri_reattach( ).
+    temp530->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_ALIAS_TAB->*` )-name_ref ).
+    CREATE OBJECT temp531 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp531->main_attri_reattach( ).
     cl_abap_unit_assert=>assert_not_bound( mo_app->mr_alias_tab ).
 
     " ...and the draft read into a new instance keeps it cleared
@@ -6836,18 +6832,18 @@ bind( temp524 ).
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     DATA ls_row TYPE ltcl_app_shapes=>ty_s_row.
     DATA lt_exp TYPE ltcl_app_shapes=>ty_t_row.
-    DATA temp531 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp532 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp533 TYPE ltcl_app_shapes=>ty_t_row.
-    DATA temp534 LIKE LINE OF temp533.
+    DATA temp533 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp534 TYPE ltcl_app_shapes=>ty_t_row.
+    DATA temp535 LIKE LINE OF temp534.
 
     " roundtrip 1: the reference is INITIAL when the rows are dissolved
     CLEAR mo_app->mr_alias_tab.
     bind_all( ).
-    CREATE OBJECT temp531 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp531->main_attri_db_save_srtti( ).
     CREATE OBJECT temp532 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp532->main_attri_reattach( ).
+    temp532->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp533 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp533->main_attri_reattach( ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = row_exists( `MR_ALIAS_TAB->*` ) ).
 
     " main( ) of roundtrip 2: a table of its own, which nothing binds - so
@@ -6863,11 +6859,11 @@ bind( temp524 ).
     cl_abap_unit_assert=>assert_bound( act = mo_app->mr_alias_tab
                                        msg = `the table was lost from the draft` ).
     ASSIGN mo_app->mr_alias_tab->* TO <tab>.
-    CLEAR temp533.
-    temp534-col1 = `late`.
-    temp534-col2 = 7.
-    INSERT temp534 INTO TABLE temp533.
-    lt_exp = temp533.
+    CLEAR temp534.
+    temp535-col1 = `late`.
+    temp535-col2 = 7.
+    INSERT temp535 INTO TABLE temp534.
+    lt_exp = temp534.
     cl_abap_unit_assert=>assert_equals( exp = lt_exp
                                         act = <tab> ).
 
@@ -6879,17 +6875,17 @@ bind( temp524 ).
     FIELD-SYMBOLS <row> TYPE any.
     DATA ls_sel TYPE ltcl_app_shapes=>ty_s_row_sel.
     DATA lr_own TYPE REF TO data.
-    DATA temp535 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp536 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp537 TYPE REF TO cl_abap_tabledescr.
-    DATA lo_tab LIKE temp537.
+    DATA temp537 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp538 TYPE REF TO cl_abap_tabledescr.
+    DATA lo_tab LIKE temp538.
     DATA lr_alias TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_own_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_changed TYPE string.
     DATA temp145 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp66 TYPE xsdboolean.
-    DATA temp538 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp539 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp540 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_own_tab LIKE REF TO mo_app->mo_inner->mt_own.
     DATA temp67 TYPE xsdboolean.
     DATA temp68 TYPE xsdboolean.
@@ -6898,18 +6894,18 @@ bind( temp524 ).
     " roundtrip 1: the alias into mt_std, the shared trio, as the fixture
     " has them
     bind_all( ).
-    CREATE OBJECT temp535 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp535->main_attri_db_save_srtti( ).
     CREATE OBJECT temp536 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp536->main_attri_reattach( ).
+    temp536->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp537 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp537->main_attri_reattach( ).
     cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
                                         act = row( `MR_ALIAS_TAB->*` )-name_ref ).
 
     " main( ) of roundtrip 2: the alias points INTO the helper's table now,
     " the first of the shared references at a table of its own
     GET REFERENCE OF mo_app->mo_inner->mt_own INTO mo_app->mr_alias_tab.
-    temp537 ?= z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( mo_app->mr_shared_b ).
-    lo_tab = temp537.
+    temp538 ?= z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( mo_app->mr_shared_b ).
+    lo_tab = temp538.
     CREATE DATA lr_own TYPE HANDLE lo_tab.
     ASSIGN lr_own->* TO <tab>.
     ls_sel-col1 = `own`.
@@ -6933,16 +6929,16 @@ bind( temp524 ).
     " the save: the rows say what the references say now - the typed table
     " stays the owner, the reference the alias; the parted one carries a
     " payload of its own
-    CREATE OBJECT temp538 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp538->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp539 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp539->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_equals( exp = `MO_INNER->MT_OWN`
                                         act = row( `MR_ALIAS_TAB->*` )-name_ref ).
     cl_abap_unit_assert=>assert_initial( row( `MO_INNER->MT_OWN` )-name_ref ).
     cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_A->*` )-name_ref ).
     cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_A` )-srtti_data ).
     cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_B` )-srtti_data ).
-    CREATE OBJECT temp539 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp539->main_attri_reattach( ).
+    CREATE OBJECT temp540 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp540->main_attri_reattach( ).
 
     " ...and the draft read into a new instance follows the new targets
     roundtrip( ).
@@ -6971,10 +6967,10 @@ bind( temp524 ).
     FIELD-SYMBOLS <elem> TYPE any.
     DATA ls_sel TYPE ltcl_app_shapes=>ty_s_row_sel.
     DATA lr_new TYPE REF TO data.
-    DATA temp540 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp541 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp542 TYPE REF TO cl_abap_tabledescr.
-    DATA lo_tab LIKE temp542.
+    DATA temp542 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp543 TYPE REF TO cl_abap_tabledescr.
+    DATA lo_tab LIKE temp543.
     DATA lr_shared TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_elem TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_changed TYPE string.
@@ -6983,23 +6979,23 @@ bind( temp524 ).
     DATA temp71 TYPE xsdboolean.
     DATA temp72 TYPE xsdboolean.
     DATA lr_elem_2 LIKE mo_app->mr_elem.
-    DATA temp543 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp544 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp545 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp73 TYPE xsdboolean.
     DATA temp74 TYPE xsdboolean.
 
     " roundtrip 1 on the live instance
     bind_all( ).
-    CREATE OBJECT temp540 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp540->main_attri_db_save_srtti( ).
     CREATE OBJECT temp541 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp541->main_attri_db_load( ).
+    temp541->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp542 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp542->main_attri_db_load( ).
 
     " main( ) of roundtrip 2: the three references to the shared table are
     " pointed at a NEW table of the same line type, the elementary
     " reference is created again - no draft was read, the rows stay
-    temp542 ?= z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( mo_app->mr_shared_a ).
-    lo_tab = temp542.
+    temp543 ?= z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( mo_app->mr_shared_a ).
+    lo_tab = temp543.
     CREATE DATA lr_new TYPE HANDLE lo_tab.
     ASSIGN lr_new->* TO <tab>.
     ls_sel-col1 = `re-created`.
@@ -7033,10 +7029,10 @@ bind( temp524 ).
     " references one object again - and, with the save handing the same
     " objects back, the very object main( ) created
     lr_elem_2 = mo_app->mr_elem.
-    CREATE OBJECT temp543 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp543->main_attri_db_save_srtti( ).
     CREATE OBJECT temp544 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp544->main_attri_reattach( ).
+    temp544->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp545 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp545->main_attri_reattach( ).
     inv_all( lv_changed ).
     temp73 = boolc( mo_app->mr_shared_a = lr_new ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp73 ).
@@ -7061,20 +7057,20 @@ bind( temp524 ).
   METHOD live_recreated_other_type.
 
     FIELD-SYMBOLS <elem> TYPE any.
-    DATA temp545 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp546 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp547 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_changed TYPE string.
     DATA temp147 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp75 TYPE xsdboolean.
-    DATA temp547 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp548 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp549 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind_all( ).
-    CREATE OBJECT temp545 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp545->main_attri_db_save_srtti( ).
     CREATE OBJECT temp546 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp546->main_attri_db_load( ).
+    temp546->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp547 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp547->main_attri_db_load( ).
 
     " main( ) of roundtrip 2: the elementary reference is created again
     " with ANOTHER type - the row MR_ELEM->* still describes a string
@@ -7095,10 +7091,10 @@ bind( temp524 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp75 ).
 
     " the draft of that roundtrip brings the integer back, as an integer
-    CREATE OBJECT temp547 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp547->main_attri_db_save_srtti( ).
     CREATE OBJECT temp548 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp548->main_attri_db_load( ).
+    temp548->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp549 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp549->main_attri_db_load( ).
     inv_all( lv_changed ).
     ASSIGN mo_app->mr_elem->* TO <elem>.
     cl_abap_unit_assert=>assert_equals( exp = 7
@@ -7117,41 +7113,41 @@ bind( temp524 ).
   METHOD save_without_main_is_noop.
     DATA lv_before TYPE string.
     DATA temp148 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp549 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA lv_payloads_1 TYPE i.
     DATA temp550 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA lt_rows TYPE z2ui5_if_ui5_types=>ty_t_attri.
+    DATA lv_payloads_1 TYPE i.
     DATA temp551 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA lv_payloads_2 TYPE i.
+    DATA lt_rows TYPE z2ui5_if_ui5_types=>ty_t_attri.
     DATA temp552 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA lv_payloads_2 TYPE i.
+    DATA temp553 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp76 TYPE xsdboolean.
-    DATA temp553 LIKE LINE OF lt_rows.
-    DATA lr_old LIKE REF TO temp553.
+    DATA temp554 LIKE LINE OF lt_rows.
+    DATA lr_old LIKE REF TO temp554.
       DATA lr_now TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     bind_all( ).
     CREATE OBJECT temp148 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp148->main_json_stringify( ).
 
-    CREATE OBJECT temp549 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp549->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp550 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp550->main_attri_db_save_srtti( ).
     lv_payloads_1 = 0.
     LOOP AT mr_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
       lv_payloads_1 = lv_payloads_1 + 1.
     ENDLOOP.
-    CREATE OBJECT temp550 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp550->main_attri_db_load( ).
+    CREATE OBJECT temp551 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp551->main_attri_db_load( ).
     lt_rows = mr_attri->*.
 
     " a second save right away - nothing ran on the app in between
-    CREATE OBJECT temp551 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp551->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp552 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp552->main_attri_db_save_srtti( ).
     lv_payloads_2 = 0.
     LOOP AT mr_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
       lv_payloads_2 = lv_payloads_2 + 1.
     ENDLOOP.
-    CREATE OBJECT temp552 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp552->main_attri_db_load( ).
+    CREATE OBJECT temp553 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp553->main_attri_db_load( ).
 
     " the same payloads, the same rows: names, owners, bindings, client
     " names, kinds - and the same model and data behind them
@@ -7180,26 +7176,26 @@ bind( temp524 ).
   ENDMETHOD.
 
   METHOD late_alias_survives_save.
-    DATA temp554 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp555 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp556 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lo_late TYPE REF TO ltcl_shp_inner.
-    DATA temp556 LIKE REF TO lo_late->mv_inner.
+    DATA temp557 LIKE REF TO lo_late->mv_inner.
 DATA lr_value TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lr_table TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_changed TYPE string.
     DATA temp149 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp77 TYPE xsdboolean.
-    DATA temp557 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp558 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp559 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_std LIKE REF TO mo_app->mt_std.
     DATA temp78 TYPE xsdboolean.
     DATA temp79 TYPE xsdboolean.
 
     bind_all( ).
-    CREATE OBJECT temp554 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp554->main_attri_db_save_srtti( ).
     CREATE OBJECT temp555 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp555->main_attri_db_load( ).
+    temp555->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp556 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp556->main_attri_db_load( ).
 
     " main( ): the chain grows by one helper that points INTO the app -
     " created after the rows were dissolved, so no row knows it yet
@@ -7210,8 +7206,8 @@ DATA lr_value TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     " the render binds the helper's value and the table through its
     " reference: the value as its own row, the table as the OWNER's
-    GET REFERENCE OF lo_late->mv_inner INTO temp556.
-lr_value = bind( temp556 ).
+    GET REFERENCE OF lo_late->mv_inner INTO temp557.
+lr_value = bind( temp557 ).
     cl_abap_unit_assert=>assert_equals( exp = `MO_INNER->MO_DEEPER->MO_DEEPER->MV_INNER`
                                         act = lr_value->name ).
     lr_table = mo_model->main_attri_search( lo_late->mr_shared ).
@@ -7226,10 +7222,10 @@ lr_value = bind( temp556 ).
 
     " the save keeps the alias an alias: restored in place and from a new
     " instance it points INTO mt_std again, not at a copy
-    CREATE OBJECT temp557 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp557->main_attri_db_save_srtti( ).
     CREATE OBJECT temp558 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp558->main_attri_db_load( ).
+    temp558->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp559 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp559->main_attri_db_load( ).
     inv_all( lv_changed ).
     GET REFERENCE OF mo_app->mt_std INTO lr_std.
     temp78 = boolc( mo_app->mo_inner->mo_deeper->mo_deeper->mr_shared = lr_std ).
@@ -7288,14 +7284,14 @@ CLASS ltcl_app_struct_alias IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD fill.
-    DATA temp559 TYPE ltcl_app_struct_alias=>ty_t_row.
-    DATA temp560 LIKE LINE OF temp559.
+    DATA temp560 TYPE ltcl_app_struct_alias=>ty_t_row.
+    DATA temp561 LIKE LINE OF temp560.
     ms_nested-id      = `n1`.
-    CLEAR temp559.
-    temp560-col1 = `a`.
-    temp560-col2 = 1.
-    INSERT temp560 INTO TABLE temp559.
-    ms_nested-t_items = temp559.
+    CLEAR temp560.
+    temp561-col1 = `a`.
+    temp561-col2 = 1.
+    INSERT temp561 INTO TABLE temp560.
+    ms_nested-t_items = temp560.
     GET REFERENCE OF ms_nested INTO mr_alias.
   ENDMETHOD.
 
@@ -7319,12 +7315,12 @@ CLASS ltcl_06_struct_alias IMPLEMENTATION.
     DATA lo_app   TYPE REF TO ltcl_app_struct_alias.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp561 TYPE REF TO data.
+    DATA temp562 TYPE REF TO data.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp562 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp563 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp563 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp564 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lo_descr TYPE REF TO cl_abap_typedescr.
     DATA lr_struc LIKE REF TO lo_app->ms_nested.
     DATA temp80 TYPE xsdboolean.
@@ -7338,14 +7334,14 @@ DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     ASSIGN lo_app->mr_alias->* TO <struc>.
     ASSIGN COMPONENT `T_ITEMS` OF STRUCTURE <struc> TO <tab>.
     cl_abap_unit_assert=>assert_subrc( ).
-GET REFERENCE OF <tab> INTO temp561.
-lr_row = lo_model->main_attri_search( temp561 ).
+GET REFERENCE OF <tab> INTO temp562.
+lr_row = lo_model->main_attri_search( temp562 ).
     lr_row->bind        = abap_true.
     lr_row->name_client = `/T_ITEMS`.
 
     " the draft roundtrip as the container runs it
-    CREATE OBJECT temp562 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp562->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp563 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp563->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_app ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
     CLEAR lo_app.
@@ -7355,8 +7351,8 @@ lr_row = lo_model->main_attri_search( temp561 ).
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_app.
-    CREATE OBJECT temp563 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp563->main_attri_db_load( ).
+    CREATE OBJECT temp564 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp564->main_attri_db_load( ).
 
     " the alias points at the STRUCTURE again, not at its table component
     cl_abap_unit_assert=>assert_bound( act = lo_app->mr_alias
@@ -7437,10 +7433,10 @@ CLASS ltcl_07_alias_dref IMPLEMENTATION.
     DATA lo_app   TYPE REF TO ltcl_app_alias_dref.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp564 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp565 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp565 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp566 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_self LIKE REF TO lo_app->ms_nested-r_val.
     DATA temp81 TYPE xsdboolean.
     DATA lr_struc LIKE REF TO lo_app->ms_nested.
@@ -7453,8 +7449,8 @@ CLASS ltcl_07_alias_dref IMPLEMENTATION.
 
     " the first save of an app that bound nothing yet - the save's own
     " dissolve creates the rows, so the inherited name_ref is still there
-    CREATE OBJECT temp564 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp564->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp565 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp565->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( lo_app ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( lr_attri->* ).
     CLEAR lo_app.
@@ -7464,8 +7460,8 @@ CLASS ltcl_07_alias_dref IMPLEMENTATION.
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_app.
-    CREATE OBJECT temp565 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp565->main_attri_db_load( ).
+    CREATE OBJECT temp566 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp566->main_attri_db_load( ).
 
     GET REFERENCE OF lo_app->ms_nested-r_val INTO lr_self.
     cl_abap_unit_assert=>assert_bound( act = lo_app->ms_nested-r_val
@@ -7520,12 +7516,12 @@ CLASS ltcl_app_two_refs IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD fill.
-    DATA temp566 TYPE ltcl_app_two_refs=>ty_t_row.
-    DATA temp567 LIKE LINE OF temp566.
-    CLEAR temp566.
-    temp567-col1 = `a`.
-    INSERT temp567 INTO TABLE temp566.
-    ma_tab = temp566.
+    DATA temp567 TYPE ltcl_app_two_refs=>ty_t_row.
+    DATA temp568 LIKE LINE OF temp567.
+    CLEAR temp567.
+    temp568-col1 = `a`.
+    INSERT temp568 INTO TABLE temp567.
+    ma_tab = temp567.
     GET REFERENCE OF ma_tab INTO mr_a.
     GET REFERENCE OF ma_tab INTO mr_b.
   ENDMETHOD.
@@ -7549,14 +7545,14 @@ CLASS ltcl_06_two_refs IMPLEMENTATION.
     DATA lo_app   TYPE REF TO ltcl_app_two_refs.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp568 TYPE REF TO data.
+    DATA temp569 TYPE REF TO data.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp569 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp570 LIKE LINE OF lr_attri->*.
-    DATA lr_alias LIKE REF TO temp570.
+    DATA temp570 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp571 LIKE LINE OF lr_attri->*.
+    DATA lr_alias LIKE REF TO temp571.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp571 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp572 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lr_tab LIKE REF TO lo_app->ma_tab.
     DATA temp83 TYPE xsdboolean.
     DATA temp84 TYPE xsdboolean.
@@ -7568,14 +7564,14 @@ DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     " the table bound through the FIRST reference, as _bind( mr_a->* ) does
     ASSIGN lo_app->mr_a->* TO <tab>.
-GET REFERENCE OF <tab> INTO temp568.
-lr_row = lo_model->main_attri_search( temp568 ).
+GET REFERENCE OF <tab> INTO temp569.
+lr_row = lo_model->main_attri_search( temp569 ).
     lr_row->bind        = abap_true.
     lr_row->name_client = `/MA_TAB`.
 
     " every alias names the typed owner, none names the other reference
-    CREATE OBJECT temp569 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp569->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp570 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp570->main_attri_db_save_srtti( ).
     LOOP AT lr_attri->* REFERENCE INTO lr_alias "#EC CI_SORTSEQ
          WHERE name_ref IS NOT INITIAL.
       cl_abap_unit_assert=>assert_equals( exp = `MA_TAB`
@@ -7593,8 +7589,8 @@ lr_row = lo_model->main_attri_search( temp568 ).
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = lr_attri->* ).
     CREATE OBJECT lo_model EXPORTING attri = lr_attri app = lo_app.
-    CREATE OBJECT temp571 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp571->main_attri_db_load( ).
+    CREATE OBJECT temp572 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp572->main_attri_db_load( ).
 
     GET REFERENCE OF lo_app->ma_tab INTO lr_tab.
     cl_abap_unit_assert=>assert_bound( act = lo_app->mr_a
@@ -7713,15 +7709,15 @@ CLASS ltcl_app_view_host IMPLEMENTATION.
     " what render_sub_app( ) does on every tab switch, and it does it AFTER
     " the host has already bound its own attribute
     DATA lo_sub TYPE REF TO ltcl_app_sub_view.
-    DATA temp572 TYPE ltcl_app_sub_view=>ty_t_row.
-    DATA temp573 LIKE LINE OF temp572.
+    DATA temp573 TYPE ltcl_app_sub_view=>ty_t_row.
+    DATA temp574 LIKE LINE OF temp573.
     CREATE OBJECT lo_sub TYPE ltcl_app_sub_view.
-    CLEAR temp572.
-    temp573-carrid = `LH`.
-    INSERT temp573 INTO TABLE temp572.
-    temp573-carrid = `UA`.
-    INSERT temp573 INTO TABLE temp572.
-    lo_sub->mt_table       = temp572.
+    CLEAR temp573.
+    temp574-carrid = `LH`.
+    INSERT temp574 INTO TABLE temp573.
+    temp574-carrid = `UA`.
+    INSERT temp574 INTO TABLE temp573.
+    lo_sub->mt_table       = temp573.
     lo_sub->mo_parent_page = mo_main_page.
     mo_app                 = lo_sub.
 
@@ -7778,11 +7774,11 @@ CLASS ltcl_07_view_host IMPLEMENTATION.
 
   METHOD row_exists.
 
-    DATA temp574 LIKE sy-subrc.
+    DATA temp575 LIKE sy-subrc.
     DATA temp85 TYPE xsdboolean.
     READ TABLE mr_attri->* WITH KEY name = iv_name TRANSPORTING NO FIELDS.
-    temp574 = sy-subrc.
-    temp85 = boolc( temp574 = 0 ).
+    temp575 = sy-subrc.
+    temp85 = boolc( temp575 = 0 ).
     result = temp85.
 
   ENDMETHOD.
@@ -7797,28 +7793,28 @@ CLASS ltcl_07_view_host IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD subapp_binds_under_host.
-    DATA temp575 TYPE REF TO ltcl_app_sub_view.
-    DATA lo_sub LIKE temp575.
-    DATA temp576 LIKE REF TO lo_sub->mt_table.
+    DATA temp576 TYPE REF TO ltcl_app_sub_view.
+    DATA lo_sub LIKE temp576.
+    DATA temp577 LIKE REF TO lo_sub->mt_table.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_json TYPE string.
     DATA temp150 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     DATA temp86 TYPE xsdboolean.
-    DATA temp577 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA lo_front LIKE temp577.
-    DATA temp578 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp579> LIKE LINE OF lo_sub->mt_table.
-    DATA temp580 LIKE sy-tabix.
+    DATA temp578 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA lo_front LIKE temp578.
+    DATA temp579 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp580> LIKE LINE OF lo_sub->mt_table.
+    DATA temp581 LIKE sy-tabix.
 
     mo_host->create_sub_app( ).
     mo_model->main_attri_refresh( ).
 
     " the row is the HOST's - the sub-app is reached through MO_APP, so that
     " is the name the draft saves and the model writes back into
-    temp575 ?= mo_host->mo_app.
-    lo_sub = temp575.
-    GET REFERENCE OF lo_sub->mt_table INTO temp576.
-lr_row = mo_model->main_attri_search( temp576 ).
+    temp576 ?= mo_host->mo_app.
+    lo_sub = temp576.
+    GET REFERENCE OF lo_sub->mt_table INTO temp577.
+lr_row = mo_model->main_attri_search( temp577 ).
     cl_abap_unit_assert=>assert_equals( exp = `MO_APP->MT_TABLE`
                                         act = lr_row->name ).
 
@@ -7831,20 +7827,20 @@ lr_row = mo_model->main_attri_search( temp576 ).
                                       msg = `the sub-app's rows never reached the host's model` ).
 
     " ...and the way back lands in the sub-app instance, not in a copy
-    temp577 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
-    lo_front = temp577.
+    temp578 ?= z2ui5_cl_ui5_ajs=>parse( lv_json ).
+    lo_front = temp578.
     lo_front->set( iv_path = `/MT_TABLE/1/CARRID`
                    iv_val  = `AA` ).
-    CREATE OBJECT temp578 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
-    temp578->main_json_to_attri( lo_front ).
-    temp580 = sy-tabix.
-    READ TABLE lo_sub->mt_table INDEX 1 ASSIGNING <temp579>.
-    sy-tabix = temp580.
+    CREATE OBJECT temp579 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = mo_model.
+    temp579->main_json_to_attri( lo_front ).
+    temp581 = sy-tabix.
+    READ TABLE lo_sub->mt_table INDEX 1 ASSIGNING <temp580>.
+    sy-tabix = temp581.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `AA`
-                                        act = <temp579>-carrid ).
+                                        act = <temp580>-carrid ).
 
   ENDMETHOD.
 
@@ -7852,12 +7848,12 @@ lr_row = mo_model->main_attri_search( temp576 ).
 
     " roundtrip 1: the host renders and binds its own attribute; no sub-app
     " exists yet, so nothing of it can be in the rows
-    DATA temp581 LIKE REF TO mo_host->mv_selectedkey.
+    DATA temp582 LIKE REF TO mo_host->mv_selectedkey.
 DATA lr_key TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    FIELD-SYMBOLS <temp582> LIKE LINE OF mr_attri->*.
-    DATA temp583 LIKE sy-tabix.
-    GET REFERENCE OF mo_host->mv_selectedkey INTO temp581.
-lr_key = mo_model->main_attri_search( temp581 ).
+    FIELD-SYMBOLS <temp583> LIKE LINE OF mr_attri->*.
+    DATA temp584 LIKE sy-tabix.
+    GET REFERENCE OF mo_host->mv_selectedkey INTO temp582.
+lr_key = mo_model->main_attri_search( temp582 ).
     lr_key->bind        = abap_true.
     lr_key->name_client = `/MV_SELECTEDKEY`.
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = row_exists( `MO_APP->MT_TABLE` ) ).
@@ -7868,14 +7864,14 @@ lr_key = mo_model->main_attri_search( temp581 ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = row_exists( `MO_APP->MT_TABLE` ) ).
     " the host's own binding is untouched by the refresh
-    temp583 = sy-tabix.
-    READ TABLE mr_attri->* WITH KEY name = `MV_SELECTEDKEY` ASSIGNING <temp582>.
-    sy-tabix = temp583.
+    temp584 = sy-tabix.
+    READ TABLE mr_attri->* WITH KEY name = `MV_SELECTEDKEY` ASSIGNING <temp583>.
+    sy-tabix = temp584.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = <temp582>-bind ).
+                                        act = <temp583>-bind ).
 
   ENDMETHOD.
 
@@ -7920,33 +7916,33 @@ lr_key = mo_model->main_attri_search( temp581 ).
   ENDMETHOD.
 
   METHOD host_survives_roundtrip.
-    DATA temp584 TYPE REF TO ltcl_app_sub_view.
-    DATA lo_live LIKE temp584.
-    DATA temp585 LIKE REF TO lo_live->mt_table.
+    DATA temp585 TYPE REF TO ltcl_app_sub_view.
+    DATA lo_live LIKE temp585.
+    DATA temp586 LIKE REF TO lo_live->mt_table.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA lv_before TYPE string.
     DATA temp151 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp586 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp587 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lv_app_xml TYPE string.
     DATA lv_attri_xml TYPE string.
-    DATA temp587 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp588 TYPE REF TO ltcl_app_sub_view.
-    DATA lo_back LIKE temp588.
-    DATA temp589 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp588 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp589 TYPE REF TO ltcl_app_sub_view.
+    DATA lo_back LIKE temp589.
+    DATA temp590 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     mo_host->create_sub_app( ).
-    temp584 ?= mo_host->mo_app.
-    lo_live = temp584.
-    GET REFERENCE OF lo_live->mt_table INTO temp585.
-lr_row = mo_model->main_attri_search( temp585 ).
+    temp585 ?= mo_host->mo_app.
+    lo_live = temp585.
+    GET REFERENCE OF lo_live->mt_table INTO temp586.
+lr_row = mo_model->main_attri_search( temp586 ).
     lr_row->bind        = abap_true.
     lr_row->name_client = `/MT_TABLE`.
     CREATE OBJECT temp151 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_before = temp151->main_json_stringify( ).
 
     " the draft as the container writes and reads it
-    CREATE OBJECT temp586 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp586->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp587 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp587->main_attri_db_save_srtti( ).
     lv_app_xml   = z2ui5_cl_ui5_util_context=>xml_stringify( mo_host ).
     lv_attri_xml = z2ui5_cl_ui5_util_context=>xml_stringify( mr_attri->* ).
     CLEAR mo_host.
@@ -7956,8 +7952,8 @@ lr_row = mo_model->main_attri_search( temp585 ).
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_attri_xml
                                           IMPORTING any = mr_attri->* ).
     CREATE OBJECT mo_model EXPORTING attri = mr_attri app = mo_host.
-    CREATE OBJECT temp587 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
-    temp587->main_attri_db_load( ).
+    CREATE OBJECT temp588 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = mo_model.
+    temp588->main_attri_db_load( ).
 
     " the builder is not serializable and does not come back - and its
     " absence took nothing with it
@@ -7966,15 +7962,15 @@ lr_row = mo_model->main_attri_search( temp585 ).
     " the sub-app did come back, as its own class, with its data
     cl_abap_unit_assert=>assert_bound( act = mo_host->mo_app
                                        msg = `the sub-app was lost across the draft` ).
-    temp588 ?= mo_host->mo_app.
-    lo_back = temp588.
+    temp589 ?= mo_host->mo_app.
+    lo_back = temp589.
     cl_abap_unit_assert=>assert_not_bound( act = lo_back->mo_parent_page
                                            msg = `the sub-app's page reference came back` ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_back->mt_table ) ).
-    CREATE OBJECT temp589 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
+    CREATE OBJECT temp590 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp589->main_json_stringify( ) ).
+                                        act = temp590->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -8094,11 +8090,11 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
 
   METHOD bind.
 
-    DATA temp590 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    CLEAR temp590.
-    temp590-path_only = abap_true.
+    DATA temp591 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    CLEAR temp591.
+    temp591-path_only = abap_true.
     result = mo_bind->main( val    = ir_val
-                            config = temp590 ).
+                            config = temp591 ).
 
   ENDMETHOD.
 
@@ -8118,24 +8114,24 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
 
   METHOD intf_attribute_bound.
 
-    DATA temp591 LIKE REF TO mo_app->mv_own.
-    DATA temp592 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    DATA temp592 LIKE REF TO mo_app->mv_own.
     DATA temp593 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
-    DATA temp594 LIKE REF TO mo_app->mv_own.
-    GET REFERENCE OF mo_app->mv_own INTO temp591.
+    DATA temp594 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    DATA temp595 LIKE REF TO mo_app->mv_own.
+    GET REFERENCE OF mo_app->mv_own INTO temp592.
 cl_abap_unit_assert=>assert_equals( exp = `/MV_OWN`
-                                        act = bind( temp591 ) ).
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp592.
-cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MV_INTF`
                                         act = bind( temp592 ) ).
-    " a second bind finds the row the first one created
     GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp593.
 cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MV_INTF`
                                         act = bind( temp593 ) ).
-    " and the class attribute keeps its path
-    GET REFERENCE OF mo_app->mv_own INTO temp594.
-cl_abap_unit_assert=>assert_equals( exp = `/MV_OWN`
+    " a second bind finds the row the first one created
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp594.
+cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MV_INTF`
                                         act = bind( temp594 ) ).
+    " and the class attribute keeps its path
+    GET REFERENCE OF mo_app->mv_own INTO temp595.
+cl_abap_unit_assert=>assert_equals( exp = `/MV_OWN`
+                                        act = bind( temp595 ) ).
 
   ENDMETHOD.
 
@@ -8143,9 +8139,9 @@ cl_abap_unit_assert=>assert_equals( exp = `/MV_OWN`
 
     " the app implements three interfaces - none of their attributes is
     " dissolved while nothing binds one
-    DATA temp595 LIKE REF TO mo_app->mv_own.
-    GET REFERENCE OF mo_app->mv_own INTO temp595.
-bind( temp595 ).
+    DATA temp596 LIKE REF TO mo_app->mv_own.
+    GET REFERENCE OF mo_app->mv_own INTO temp596.
+bind( temp596 ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = intf_rows( ) ).
 
@@ -8155,30 +8151,30 @@ bind( temp595 ).
 
     " a reference typed with the interface, no alias: the class of the
     " object behind it declares nothing of its own
-    DATA temp596 LIKE REF TO mo_app->mi_state->mv_intf.
-    DATA temp597 LIKE REF TO mo_app->mo_state->lif_intf_attr~mv_intf.
-    GET REFERENCE OF mo_app->mi_state->mv_intf INTO temp596.
+    DATA temp597 LIKE REF TO mo_app->mi_state->mv_intf.
+    DATA temp598 LIKE REF TO mo_app->mo_state->lif_intf_attr~mv_intf.
+    GET REFERENCE OF mo_app->mi_state->mv_intf INTO temp597.
 cl_abap_unit_assert=>assert_equals( exp = `/MI_STATE/LIF_INTF_ATTR~MV_INTF`
-                                        act = bind( temp596 ) ).
-    " an object reference, its interface attribute spelled out
-    GET REFERENCE OF mo_app->mo_state->lif_intf_attr~mv_intf INTO temp597.
-cl_abap_unit_assert=>assert_equals( exp = `/MO_STATE/LIF_INTF_ATTR~MV_INTF`
                                         act = bind( temp597 ) ).
+    " an object reference, its interface attribute spelled out
+    GET REFERENCE OF mo_app->mo_state->lif_intf_attr~mv_intf INTO temp598.
+cl_abap_unit_assert=>assert_equals( exp = `/MO_STATE/LIF_INTF_ATTR~MV_INTF`
+                                        act = bind( temp598 ) ).
 
   ENDMETHOD.
 
   METHOD intf_struct_and_table.
 
-    DATA temp598 LIKE REF TO mo_app->lif_intf_attr~ms_intf-name.
-    DATA temp599 LIKE REF TO mo_app->lif_intf_attr~mt_intf.
+    DATA temp599 LIKE REF TO mo_app->lif_intf_attr~ms_intf-name.
+    DATA temp600 LIKE REF TO mo_app->lif_intf_attr~mt_intf.
     DATA temp87 TYPE xsdboolean.
     DATA temp23 LIKE sy-subrc.
-    GET REFERENCE OF mo_app->lif_intf_attr~ms_intf-name INTO temp598.
+    GET REFERENCE OF mo_app->lif_intf_attr~ms_intf-name INTO temp599.
 cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MS_INTF/NAME`
-                                        act = bind( temp598 ) ).
-    GET REFERENCE OF mo_app->lif_intf_attr~mt_intf INTO temp599.
-cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MT_INTF`
                                         act = bind( temp599 ) ).
+    GET REFERENCE OF mo_app->lif_intf_attr~mt_intf INTO temp600.
+cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MT_INTF`
+                                        act = bind( temp600 ) ).
     " a constant of the interface is no row
     READ TABLE mo_cont->mt_attri->* WITH KEY name = `LIF_INTF_ATTR~C_CONST` TRANSPORTING NO FIELDS.
     temp23 = sy-subrc.
@@ -8188,35 +8184,35 @@ cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MT_INTF`
   ENDMETHOD.
 
   METHOD intf_model_out_and_back.
-    DATA temp600 TYPE lif_intf_attr=>ty_t_row.
-    DATA temp601 LIKE LINE OF temp600.
-    DATA temp602 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
-    DATA temp603 LIKE REF TO mo_app->lif_intf_attr~mt_intf.
-    DATA temp604 LIKE REF TO mo_app->mi_state->mv_intf.
+    DATA temp601 TYPE lif_intf_attr=>ty_t_row.
+    DATA temp602 LIKE LINE OF temp601.
+    DATA temp603 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    DATA temp604 LIKE REF TO mo_app->lif_intf_attr~mt_intf.
+    DATA temp605 LIKE REF TO mo_app->mi_state->mv_intf.
     DATA li_doc TYPE REF TO z2ui5_cl_ui5_ajs.
     DATA temp152 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp605 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    FIELD-SYMBOLS <temp606> LIKE LINE OF mo_app->lif_intf_attr~mt_intf.
-    DATA temp607 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp608> LIKE LINE OF mo_app->lif_intf_attr~mt_intf.
-    DATA temp609 LIKE sy-tabix.
+    DATA temp606 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    FIELD-SYMBOLS <temp607> LIKE LINE OF mo_app->lif_intf_attr~mt_intf.
+    DATA temp608 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp609> LIKE LINE OF mo_app->lif_intf_attr~mt_intf.
+    DATA temp610 LIKE sy-tabix.
 
     mo_app->lif_intf_attr~mv_intf = `out`.
-    CLEAR temp600.
-    temp601-name = `A`.
-    temp601-qty = 1.
-    INSERT temp601 INTO TABLE temp600.
-    temp601-name = `B`.
-    temp601-qty = 2.
-    INSERT temp601 INTO TABLE temp600.
-    mo_app->lif_intf_attr~mt_intf = temp600.
+    CLEAR temp601.
+    temp602-name = `A`.
+    temp602-qty = 1.
+    INSERT temp602 INTO TABLE temp601.
+    temp602-name = `B`.
+    temp602-qty = 2.
+    INSERT temp602 INTO TABLE temp601.
+    mo_app->lif_intf_attr~mt_intf = temp601.
     mo_app->mi_state->mv_intf = `ref-out`.
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp602.
-bind( temp602 ).
-    GET REFERENCE OF mo_app->lif_intf_attr~mt_intf INTO temp603.
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp603.
 bind( temp603 ).
-    GET REFERENCE OF mo_app->mi_state->mv_intf INTO temp604.
+    GET REFERENCE OF mo_app->lif_intf_attr~mt_intf INTO temp604.
 bind( temp604 ).
+    GET REFERENCE OF mo_app->mi_state->mv_intf INTO temp605.
+bind( temp605 ).
 
     CREATE OBJECT temp152 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = model( ).
     li_doc = z2ui5_cl_ui5_ajs=>parse( temp152->main_json_stringify( ) ).
@@ -8228,61 +8224,61 @@ bind( temp604 ).
                                         act = li_doc->get_string( `/MI_STATE/LIF_INTF_ATTR~MV_INTF` ) ).
 
     " back in: a whole value, a row delta and a value behind the reference
-    CREATE OBJECT temp605 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
-    temp605->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse(
+    CREATE OBJECT temp606 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
+    temp606->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse(
         `{"LIF_INTF_ATTR~MV_INTF":"in","LIF_INTF_ATTR~MT_INTF":{"__delta":{"1":{"QTY":7}}},` &&
         `"MI_STATE":{"LIF_INTF_ATTR~MV_INTF":"ref-in"}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `in`
                                                                          act = mo_app->lif_intf_attr~mv_intf ).
-    temp607 = sy-tabix.
-    READ TABLE mo_app->lif_intf_attr~mt_intf INDEX 2 ASSIGNING <temp606>.
-    sy-tabix = temp607.
+    temp608 = sy-tabix.
+    READ TABLE mo_app->lif_intf_attr~mt_intf INDEX 2 ASSIGNING <temp607>.
+    sy-tabix = temp608.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 7
-                                        act = <temp606>-qty ).
-    temp609 = sy-tabix.
-    READ TABLE mo_app->lif_intf_attr~mt_intf INDEX 1 ASSIGNING <temp608>.
-    sy-tabix = temp609.
+                                        act = <temp607>-qty ).
+    temp610 = sy-tabix.
+    READ TABLE mo_app->lif_intf_attr~mt_intf INDEX 1 ASSIGNING <temp609>.
+    sy-tabix = temp610.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = <temp608>-qty ).
+                                        act = <temp609>-qty ).
     cl_abap_unit_assert=>assert_equals( exp = `ref-in`
                                         act = mo_app->mi_state->mv_intf ).
 
   ENDMETHOD.
 
   METHOD intf_namespaced_level.
-    DATA temp610 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
-    FIELD-SYMBOLS <temp611> LIKE LINE OF mo_cont->mt_attri->*.
-    DATA temp612 LIKE sy-tabix.
-    DATA temp613 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp614 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    DATA temp611 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    FIELD-SYMBOLS <temp612> LIKE LINE OF mo_cont->mt_attri->*.
+    DATA temp613 LIKE sy-tabix.
+    DATA temp614 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp615 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
 
     " a namespaced interface - `/NS/IF~ATTR`, no local interface can be
     " named so - becomes a level of the model like every namespace
     " (z2ui5_cl_ui5_srv_bind=>get_client_name, ltcl_01_path): the row is
     " given that client name, and the value travels out and back under it
     mo_app->lif_intf_attr~mv_intf = `out`.
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp610.
-bind( temp610 ).
-    temp612 = sy-tabix.
-    READ TABLE mo_cont->mt_attri->* WITH KEY name = `LIF_INTF_ATTR~MV_INTF` ASSIGNING <temp611>.
-    sy-tabix = temp612.
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp611.
+bind( temp611 ).
+    temp613 = sy-tabix.
+    READ TABLE mo_cont->mt_attri->* WITH KEY name = `LIF_INTF_ATTR~MV_INTF` ASSIGNING <temp612>.
+    sy-tabix = temp613.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    <temp611>-name_client = `/NS/LIF_INTF_ATTR~MV_INTF`.
+    <temp612>-name_client = `/NS/LIF_INTF_ATTR~MV_INTF`.
 
-    CREATE OBJECT temp613 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = model( ).
+    CREATE OBJECT temp614 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = model( ).
     cl_abap_unit_assert=>assert_equals( exp = `{"NS":{"LIF_INTF_ATTR~MV_INTF":"out"}}`
-                                        act = temp613->main_json_stringify( ) ).
+                                        act = temp614->main_json_stringify( ) ).
 
-    CREATE OBJECT temp614 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
-    temp614->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse( `{"NS":{"LIF_INTF_ATTR~MV_INTF":"in"}}` ) ).
+    CREATE OBJECT temp615 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
+    temp615->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse( `{"NS":{"LIF_INTF_ATTR~MV_INTF":"in"}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `in`
                                                                          act = mo_app->lif_intf_attr~mv_intf ).
 
@@ -8296,10 +8292,10 @@ bind( temp610 ).
     " attributes (`MV_SHARED`) and the interface spelling is left out
     " (diss_oref_intf, alias_dedupe_by_reference below); the transpiled
     " runtime lists no ALIASES at all, so there it is the interface row
-    DATA temp615 LIKE REF TO mo_app->lif_intf_alias~mv_shared.
+    DATA temp616 LIKE REF TO mo_app->lif_intf_alias~mv_shared.
 DATA lv_path TYPE string.
-    DATA temp616 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
-    DATA temp617 LIKE REF TO mo_app->lif_intf_alias~mv_shared.
+    DATA temp617 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    DATA temp618 LIKE REF TO mo_app->lif_intf_alias~mv_shared.
     DATA lv_alias_row TYPE abap_bool.
     DATA temp153 LIKE sy-subrc.
     DATA temp88 TYPE xsdboolean.
@@ -8310,18 +8306,18 @@ DATA lv_path TYPE string.
     DATA lv_member TYPE string.
     DATA li_doc TYPE REF TO z2ui5_cl_ui5_ajs.
     DATA temp155 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp618 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
-    GET REFERENCE OF mo_app->lif_intf_alias~mv_shared INTO temp615.
-lv_path = bind( temp615 ).
+    DATA temp619 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    GET REFERENCE OF mo_app->lif_intf_alias~mv_shared INTO temp616.
+lv_path = bind( temp616 ).
     cl_abap_unit_assert=>assert_equals( exp = lv_path
                                         act = bind( alias_ref( ) ) ).
     " with the interface rows on (another interface attribute was looked
     " for), still the same row
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp616.
-bind( temp616 ).
-    GET REFERENCE OF mo_app->lif_intf_alias~mv_shared INTO temp617.
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp617.
+bind( temp617 ).
+    GET REFERENCE OF mo_app->lif_intf_alias~mv_shared INTO temp618.
 cl_abap_unit_assert=>assert_equals( exp = lv_path
-                                        act = bind( temp617 ) ).
+                                        act = bind( temp618 ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_path
                                         act = bind( alias_ref( ) ) ).
     READ TABLE mo_cont->mt_attri->* WITH KEY name = `MV_SHARED` TRANSPORTING NO FIELDS.
@@ -8346,8 +8342,8 @@ cl_abap_unit_assert=>assert_equals( exp = lv_path
                                         act = lines( li_doc->members( `/` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `out`
                                         act = li_doc->get_string( lv_path ) ).
-    CREATE OBJECT temp618 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
-    temp618->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse( |\{"{ lv_member }":"in"\}| ) ).
+    CREATE OBJECT temp619 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = model( ).
+    temp619->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse( |\{"{ lv_member }":"in"\}| ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `in`
                                                                          act = mo_app->lif_intf_alias~mv_shared ).
 
@@ -8362,28 +8358,28 @@ cl_abap_unit_assert=>assert_equals( exp = lv_path
     " the class pass wrote the alias's row - the interface spelling of the
     " same data object is not added next to it, another one is
     DATA lt_result TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    DATA temp619 TYPE z2ui5_if_ui5_types=>ty_s_attri.
-    DATA temp620 TYPE abap_attrdescr_tab.
-    DATA temp621 LIKE LINE OF temp620.
-    DATA lt_descr LIKE temp620.
+    DATA temp620 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    DATA temp621 TYPE abap_attrdescr_tab.
+    DATA temp622 LIKE LINE OF temp621.
+    DATA lt_descr LIKE temp621.
     DATA temp1 TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA temp90 TYPE xsdboolean.
     DATA temp24 LIKE sy-subrc.
     DATA temp91 TYPE xsdboolean.
     DATA temp25 LIKE sy-subrc.
-    CLEAR temp619.
-    temp619-name = `MV_SHARED`.
-    INSERT temp619 INTO TABLE lt_result.
     CLEAR temp620.
-    temp621-name = `LIF_INTF_ALIAS~MV_SHARED`.
-    temp621-visibility = z2ui5_cl_ui5_util_context=>cv_objectdescr_public.
-    temp621-is_interface = abap_true.
-    INSERT temp621 INTO TABLE temp620.
-    temp621-name = `LIF_INTF_ATTR~MV_INTF`.
-    temp621-visibility = z2ui5_cl_ui5_util_context=>cv_objectdescr_public.
-    temp621-is_interface = abap_true.
-    INSERT temp621 INTO TABLE temp620.
-    lt_descr = temp620.
+    temp620-name = `MV_SHARED`.
+    INSERT temp620 INTO TABLE lt_result.
+    CLEAR temp621.
+    temp622-name = `LIF_INTF_ALIAS~MV_SHARED`.
+    temp622-visibility = z2ui5_cl_ui5_util_context=>cv_objectdescr_public.
+    temp622-is_interface = abap_true.
+    INSERT temp622 INTO TABLE temp621.
+    temp622-name = `LIF_INTF_ATTR~MV_INTF`.
+    temp622-visibility = z2ui5_cl_ui5_util_context=>cv_objectdescr_public.
+    temp622-is_interface = abap_true.
+    INSERT temp622 INTO TABLE temp621.
+    lt_descr = temp621.
 
     temp1 = model( ).
     temp1->diss_oref_intf( EXPORTING it_attri  = lt_descr
@@ -8406,30 +8402,30 @@ cl_abap_unit_assert=>assert_equals( exp = lv_path
 
   METHOD intf_survives_refresh.
 
-    DATA temp622 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    DATA temp623 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    FIELD-SYMBOLS <temp623> LIKE LINE OF mo_cont->mt_attri->*.
-    DATA temp624 LIKE sy-tabix.
-    DATA temp625 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
+    FIELD-SYMBOLS <temp624> LIKE LINE OF mo_cont->mt_attri->*.
+    DATA temp625 LIKE sy-tabix.
+    DATA temp626 LIKE REF TO mo_app->lif_intf_attr~mv_intf.
 DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp622.
-bind( temp622 ).
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp623.
+bind( temp623 ).
 
     " the next roundtrip: a fresh model instance over the draft's rows,
     " rebuilt - the bound interface row is found again, bound
     lo_model = model( ).
     lo_model->main_attri_refresh( ).
-    temp624 = sy-tabix.
-    READ TABLE mo_cont->mt_attri->* WITH KEY name = `LIF_INTF_ATTR~MV_INTF` ASSIGNING <temp623>.
-    sy-tabix = temp624.
+    temp625 = sy-tabix.
+    READ TABLE mo_cont->mt_attri->* WITH KEY name = `LIF_INTF_ATTR~MV_INTF` ASSIGNING <temp624>.
+    sy-tabix = temp625.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
-        act = <temp623>-bind ).
-    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp625.
-lr_row = lo_model->main_attri_search( temp625 ).
+        act = <temp624>-bind ).
+    GET REFERENCE OF mo_app->lif_intf_attr~mv_intf INTO temp626.
+lr_row = lo_model->main_attri_search( temp626 ).
     cl_abap_unit_assert=>assert_equals( exp = `LIF_INTF_ATTR~MV_INTF`
                                         act = lr_row->name ).
 
@@ -8438,55 +8434,55 @@ lr_row = lo_model->main_attri_search( temp625 ).
   METHOD intf_dref_save_load.
 
     FIELD-SYMBOLS <tab> TYPE lif_intf_attr=>ty_t_row.
-    DATA temp626 TYPE lif_intf_attr=>ty_s_row.
-    DATA temp627 LIKE REF TO <tab>.
+    DATA temp627 TYPE lif_intf_attr=>ty_s_row.
+    DATA temp628 LIKE REF TO <tab>.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA lv_before TYPE string.
     DATA temp156 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
-    DATA temp628 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp629 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
-    DATA temp630 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    DATA temp630 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp631 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     " CREATE DATA ... LIKE, not NEW: the downport writes the NEW of a type
     " of a local interface as CREATE OBJECT ... TYPE lif_intf_attr, and the
     " transpiled runtime refuses CREATE DATA ... TYPE lif_intf_attr=>ty_t_row
     CREATE DATA mo_app->lif_intf_attr~mr_intf LIKE mo_app->lif_intf_attr~mt_intf.
     ASSIGN mo_app->lif_intf_attr~mr_intf->* TO <tab>.
-    CLEAR temp626.
-    temp626-name = `R`.
-    temp626-qty = 3.
-    INSERT temp626 INTO TABLE <tab>.
-    GET REFERENCE OF <tab> INTO temp627.
+    CLEAR temp627.
+    temp627-name = `R`.
+    temp627-qty = 3.
+    INSERT temp627 INTO TABLE <tab>.
+    GET REFERENCE OF <tab> INTO temp628.
 cl_abap_unit_assert=>assert_equals( exp = `/LIF_INTF_ATTR~MR_INTF/*`
-                                        act = bind( temp627 ) ).
+                                        act = bind( temp628 ) ).
 
     " the draft: the data reference is detached and its payload written,
     " the load puts it back - by the row's name, `~` and all
     lo_model = model( ).
     CREATE OBJECT temp156 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_before = temp156->main_json_stringify( ).
-    CREATE OBJECT temp628 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp628->main_attri_db_save_srtti( ).
-    cl_abap_unit_assert=>assert_not_bound( mo_app->lif_intf_attr~mr_intf ).
     CREATE OBJECT temp629 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp629->main_attri_db_load( ).
+    temp629->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_not_bound( mo_app->lif_intf_attr~mr_intf ).
+    CREATE OBJECT temp630 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp630->main_attri_db_load( ).
     cl_abap_unit_assert=>assert_bound( mo_app->lif_intf_attr~mr_intf ).
-    CREATE OBJECT temp630 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = model( ).
+    CREATE OBJECT temp631 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = model( ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = temp630->main_json_stringify( ) ).
+                                        act = temp631->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD no_attribute_still_refused.
 
     DATA lv_local TYPE string.
-        DATA temp631 LIKE REF TO lv_local.
+        DATA temp632 LIKE REF TO lv_local.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp92 TYPE xsdboolean.
 
     TRY.
-        GET REFERENCE OF lv_local INTO temp631.
-bind( temp631 ).
+        GET REFERENCE OF lv_local INTO temp632.
+bind( temp632 ).
         cl_abap_unit_assert=>fail( `a local variable is no attribute` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         temp92 = boolc( lx->get_text( ) CS `BINDING_ERROR` ).

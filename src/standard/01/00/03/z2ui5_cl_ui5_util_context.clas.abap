@@ -4251,12 +4251,10 @@ DATA lt_impl TYPE temp3.
 
     " the name of an IF_ABAP_BEHV=>T_FAIL_CAUSE value to its base value;
     " -1 for a name this release does not know, which the text keeps
-    " (the upper-case name in a variable first: the downport turns the
-    " SWITCH into a CASE, whose operand takes no built-in function on 7.02)
-    DATA lv_name TYPE string.
     DATA temp216 TYPE i.
-    lv_name = to_upper( name ).
-    CASE lv_name.
+    DATA temp1 TYPE string.
+    temp1 = to_upper( name ).
+    CASE temp1.
       WHEN `UNSPECIFIC`.
         temp216 = 0.
       WHEN `UNAUTHORIZED`.

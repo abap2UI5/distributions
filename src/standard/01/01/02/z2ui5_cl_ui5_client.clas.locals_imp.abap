@@ -175,8 +175,8 @@ DATA lt_parts TYPE temp2.
 
 
   METHOD z2ui5_if_ui5_ajs_filter~keep_node.
-    DATA lv_name TYPE string.
-    DATA temp140 LIKE sy-subrc.
+    DATA temp140 TYPE string.
+    DATA temp12 LIKE sy-subrc.
     DATA temp5 TYPE xsdboolean.
 
     rv_keep = abap_true.
@@ -187,17 +187,10 @@ DATA lt_parts TYPE temp2.
       RETURN.
     ENDIF.
 
-    " to_upper( ) is hoisted on purpose - it must NOT sit inside the table
-    " expression. The downporter rewrites line_exists( tab[ k = x ] ) into
-    " READ TABLE tab WITH KEY k = x, and a WITH KEY operand is not a general
-    " expression position before 7.40: 7.02/7.31 parse `to_upper( )` there as
-    " a method call and the whole class pool fails to compile with "method
-    " TO_UPPER is unknown" (#2664). In a plain assignment the built-in is fine
-    " on 7.02, so the variable is all it takes.
-    lv_name = to_upper( is_node-name ).
-    READ TABLE mt_names WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
-    temp140 = sy-subrc.
-    IF NOT temp140 = 0. "#EC CI_SORTSEQ
+    temp140 = to_upper( is_node-name ).
+    READ TABLE mt_names WITH KEY table_line = temp140 TRANSPORTING NO FIELDS.
+    temp12 = sy-subrc.
+    IF NOT temp12 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
 

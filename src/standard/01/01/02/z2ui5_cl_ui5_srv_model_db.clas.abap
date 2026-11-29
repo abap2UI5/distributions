@@ -406,7 +406,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     ENDIF.
     " REF data( ), not REF #( ): the target is a field symbol TYPE any (the
     " dynamic ASSIGN above), so # has no type to infer the reference from -
-    " a system refuses that with "Unexpected operator REF", abaplint does not
+    " a system refuses that with "Unexpected operator REF", abaplint's
+    " check_syntax too (2.120.125)
     GET REFERENCE OF <source_ref> INTO <parent_ref>.
 
   ENDMETHOD.

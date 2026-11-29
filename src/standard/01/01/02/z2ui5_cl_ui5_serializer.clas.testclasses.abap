@@ -160,8 +160,6 @@ CLASS ltcl_ser_app_deep IMPLEMENTATION.
     INSERT `a` INTO TABLE temp5.
     INSERT `b` INTO TABLE temp5.
     mo_child->mt_tags = temp5.
-    " CREATE DATA, not NEW #( `typed` ): the downport turns a NEW of a data
-    " reference into a CREATE OBJECT that does not parse
     CREATE DATA mr_typed.
     mr_typed->* = `typed`.
     CREATE DATA mr_elem TYPE string.

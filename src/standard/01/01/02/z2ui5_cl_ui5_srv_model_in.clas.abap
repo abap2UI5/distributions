@@ -1410,13 +1410,14 @@ json_to_abap_member( io_json      = io_json
     FIELD-SYMBOLS <val>   TYPE any.
     FIELD-SYMBOLS <comp>  TYPE any.
     FIELD-SYMBOLS <value> TYPE any.
-    DATA lr_comp  TYPE REF TO data.
     DATA lr_value TYPE REF TO data.
     DATA lv_kind TYPE string.
     DATA lt_comp TYPE abap_component_tab.
     DATA temp12 LIKE LINE OF lt_comp.
     DATA lr_attri LIKE REF TO temp12.
-          DATA temp13 TYPE z2ui5_cl_ui5_srv_model_in=>ty_s_keep.
+          DATA temp13 TYPE REF TO data.
+DATA temp4 TYPE z2ui5_cl_ui5_srv_model_in=>ty_s_keep.
+          DATA temp14 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
@@ -1430,22 +1431,21 @@ json_to_abap_member( io_json      = io_json
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
-      " a typed variable, not REF #( ) in the operand: see abap-check,
-      " section 4 - the downport of a generic one
-      GET REFERENCE OF <comp> INTO lr_comp.
       CASE z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
             OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
           CREATE DATA lr_value LIKE <comp>.
           ASSIGN lr_value->* TO <value>.
           <value> = <comp>.
-          CLEAR temp13.
-          temp13-comp = lr_comp.
-          temp13-value = lr_value.
-          INSERT temp13 INTO TABLE ct_keep.
+GET REFERENCE OF <comp> INTO temp13.
+CLEAR temp4.
+temp4-comp = temp13.
+temp4-value = lr_value.
+INSERT temp4 INTO TABLE ct_keep.
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
             OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
-          json_to_abap_keep( EXPORTING ir_ref  = lr_comp
+GET REFERENCE OF <comp> INTO temp14.
+json_to_abap_keep( EXPORTING ir_ref  = temp14
                              CHANGING  ct_keep = ct_keep ).
       ENDCASE.
     ENDLOOP.
@@ -1458,7 +1458,7 @@ json_to_abap_member( io_json      = io_json
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     DATA lv_kind TYPE string.
     FIELD-SYMBOLS <row> TYPE ANY.
-      DATA temp14 TYPE REF TO data.
+      DATA temp15 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
@@ -1479,10 +1479,10 @@ json_to_abap_member( io_json      = io_json
     ASSIGN ir_ref->* TO <tab>.
     LOOP AT <tab> ASSIGNING <row>.
       " ajson numbers the items of an array from 1
-GET REFERENCE OF <row> INTO temp14.
+GET REFERENCE OF <row> INTO temp15.
 json_ns_to_abap( io_json = io_json
                        iv_path = |{ iv_path }/{ sy-tabix }|
-                       ir_ref  = temp14 ).
+                       ir_ref  = temp15 ).
     ENDLOOP.
 
   ENDMETHOD.
@@ -1492,16 +1492,16 @@ json_ns_to_abap( io_json = io_json
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <comp> TYPE any.
     DATA lt_comp TYPE abap_component_tab.
-    DATA temp15 LIKE LINE OF lt_comp.
-    DATA lr_comp LIKE REF TO temp15.
+    DATA temp16 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp16.
       DATA lv_ns TYPE string.
       DATA lv_field TYPE string.
         DATA lv_sub TYPE string.
-        DATA temp16 TYPE REF TO data.
-          DATA temp17 TYPE REF TO data.
+        DATA temp17 TYPE REF TO data.
+          DATA temp18 TYPE REF TO data.
       DATA lv_node_type TYPE z2ui5_if_ui5_ajs_types=>ty_node_type.
-        DATA temp18 TYPE REF TO data.
         DATA temp19 TYPE REF TO data.
+        DATA temp20 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
@@ -1517,15 +1517,15 @@ json_ns_to_abap( io_json = io_json
         " a plain component: only a structure or a table can hold a
         " namespaced one further down
         lv_sub = |{ iv_path }/{ lr_comp->name }|.
-GET REFERENCE OF <comp> INTO temp16.
+GET REFERENCE OF <comp> INTO temp17.
 IF lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
             AND lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref
             AND io_json->exists( lv_sub ) = abap_true
-            AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( temp16 ) = abap_true.
-GET REFERENCE OF <comp> INTO temp17.
+            AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( temp17 ) = abap_true.
+GET REFERENCE OF <comp> INTO temp18.
 json_ns_to_abap( io_json = io_json
                            iv_path = lv_sub
-                           ir_ref  = temp17 ).
+                           ir_ref  = temp18 ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -1536,15 +1536,15 @@ json_ns_to_abap( io_json = io_json
       " component the object does not carry
       IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
           OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
-GET REFERENCE OF <comp> INTO temp18.
-json_to_abap( io_json = io_json->slice( lv_sub )
-                      ir_ref  = temp18 ).
-      ELSEIF lv_node_type IS NOT INITIAL.
 GET REFERENCE OF <comp> INTO temp19.
+json_to_abap( io_json = io_json->slice( lv_sub )
+                      ir_ref  = temp19 ).
+      ELSEIF lv_node_type IS NOT INITIAL.
+GET REFERENCE OF <comp> INTO temp20.
 scalar_apply( io_model     = io_json
                       iv_path      = lv_sub
                       iv_node_type = lv_node_type
-                      ir_ref       = temp19 ).
+                      ir_ref       = temp20 ).
       ENDIF.
     ENDLOOP.
 
@@ -1564,11 +1564,11 @@ scalar_apply( io_model     = io_json
     " delta_apply_field). The refused value is quoted when the node carries
     " one - a scalar does; an object, an array and the table node of a
     " delta path do not, so the entry names the attribute alone there
-    DATA temp20 TYPE z2ui5_if_client=>ty_s_model_skip.
-    DATA ls_skip LIKE temp20.
-    CLEAR temp20.
-    temp20-name = iv_name.
-    ls_skip = temp20.
+    DATA temp21 TYPE z2ui5_if_client=>ty_s_model_skip.
+    DATA ls_skip LIKE temp21.
+    CLEAR temp21.
+    temp21-name = iv_name.
+    ls_skip = temp21.
     TRY.
         ls_skip-value = io_model->get_string( iv_path ).
       CATCH cx_root ##NO_HANDLER.

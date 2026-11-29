@@ -392,8 +392,8 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_STRINGS}`
 
   METHOD reference_deref.
 
-    DATA lr_tab TYPE REF TO data.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    DATA temp17 TYPE REF TO data.
 
     " the app hands over the dereferenced data - _bind( <fs> ), not the
     " reference; the row is `MR_VALUE->*`, `>` dropped and `-` a slash
@@ -402,43 +402,40 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_STRINGS}`
     cl_abap_unit_assert=>assert_equals( exp = `{/MR_ANY/*}`
                                         act = bind( mo_app->mr_any ) ).
     ASSIGN mo_app->mr_tab->* TO <tab>.
-    " into a typed variable, not straight into bind( ): the 7.02 downport
-    " declares its temporary LIKE REF TO the operand, and a generic <tab>
-    " has no type to take - "specified under LIKE ... has a generic type"
-    GET REFERENCE OF <tab> INTO lr_tab.
-    cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*}`
-                                        act = bind( lr_tab ) ).
+    GET REFERENCE OF <tab> INTO temp17.
+cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*}`
+                                        act = bind( temp17 ) ).
 
   ENDMETHOD.
 
   METHOD helper_attribute.
 
-    DATA temp17 LIKE REF TO mo_app->mo_obj->mv_value.
-    DATA temp18 LIKE REF TO mo_app->mo_obj->ms_struc-input.
-    DATA temp19 LIKE REF TO mo_app->mo_obj->mt_tab.
-    GET REFERENCE OF mo_app->mo_obj->mv_value INTO temp17.
+    DATA temp18 LIKE REF TO mo_app->mo_obj->mv_value.
+    DATA temp19 LIKE REF TO mo_app->mo_obj->ms_struc-input.
+    DATA temp20 LIKE REF TO mo_app->mo_obj->mt_tab.
+    GET REFERENCE OF mo_app->mo_obj->mv_value INTO temp18.
 cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MV_VALUE}`
-                                        act = bind( temp17 ) ).
-    GET REFERENCE OF mo_app->mo_obj->ms_struc-input INTO temp18.
-cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MS_STRUC/INPUT}`
                                         act = bind( temp18 ) ).
-    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp19.
-cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MT_TAB}`
+    GET REFERENCE OF mo_app->mo_obj->ms_struc-input INTO temp19.
+cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MS_STRUC/INPUT}`
                                         act = bind( temp19 ) ).
+    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp20.
+cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MT_TAB}`
+                                        act = bind( temp20 ) ).
 
   ENDMETHOD.
 
   METHOD bind_idempotent.
 
-    DATA temp20 LIKE REF TO mo_app->mv_value.
-DATA lv_first TYPE string.
     DATA temp21 LIKE REF TO mo_app->mv_value.
+DATA lv_first TYPE string.
+    DATA temp22 LIKE REF TO mo_app->mv_value.
 DATA lv_second TYPE string.
     DATA lv_count TYPE i.
-    GET REFERENCE OF mo_app->mv_value INTO temp20.
-lv_first  = bind( temp20 ).
     GET REFERENCE OF mo_app->mv_value INTO temp21.
-lv_second = bind( temp21 ).
+lv_first  = bind( temp21 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp22.
+lv_second = bind( temp22 ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_first
                                         act = lv_second ).
@@ -455,30 +452,30 @@ lv_second = bind( temp21 ).
 
   METHOD path_decorations.
 
-    DATA temp22 LIKE REF TO mo_app->ms_deep-input.
+    DATA temp23 LIKE REF TO mo_app->ms_deep-input.
 DATA temp1 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA temp23 LIKE REF TO mo_app->mv_value.
-DATA temp2 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp24 LIKE REF TO mo_app->mv_value.
+DATA temp2 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp25 LIKE REF TO mo_app->mv_value.
 DATA temp3 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->ms_deep-input INTO temp22.
+    GET REFERENCE OF mo_app->ms_deep-input INTO temp23.
 CLEAR temp1.
 temp1-path_only = abap_true.
 cl_abap_unit_assert=>assert_equals( exp = `/MS_DEEP/INPUT`
-                                        act = bind( ir_val    = temp22
+                                        act = bind( ir_val    = temp23
                                                     is_config = temp1 ) ).
-    GET REFERENCE OF mo_app->mv_value INTO temp23.
+    GET REFERENCE OF mo_app->mv_value INTO temp24.
 CLEAR temp2.
 temp2-switch_default_model = abap_true.
 cl_abap_unit_assert=>assert_equals( exp = `{http>/MV_VALUE}`
-                                        act = bind( ir_val    = temp23
+                                        act = bind( ir_val    = temp24
                                                     is_config = temp2 ) ).
-    GET REFERENCE OF mo_app->mv_value INTO temp24.
+    GET REFERENCE OF mo_app->mv_value INTO temp25.
 CLEAR temp3.
 temp3-switch_default_model = abap_true.
 temp3-path_only = abap_true.
 cl_abap_unit_assert=>assert_equals( exp = `http>/MV_VALUE`
-                                        act = bind( ir_val    = temp24
+                                        act = bind( ir_val    = temp25
                                                     is_config = temp3 ) ).
 
   ENDMETHOD.
@@ -487,11 +484,11 @@ cl_abap_unit_assert=>assert_equals( exp = `http>/MV_VALUE`
 
     DATA lv_local TYPE string VALUE `not an attribute`.
 
-    DATA temp25 LIKE REF TO lv_local.
+    DATA temp26 LIKE REF TO lv_local.
 DATA temp4 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF lv_local INTO temp25.
+    GET REFERENCE OF lv_local INTO temp26.
 CLEAR temp4.
-expect_bind_error( ir_val    = temp25
+expect_bind_error( ir_val    = temp26
                        is_config = temp4
                        iv_text   = `BINDING_ERROR` ).
 
@@ -549,34 +546,34 @@ CLASS ltcl_02_cell IMPLEMENTATION.
   METHOD cell_carries_options.
 
     DATA lo_filter TYPE REF TO ltcl_test_filter.
-    DATA temp26 LIKE REF TO mo_app->mt_tab.
-DATA temp5 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp27 LIKE REF TO mo_app->mt_tab.
-DATA lr_tab TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+DATA temp5 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp28 LIKE REF TO mo_app->mt_tab.
-DATA temp6 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+DATA lr_tab TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp29 LIKE REF TO mo_app->mt_tab.
+DATA temp6 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp30 LIKE REF TO mo_app->mt_tab.
 DATA temp7 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     CREATE OBJECT lo_filter TYPE ltcl_test_filter.
 
-    GET REFERENCE OF mo_app->mt_tab INTO temp26.
+    GET REFERENCE OF mo_app->mt_tab INTO temp27.
 CLEAR temp5.
-temp5-tab = temp26.
+temp5-tab = temp27.
 temp5-tab_index = 1.
 temp5-custom_filter = lo_filter.
 bind( ir_val    = cell_name( 1 )
           is_config = temp5 ).
 
     " stored on the table's row - the one the serializer applies it to
-    GET REFERENCE OF mo_app->mt_tab INTO temp27.
-lr_tab = mo_bind->get_model( )->main_attri_search( temp27 ).
+    GET REFERENCE OF mo_app->mt_tab INTO temp28.
+lr_tab = mo_bind->get_model( )->main_attri_search( temp28 ).
     cl_abap_unit_assert=>assert_equals( exp = lo_filter
                                         act = lr_tab->custom_filter ).
 
     " the same option again, for another cell: no conflict
-    GET REFERENCE OF mo_app->mt_tab INTO temp28.
+    GET REFERENCE OF mo_app->mt_tab INTO temp29.
 CLEAR temp6.
-temp6-tab = temp28.
+temp6-tab = temp29.
 temp6-tab_index = 2.
 temp6-custom_filter = lo_filter.
 bind( ir_val    = cell_name( 2 )
@@ -584,9 +581,9 @@ bind( ir_val    = cell_name( 2 )
 
     " a different filter for a cell of the same table: refused, as the
     " table's own second bind would be - never dropped silently
-    GET REFERENCE OF mo_app->mt_tab INTO temp29.
+    GET REFERENCE OF mo_app->mt_tab INTO temp30.
 CLEAR temp7.
-temp7-tab = temp29.
+temp7-tab = temp30.
 temp7-tab_index = 1.
 CREATE OBJECT temp7-custom_filter TYPE ltcl_test_filter_other.
 expect_bind_error( ir_val    = cell_name( 1 )
@@ -597,20 +594,20 @@ expect_bind_error( ir_val    = cell_name( 1 )
 
   METHOD row_index_shifted.
 
-    DATA temp30 LIKE REF TO mo_app->mt_tab.
-DATA temp8 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp31 LIKE REF TO mo_app->mt_tab.
+DATA temp8 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp32 LIKE REF TO mo_app->mt_tab.
 DATA temp9 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp30.
+    GET REFERENCE OF mo_app->mt_tab INTO temp31.
 CLEAR temp8.
-temp8-tab = temp30.
+temp8-tab = temp31.
 temp8-tab_index = 1.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/0/NAME}`
                                         act = bind( ir_val    = cell_name( 1 )
                                                     is_config = temp8 ) ).
-    GET REFERENCE OF mo_app->mt_tab INTO temp31.
+    GET REFERENCE OF mo_app->mt_tab INTO temp32.
 CLEAR temp9.
-temp9-tab = temp31.
+temp9-tab = temp32.
 temp9-tab_index = 2.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
                                         act = bind( ir_val    = cell_name( 2 )
@@ -621,16 +618,16 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
   METHOD other_column.
 
     FIELD-SYMBOLS <row> TYPE ltcl_bnd_helper=>ty_s_row.
-    DATA temp32 LIKE REF TO mo_app->mt_tab.
+    DATA temp33 LIKE REF TO mo_app->mt_tab.
 DATA temp10 LIKE REF TO <row>-job.
 DATA temp1 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     READ TABLE mo_app->mt_tab INDEX 2 ASSIGNING <row>.
 
-    GET REFERENCE OF mo_app->mt_tab INTO temp32.
+    GET REFERENCE OF mo_app->mt_tab INTO temp33.
 GET REFERENCE OF <row>-job INTO temp10.
 CLEAR temp1.
-temp1-tab = temp32.
+temp1-tab = temp33.
 temp1-tab_index = 2.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/JOB}`
                                         act = bind( ir_val    = temp10
@@ -640,21 +637,21 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/JOB}`
 
   METHOD cell_decorations.
 
-    DATA temp33 LIKE REF TO mo_app->mt_tab.
-DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp34 LIKE REF TO mo_app->mt_tab.
+DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp35 LIKE REF TO mo_app->mt_tab.
 DATA temp12 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp33.
+    GET REFERENCE OF mo_app->mt_tab INTO temp34.
 CLEAR temp11.
-temp11-tab = temp33.
+temp11-tab = temp34.
 temp11-tab_index = 1.
 temp11-path_only = abap_true.
 cl_abap_unit_assert=>assert_equals( exp = `/MT_TAB/0/NAME`
                                         act = bind( ir_val    = cell_name( 1 )
                                                     is_config = temp11 ) ).
-    GET REFERENCE OF mo_app->mt_tab INTO temp34.
+    GET REFERENCE OF mo_app->mt_tab INTO temp35.
 CLEAR temp12.
-temp12-tab = temp34.
+temp12-tab = temp35.
 temp12-tab_index = 1.
 temp12-switch_default_model = abap_true.
 cl_abap_unit_assert=>assert_equals( exp = `{http>/MT_TAB/0/NAME}`
@@ -666,16 +663,16 @@ cl_abap_unit_assert=>assert_equals( exp = `{http>/MT_TAB/0/NAME}`
   METHOD cell_in_helper_table.
 
     FIELD-SYMBOLS <row> TYPE ltcl_bnd_helper=>ty_s_row.
-    DATA temp35 LIKE REF TO mo_app->mo_obj->mt_tab.
+    DATA temp36 LIKE REF TO mo_app->mo_obj->mt_tab.
 DATA temp13 LIKE REF TO <row>-name.
 DATA temp2 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     READ TABLE mo_app->mo_obj->mt_tab INDEX 1 ASSIGNING <row>.
 
-    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp35.
+    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp36.
 GET REFERENCE OF <row>-name INTO temp13.
 CLEAR temp2.
-temp2-tab = temp35.
+temp2-tab = temp36.
 temp2-tab_index = 1.
 cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MT_TAB/0/NAME}`
                                         act = bind( ir_val    = temp13
@@ -688,7 +685,7 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MT_TAB/0/NAME}`
     FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>  TYPE any.
     FIELD-SYMBOLS <name> TYPE any.
-    DATA temp36 TYPE REF TO data.
+    DATA temp37 TYPE REF TO data.
 DATA temp14 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     ASSIGN mo_app->mr_tab->* TO <tab>.
@@ -698,12 +695,12 @@ DATA temp14 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " the table behind a generic reference: the cell path carries the
     " deref segment of the table's own path
-GET REFERENCE OF <name> INTO temp36.
+GET REFERENCE OF <name> INTO temp37.
 CLEAR temp14.
 temp14-tab = mo_app->mr_tab.
 temp14-tab_index = 2.
 cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
-                                        act = bind( ir_val    = temp36
+                                        act = bind( ir_val    = temp37
                                                     is_config = temp14 ) ).
 
   ENDMETHOD.
@@ -716,13 +713,13 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
     " next line would reach an UNASSIGNED field symbol: GETWA_NOT_ASSIGNED,
     " a short dump no TRY can take, for a config mistake the three lines
     " after it are written to answer with a binding error
-    DATA temp37 LIKE REF TO mo_app->ms_deep.
+    DATA temp38 LIKE REF TO mo_app->ms_deep.
 DATA temp15 LIKE REF TO mo_app->ms_deep-input.
 DATA temp3 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->ms_deep INTO temp37.
+    GET REFERENCE OF mo_app->ms_deep INTO temp38.
 GET REFERENCE OF mo_app->ms_deep-input INTO temp15.
 CLEAR temp3.
-temp3-tab = temp37.
+temp3-tab = temp38.
 temp3-tab_index = 1.
 expect_bind_error( ir_val    = temp15
                        is_config = temp3
@@ -732,11 +729,11 @@ expect_bind_error( ir_val    = temp15
 
   METHOD index_out_of_range.
 
-    DATA temp38 LIKE REF TO mo_app->mt_tab.
+    DATA temp39 LIKE REF TO mo_app->mt_tab.
 DATA temp16 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp38.
+    GET REFERENCE OF mo_app->mt_tab INTO temp39.
 CLEAR temp16.
-temp16-tab = temp38.
+temp16-tab = temp39.
 temp16-tab_index = 3.
 expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = temp16
@@ -754,19 +751,19 @@ expect_bind_error( ir_val    = cell_name( 1 )
     " relying on the kernel answering ASSIGN <tab>[ 0 ] / [ -1 ] with
     " sy-subrc 4 - the transpiled runtime answers that the same way, so this
     " test pins the outcome and cannot show the difference on its own
-    DATA temp39 LIKE REF TO mo_app->mt_tab.
-DATA temp17 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp40 LIKE REF TO mo_app->mt_tab.
+DATA temp17 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp41 LIKE REF TO mo_app->mt_tab.
 DATA temp18 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp39.
+    GET REFERENCE OF mo_app->mt_tab INTO temp40.
 CLEAR temp17.
-temp17-tab = temp39.
+temp17-tab = temp40.
 expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = temp17
                        iv_text   = `BINDING_ERROR_TAB_CELL_LEVEL - Row index out of range` ).
-    GET REFERENCE OF mo_app->mt_tab INTO temp40.
+    GET REFERENCE OF mo_app->mt_tab INTO temp41.
 CLEAR temp18.
-temp18-tab = temp40.
+temp18-tab = temp41.
 temp18-tab_index = -1.
 expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = temp18
@@ -778,13 +775,13 @@ expect_bind_error( ir_val    = cell_name( 1 )
 
     " mv_other holds the same text as the cell - a value, not the cell.
     " The error names the table and the row the cell was looked for in
-    DATA temp41 LIKE REF TO mo_app->mt_tab.
+    DATA temp42 LIKE REF TO mo_app->mt_tab.
 DATA temp19 LIKE REF TO mo_app->mv_other.
 DATA temp4 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp41.
+    GET REFERENCE OF mo_app->mt_tab INTO temp42.
 GET REFERENCE OF mo_app->mv_other INTO temp19.
 CLEAR temp4.
-temp4-tab = temp41.
+temp4-tab = temp42.
 temp4-tab_index = 1.
 expect_bind_error( ir_val    = temp19
                        is_config = temp4
@@ -794,18 +791,18 @@ expect_bind_error( ir_val    = temp19
 
   METHOD elementary_row_refused.
 
-    DATA temp42 LIKE REF TO mo_app->mt_strings.
+    DATA temp43 LIKE REF TO mo_app->mt_strings.
 FIELD-SYMBOLS <temp5> TYPE string.
 DATA temp20 LIKE REF TO <temp5>.
 DATA temp6 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_strings INTO temp42.
+    GET REFERENCE OF mo_app->mt_strings INTO temp43.
 READ TABLE mo_app->mt_strings INDEX 1 ASSIGNING <temp5>.
 IF sy-subrc <> 0.
   ASSERT 1 = 0.
 ENDIF.
 GET REFERENCE OF <temp5> INTO temp20.
 CLEAR temp6.
-temp6-tab = temp42.
+temp6-tab = temp43.
 temp6-tab_index = 1.
 expect_bind_error( ir_val    = temp20
                        is_config = temp6
@@ -817,38 +814,38 @@ expect_bind_error( ir_val    = temp20
   METHOD cells_of_two_tables.
 
     FIELD-SYMBOLS <row> TYPE ltcl_bnd_helper=>ty_s_row.
-    DATA temp43 LIKE REF TO mo_app->mt_tab.
+    DATA temp44 LIKE REF TO mo_app->mt_tab.
 DATA temp21 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA temp44 LIKE REF TO mo_app->mo_obj->mt_tab.
+    DATA temp45 LIKE REF TO mo_app->mo_obj->mt_tab.
 DATA temp22 LIKE REF TO <row>-name.
 DATA temp7 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA temp45 LIKE REF TO mo_app->mt_tab.
-DATA temp23 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp46 LIKE REF TO mo_app->mt_tab.
+DATA temp23 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp47 LIKE REF TO mo_app->mt_tab.
 DATA temp24 LIKE REF TO <row>-name.
 DATA temp8 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     READ TABLE mo_app->mo_obj->mt_tab INDEX 1 ASSIGNING <row>.
 
     " app table, helper table, app table again - each answer names ITS table
-    GET REFERENCE OF mo_app->mt_tab INTO temp43.
+    GET REFERENCE OF mo_app->mt_tab INTO temp44.
 CLEAR temp21.
-temp21-tab = temp43.
+temp21-tab = temp44.
 temp21-tab_index = 1.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/0/NAME}`
                                         act = bind( ir_val    = cell_name( 1 )
                                                     is_config = temp21 ) ).
-    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp44.
+    GET REFERENCE OF mo_app->mo_obj->mt_tab INTO temp45.
 GET REFERENCE OF <row>-name INTO temp22.
 CLEAR temp7.
-temp7-tab = temp44.
+temp7-tab = temp45.
 temp7-tab_index = 1.
 cl_abap_unit_assert=>assert_equals( exp = `{/MO_OBJ/MT_TAB/0/NAME}`
                                         act = bind( ir_val    = temp22
                                                     is_config = temp7 ) ).
-    GET REFERENCE OF mo_app->mt_tab INTO temp45.
+    GET REFERENCE OF mo_app->mt_tab INTO temp46.
 CLEAR temp23.
-temp23-tab = temp45.
+temp23-tab = temp46.
 temp23-tab_index = 2.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
                                         act = bind( ir_val    = cell_name( 2 )
@@ -856,10 +853,10 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
     " the two tables hold equal rows (fill copies the one into the other):
     " the helper's cell handed in with the APP's table is a foreign value,
     " not a match by content
-    GET REFERENCE OF mo_app->mt_tab INTO temp46.
+    GET REFERENCE OF mo_app->mt_tab INTO temp47.
 GET REFERENCE OF <row>-name INTO temp24.
 CLEAR temp8.
-temp8-tab = temp46.
+temp8-tab = temp47.
 temp8-tab_index = 1.
 expect_bind_error( ir_val    = temp24
                        is_config = temp8
@@ -872,27 +869,27 @@ expect_bind_error( ir_val    = temp24
     FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>  TYPE any.
     FIELD-SYMBOLS <name> TYPE any.
-    DATA temp47 TYPE REF TO data.
+    DATA temp48 TYPE REF TO data.
 DATA temp25 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_old_cell TYPE REF TO data.
     DATA lr_old LIKE mo_app->mr_tab.
-    DATA temp48 TYPE REF TO cl_abap_tabledescr.
-    DATA lo_tab LIKE temp48.
-    DATA temp49 TYPE REF TO data.
+    DATA temp49 TYPE REF TO cl_abap_tabledescr.
+    DATA lo_tab LIKE temp49.
+    DATA temp50 TYPE REF TO data.
 DATA temp26 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA temp50 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp51 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " a cell of the runtime-built table, as it is
     ASSIGN mo_app->mr_tab->* TO <tab>.
     READ TABLE <tab> INDEX 2 ASSIGNING <row>.
     ASSIGN COMPONENT `NAME` OF STRUCTURE <row> TO <name>.
     cl_abap_unit_assert=>assert_subrc( ).
-GET REFERENCE OF <name> INTO temp47.
+GET REFERENCE OF <name> INTO temp48.
 CLEAR temp25.
 temp25-tab = mo_app->mr_tab.
 temp25-tab_index = 2.
 cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
-                                        act = bind( ir_val    = temp47
+                                        act = bind( ir_val    = temp48
                                                     is_config = temp25 ) ).
     lr_old = mo_app->mr_tab.
     " a typed target for the REF of a generic field symbol - REF #( ) into
@@ -901,8 +898,8 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
 
     " main( ) creates the table again - a new object under the same name,
     " one row - and binds a cell of it on the SAME service
-    temp48 ?= cl_abap_typedescr=>describe_by_data( mo_app->mt_tab ).
-    lo_tab = temp48.
+    temp49 ?= cl_abap_typedescr=>describe_by_data( mo_app->mt_tab ).
+    lo_tab = temp49.
     CREATE DATA mo_app->mr_tab TYPE HANDLE lo_tab.
     ASSIGN mo_app->mr_tab->* TO <tab>.
     INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
@@ -910,19 +907,19 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
     cl_abap_unit_assert=>assert_subrc( ).
     <name> = `re-created`.
 
-GET REFERENCE OF <name> INTO temp49.
+GET REFERENCE OF <name> INTO temp50.
 CLEAR temp26.
 temp26-tab = mo_app->mr_tab.
 temp26-tab_index = 1.
 cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/0/NAME}`
-                                        act = bind( ir_val    = temp49
+                                        act = bind( ir_val    = temp50
                                                     is_config = temp26 ) ).
     " ...and a cell of the old table object is nobody's attribute
-    CLEAR temp50.
-    temp50-tab = lr_old.
-    temp50-tab_index = 2.
+    CLEAR temp51.
+    temp51-tab = lr_old.
+    temp51-tab_index = 2.
     expect_bind_error( ir_val    = lr_old_cell
-                       is_config = temp50
+                       is_config = temp51
                        iv_text   = `BINDING_ERROR` ).
 
   ENDMETHOD.
@@ -930,13 +927,13 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/0/NAME}`
   METHOD std_verdict_memoised.
 
     DATA lr_tab TYPE REF TO data.
-    DATA temp51 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp52 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp2 TYPE xsdboolean.
-    DATA temp52 LIKE REF TO mo_app->ms_deep.
+    DATA temp53 LIKE REF TO mo_app->ms_deep.
 DATA temp27 LIKE REF TO mo_app->ms_deep-input.
 DATA temp9 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp3 TYPE xsdboolean.
-    DATA temp53 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp54 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp4 TYPE xsdboolean.
     GET REFERENCE OF mo_app->mt_tab INTO lr_tab.
 
@@ -945,22 +942,22 @@ DATA temp9 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " the first cell of a table pays the describe and sets the memo to THAT
     " reference - the one the verdict was answered for
-    CLEAR temp51.
-    temp51-tab = lr_tab.
-    temp51-tab_index = 1.
+    CLEAR temp52.
+    temp52-tab = lr_tab.
+    temp52-tab_index = 1.
     cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/0/NAME}`
                                         act = bind( ir_val    = cell_name( 1 )
-                                                    is_config = temp51 ) ).
+                                                    is_config = temp52 ) ).
     temp2 = boolc( mo_bind->mr_cell_tab = lr_tab ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2 ).
 
     " a reference that is no standard table is refused BEFORE anything is
     " memoised for it, so the memo keeps naming the table it was set for -
     " which is what lets the next cell of that table skip the describe
-    GET REFERENCE OF mo_app->ms_deep INTO temp52.
+    GET REFERENCE OF mo_app->ms_deep INTO temp53.
 GET REFERENCE OF mo_app->ms_deep-input INTO temp27.
 CLEAR temp9.
-temp9-tab = temp52.
+temp9-tab = temp53.
 temp9-tab_index = 1.
 expect_bind_error( ir_val    = temp27
                        is_config = temp9
@@ -969,12 +966,12 @@ expect_bind_error( ir_val    = temp27
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
 
     " the second cell of the memoised table answers through the memo
-    CLEAR temp53.
-    temp53-tab = lr_tab.
-    temp53-tab_index = 2.
+    CLEAR temp54.
+    temp54-tab = lr_tab.
+    temp54-tab_index = 2.
     cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
                                         act = bind( ir_val    = cell_name( 2 )
-                                                    is_config = temp53 ) ).
+                                                    is_config = temp54 ) ).
     temp4 = boolc( mo_bind->mr_cell_tab = lr_tab ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
 
@@ -1030,16 +1027,16 @@ CLASS ltcl_03_options IMPLEMENTATION.
   METHOD options_stored.
 
     DATA lo_filter TYPE REF TO ltcl_test_filter.
-    DATA temp54 LIKE REF TO mo_app->mv_value.
+    DATA temp55 LIKE REF TO mo_app->mv_value.
 DATA temp28 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_attri LIKE mo_bind->mr_attri.
     CREATE OBJECT lo_filter TYPE ltcl_test_filter.
 
-    GET REFERENCE OF mo_app->mv_value INTO temp54.
+    GET REFERENCE OF mo_app->mv_value INTO temp55.
 CLEAR temp28.
 temp28-custom_filter = lo_filter.
 temp28-check_json = abap_true.
-bind( ir_val    = temp54
+bind( ir_val    = temp55
           is_config = temp28 ).
 
     lr_attri = mo_bind->mr_attri.
@@ -1052,10 +1049,10 @@ bind( ir_val    = temp54
 
   METHOD plain_bind_stores_none.
 
-    DATA temp55 LIKE REF TO mo_app->mv_value.
+    DATA temp56 LIKE REF TO mo_app->mv_value.
     DATA lr_attri LIKE mo_bind->mr_attri.
-    GET REFERENCE OF mo_app->mv_value INTO temp55.
-bind( temp55 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp56.
+bind( temp56 ).
 
     lr_attri = mo_bind->mr_attri.
     cl_abap_unit_assert=>assert_not_bound( lr_attri->custom_filter ).
@@ -1070,26 +1067,26 @@ bind( temp55 ).
     " to be dropped without a word - and because mt_attri is serialized into
     " the draft, the order of the two calls in the first render decided the
     " behaviour for the rest of the session
-    DATA temp56 LIKE REF TO mo_app->mv_value.
-    DATA lo_filter TYPE REF TO ltcl_test_filter.
     DATA temp57 LIKE REF TO mo_app->mv_value.
-DATA temp29 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA lo_filter TYPE REF TO ltcl_test_filter.
     DATA temp58 LIKE REF TO mo_app->mv_value.
+DATA temp29 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp59 LIKE REF TO mo_app->mv_value.
 DATA temp30 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_attri LIKE mo_bind->mr_attri.
-    GET REFERENCE OF mo_app->mv_value INTO temp56.
-bind( temp56 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp57.
+bind( temp57 ).
 
     CREATE OBJECT lo_filter TYPE ltcl_test_filter.
-    GET REFERENCE OF mo_app->mv_value INTO temp57.
+    GET REFERENCE OF mo_app->mv_value INTO temp58.
 CLEAR temp29.
 temp29-custom_filter = lo_filter.
-bind( ir_val    = temp57
+bind( ir_val    = temp58
           is_config = temp29 ).
-    GET REFERENCE OF mo_app->mv_value INTO temp58.
+    GET REFERENCE OF mo_app->mv_value INTO temp59.
 CLEAR temp30.
 temp30-check_json = abap_true.
-bind( ir_val    = temp58
+bind( ir_val    = temp59
           is_config = temp30 ).
 
     lr_attri = mo_bind->mr_attri.
@@ -1103,20 +1100,20 @@ bind( ir_val    = temp58
   METHOD later_plain_bind_keeps.
 
     DATA lo_filter TYPE REF TO ltcl_test_filter.
-    DATA temp59 LIKE REF TO mo_app->mv_value.
-DATA temp31 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp60 LIKE REF TO mo_app->mv_value.
+DATA temp31 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp61 LIKE REF TO mo_app->mv_value.
     DATA lr_attri LIKE mo_bind->mr_attri.
     CREATE OBJECT lo_filter TYPE ltcl_test_filter.
-    GET REFERENCE OF mo_app->mv_value INTO temp59.
+    GET REFERENCE OF mo_app->mv_value INTO temp60.
 CLEAR temp31.
 temp31-custom_filter = lo_filter.
 temp31-check_json = abap_true.
-bind( ir_val    = temp59
+bind( ir_val    = temp60
           is_config = temp31 ).
 
-    GET REFERENCE OF mo_app->mv_value INTO temp60.
-bind( temp60 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp61.
+bind( temp61 ).
 
     lr_attri = mo_bind->mr_attri.
     cl_abap_unit_assert=>assert_equals( exp = lo_filter
@@ -1129,20 +1126,20 @@ bind( temp60 ).
   METHOD same_impl_accepted.
 
     " a second INSTANCE of the same class - what every render creates anew
-    DATA temp61 LIKE REF TO mo_app->mv_value.
-DATA temp32 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp62 LIKE REF TO mo_app->mv_value.
+DATA temp32 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp63 LIKE REF TO mo_app->mv_value.
 DATA temp33 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 DATA lv_path TYPE string.
-    GET REFERENCE OF mo_app->mv_value INTO temp61.
+    GET REFERENCE OF mo_app->mv_value INTO temp62.
 CLEAR temp32.
 CREATE OBJECT temp32-custom_filter TYPE ltcl_test_filter.
-bind( ir_val    = temp61
+bind( ir_val    = temp62
           is_config = temp32 ).
-    GET REFERENCE OF mo_app->mv_value INTO temp62.
+    GET REFERENCE OF mo_app->mv_value INTO temp63.
 CLEAR temp33.
 CREATE OBJECT temp33-custom_filter TYPE ltcl_test_filter.
-lv_path = bind( ir_val    = temp62
+lv_path = bind( ir_val    = temp63
                           is_config = temp33 ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{/MV_VALUE}`
@@ -1155,22 +1152,22 @@ lv_path = bind( ir_val    = temp62
     " an app that keeps its filter in an attribute hands the SAME object to
     " every _bind( ) - the identity decides, no class name is looked up
     DATA lo_filter TYPE REF TO ltcl_test_filter.
-    DATA temp63 LIKE REF TO mo_app->mv_value.
-DATA temp34 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp64 LIKE REF TO mo_app->mv_value.
+DATA temp34 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp65 LIKE REF TO mo_app->mv_value.
 DATA temp35 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 DATA lv_path TYPE string.
     CREATE OBJECT lo_filter TYPE ltcl_test_filter.
 
-    GET REFERENCE OF mo_app->mv_value INTO temp63.
+    GET REFERENCE OF mo_app->mv_value INTO temp64.
 CLEAR temp34.
 temp34-custom_filter = lo_filter.
-bind( ir_val    = temp63
+bind( ir_val    = temp64
           is_config = temp34 ).
-    GET REFERENCE OF mo_app->mv_value INTO temp64.
+    GET REFERENCE OF mo_app->mv_value INTO temp65.
 CLEAR temp35.
 temp35-custom_filter = lo_filter.
-lv_path = bind( ir_val    = temp64
+lv_path = bind( ir_val    = temp65
                           is_config = temp35 ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{/MV_VALUE}`
@@ -1184,42 +1181,42 @@ lv_path = bind( ir_val    = temp64
     DATA lo_stored TYPE REF TO ltcl_test_filter.
     DATA lo_second TYPE REF TO ltcl_test_filter.
     DATA lo_third TYPE REF TO ltcl_test_filter.
-    DATA temp65 LIKE REF TO mo_app->mv_value.
-DATA temp36 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp66 LIKE REF TO mo_app->mv_value.
-DATA temp37 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+DATA temp36 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp67 LIKE REF TO mo_app->mv_value.
+DATA temp37 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp68 LIKE REF TO mo_app->mv_value.
 DATA temp38 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     FIELD-SYMBOLS <memo> TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
     DATA temp5 TYPE xsdboolean.
-    DATA temp68 LIKE REF TO mo_app->mv_value.
+    DATA temp69 LIKE REF TO mo_app->mv_value.
 DATA temp39 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     CREATE OBJECT lo_stored TYPE ltcl_test_filter.
     CREATE OBJECT lo_second TYPE ltcl_test_filter.
     CREATE OBJECT lo_third TYPE ltcl_test_filter.
 
-    GET REFERENCE OF mo_app->mv_value INTO temp65.
+    GET REFERENCE OF mo_app->mv_value INTO temp66.
 CLEAR temp36.
 temp36-custom_filter = lo_stored.
-bind( ir_val    = temp65
+bind( ir_val    = temp66
           is_config = temp36 ).
     cl_abap_unit_assert=>assert_initial( mo_bind->mt_impl_names ).
 
     " the first re-bind with a fresh instance asks for both names ...
-    GET REFERENCE OF mo_app->mv_value INTO temp66.
+    GET REFERENCE OF mo_app->mv_value INTO temp67.
 CLEAR temp37.
 temp37-custom_filter = lo_second.
-bind( ir_val    = temp66
+bind( ir_val    = temp67
           is_config = temp37 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( mo_bind->mt_impl_names ) ).
 
     " ... the next one only for the new instance: the stored one is read
     " from the memo, under the reference that is stored on the attribute
-    GET REFERENCE OF mo_app->mv_value INTO temp67.
+    GET REFERENCE OF mo_app->mv_value INTO temp68.
 CLEAR temp38.
 temp38-custom_filter = lo_third.
-bind( ir_val    = temp67
+bind( ir_val    = temp68
           is_config = temp38 ).
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( mo_bind->mt_impl_names ) ).
@@ -1232,10 +1229,10 @@ bind( ir_val    = temp67
                                         act = mo_bind->mr_attri->custom_filter ).
 
     " a different implementation is still told apart through the memo
-    GET REFERENCE OF mo_app->mv_value INTO temp68.
+    GET REFERENCE OF mo_app->mv_value INTO temp69.
 CLEAR temp39.
 CREATE OBJECT temp39-custom_filter TYPE ltcl_test_filter_other.
-expect_bind_error( ir_val    = temp68
+expect_bind_error( ir_val    = temp69
                        is_config = temp39
                        iv_text   = `Two different filters` ).
 
@@ -1243,21 +1240,21 @@ expect_bind_error( ir_val    = temp68
 
   METHOD different_filter_refused.
 
-    DATA temp69 LIKE REF TO mo_app->mv_value.
-DATA temp40 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp70 LIKE REF TO mo_app->mv_value.
+DATA temp40 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp71 LIKE REF TO mo_app->mv_value.
 DATA temp41 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mv_value INTO temp69.
+    GET REFERENCE OF mo_app->mv_value INTO temp70.
 CLEAR temp40.
 CREATE OBJECT temp40-custom_filter TYPE ltcl_test_filter.
-bind( ir_val    = temp69
+bind( ir_val    = temp70
           is_config = temp40 ).
 
     " another implementation of the same interface
-    GET REFERENCE OF mo_app->mv_value INTO temp70.
+    GET REFERENCE OF mo_app->mv_value INTO temp71.
 CLEAR temp41.
 CREATE OBJECT temp41-custom_filter TYPE ltcl_test_filter_other.
-expect_bind_error( ir_val    = temp70
+expect_bind_error( ir_val    = temp71
                        is_config = temp41
                        iv_text   = `Two different filters` ).
 
@@ -1265,26 +1262,26 @@ expect_bind_error( ir_val    = temp70
 
   METHOD dead_filter_refused.
 
-    DATA temp71 LIKE REF TO mo_app->mv_value.
-DATA temp42 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp72 LIKE REF TO mo_app->mv_value.
+DATA temp42 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp73 LIKE REF TO mo_app->mv_value.
+    DATA temp74 LIKE REF TO mo_app->mv_value.
 DATA temp43 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mv_value INTO temp71.
+    GET REFERENCE OF mo_app->mv_value INTO temp72.
 CLEAR temp42.
 CREATE OBJECT temp42-custom_filter TYPE ltcl_bnd_filter_dead.
-expect_bind_error( ir_val    = temp71
+expect_bind_error( ir_val    = temp72
                        is_config = temp42
                        iv_text   = `not serializable` ).
 
     " ...and the row stays unbound after the refusal, so the next bind is
     " a first one again
-    GET REFERENCE OF mo_app->mv_value INTO temp72.
-bind( temp72 ).
     GET REFERENCE OF mo_app->mv_value INTO temp73.
+bind( temp73 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp74.
 CLEAR temp43.
 CREATE OBJECT temp43-custom_filter TYPE ltcl_bnd_filter_dead.
-expect_bind_error( ir_val    = temp73
+expect_bind_error( ir_val    = temp74
                        is_config = temp43
                        iv_text   = `not serializable` ).
 
@@ -1292,18 +1289,18 @@ expect_bind_error( ir_val    = temp73
 
   METHOD options_per_attribute.
 
-    DATA temp74 LIKE REF TO mo_app->mv_value.
+    DATA temp75 LIKE REF TO mo_app->mv_value.
 DATA temp44 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA temp75 LIKE REF TO mo_app->xx.
+    DATA temp76 LIKE REF TO mo_app->xx.
     DATA lr_attri LIKE mo_bind->mr_attri.
-    GET REFERENCE OF mo_app->mv_value INTO temp74.
+    GET REFERENCE OF mo_app->mv_value INTO temp75.
 CLEAR temp44.
 CREATE OBJECT temp44-custom_filter TYPE ltcl_test_filter.
 temp44-check_json = abap_true.
-bind( ir_val    = temp74
+bind( ir_val    = temp75
           is_config = temp44 ).
-    GET REFERENCE OF mo_app->xx INTO temp75.
-bind( temp75 ).
+    GET REFERENCE OF mo_app->xx INTO temp76.
+bind( temp76 ).
 
     lr_attri = mo_bind->mr_attri.
     cl_abap_unit_assert=>assert_equals( exp = `XX`
@@ -1316,15 +1313,15 @@ bind( temp75 ).
 
 
   METHOD json_on_struc_refused.
-        DATA temp76 LIKE REF TO mo_app->ms_deep.
+        DATA temp77 LIKE REF TO mo_app->ms_deep.
 DATA temp45 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
         DATA lx_struc TYPE REF TO z2ui5_cx_ui5_util_error.
 
     TRY.
-        GET REFERENCE OF mo_app->ms_deep INTO temp76.
+        GET REFERENCE OF mo_app->ms_deep INTO temp77.
 CLEAR temp45.
 temp45-check_json = abap_true.
-bind( ir_val    = temp76
+bind( ir_val    = temp77
               is_config = temp45 ).
         cl_abap_unit_assert=>fail( `json = abap_true on a STRUCTURE must be refused at bind time` ).
       CATCH z2ui5_cx_ui5_util_error INTO lx_struc.
@@ -1337,14 +1334,14 @@ bind( ir_val    = temp76
   ENDMETHOD.
 
   METHOD json_on_table_refused.
-        DATA temp77 LIKE REF TO mo_app->mt_tab.
+        DATA temp78 LIKE REF TO mo_app->mt_tab.
 DATA temp46 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     TRY.
-        GET REFERENCE OF mo_app->mt_tab INTO temp77.
+        GET REFERENCE OF mo_app->mt_tab INTO temp78.
 CLEAR temp46.
 temp46-check_json = abap_true.
-bind( ir_val    = temp77
+bind( ir_val    = temp78
               is_config = temp46 ).
         cl_abap_unit_assert=>fail( `json = abap_true on a TABLE must be refused at bind time` ).
       CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
@@ -1356,17 +1353,17 @@ bind( ir_val    = temp77
 
     " the first bind is plain and legal; the second one turns json on, which
     " is the adopt_new_options path rather than update_model_attri
-    DATA temp78 LIKE REF TO mo_app->ms_deep.
-        DATA temp79 LIKE REF TO mo_app->ms_deep.
+    DATA temp79 LIKE REF TO mo_app->ms_deep.
+        DATA temp80 LIKE REF TO mo_app->ms_deep.
 DATA temp47 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->ms_deep INTO temp78.
-bind( temp78 ).
+    GET REFERENCE OF mo_app->ms_deep INTO temp79.
+bind( temp79 ).
 
     TRY.
-        GET REFERENCE OF mo_app->ms_deep INTO temp79.
+        GET REFERENCE OF mo_app->ms_deep INTO temp80.
 CLEAR temp47.
 temp47-check_json = abap_true.
-bind( ir_val    = temp79
+bind( ir_val    = temp80
               is_config = temp47 ).
         cl_abap_unit_assert=>fail( `a LATER bind must not be able to turn json on for a structure` ).
       CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
@@ -1414,15 +1411,15 @@ CLASS ltcl_04_window IMPLEMENTATION.
 
   METHOD window_stored.
 
-    DATA temp80 LIKE REF TO mo_app->mt_tab.
+    DATA temp81 LIKE REF TO mo_app->mt_tab.
 DATA temp48 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mt_tab INTO temp80.
+    GET REFERENCE OF mo_app->mt_tab INTO temp81.
 CLEAR temp48.
 temp48-window = 10.
 temp48-window_total = 500.
 temp48-window_event = `ROWS`.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
-                                        act = bind( ir_val    = temp80
+                                        act = bind( ir_val    = temp81
                                                     is_config = temp48 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 10
                                         act = mo_bind->mr_attri->window_size ).
@@ -1435,19 +1432,19 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
 
   METHOD plain_bind_keeps.
 
-    DATA temp81 LIKE REF TO mo_app->mt_tab.
-DATA temp49 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA temp82 LIKE REF TO mo_app->mt_tab.
-    GET REFERENCE OF mo_app->mt_tab INTO temp81.
+DATA temp49 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp83 LIKE REF TO mo_app->mt_tab.
+    GET REFERENCE OF mo_app->mt_tab INTO temp82.
 CLEAR temp49.
 temp49-window = 10.
 temp49-window_total = 500.
 temp49-window_event = `ROWS`.
-bind( ir_val    = temp81
+bind( ir_val    = temp82
           is_config = temp49 ).
     " a plain _bind( ) of the same table elsewhere in the view
-    GET REFERENCE OF mo_app->mt_tab INTO temp82.
-bind( temp82 ).
+    GET REFERENCE OF mo_app->mt_tab INTO temp83.
+bind( temp83 ).
     cl_abap_unit_assert=>assert_equals( exp = 10
                                         act = mo_bind->mr_attri->window_size ).
     cl_abap_unit_assert=>assert_equals( exp = 500
@@ -1459,12 +1456,12 @@ bind( temp82 ).
 
   METHOD no_table_refused.
 
-    DATA temp83 LIKE REF TO mo_app->mv_value.
+    DATA temp84 LIKE REF TO mo_app->mv_value.
 DATA temp50 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mv_value INTO temp83.
+    GET REFERENCE OF mo_app->mv_value INTO temp84.
 CLEAR temp50.
 temp50-window = 10.
-expect_bind_error( ir_val    = temp83
+expect_bind_error( ir_val    = temp84
                        is_config = temp50
                        iv_text   = `it is no internal table` ).
 
@@ -1474,16 +1471,16 @@ expect_bind_error( ir_val    = temp83
 
     DATA lr_tab TYPE REF TO data.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    DATA temp84 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp85 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " what window_bind_tab( mr_tab ) hands over: the table the reference points to
     ASSIGN mo_app->mr_tab->* TO <tab>.
     GET REFERENCE OF <tab> INTO lr_tab.
-    CLEAR temp84.
-    temp84-window = 5.
+    CLEAR temp85.
+    temp85-window = 5.
     cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*}`
                                         act = bind( ir_val    = lr_tab
-                                                    is_config = temp84 ) ).
+                                                    is_config = temp85 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 5
                                         act = mo_bind->mr_attri->window_size ).
 
@@ -1491,31 +1488,31 @@ expect_bind_error( ir_val    = temp83
 
   METHOD new_total_pushed.
 
-    DATA temp85 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA ls_config LIKE temp85.
-    DATA temp86 LIKE REF TO mo_app->mt_tab.
+    DATA temp86 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA ls_config LIKE temp86.
     DATA temp87 LIKE REF TO mo_app->mt_tab.
     DATA temp88 LIKE REF TO mo_app->mt_tab.
-    CLEAR temp85.
-    temp85-window = 10.
-    temp85-window_total = 500.
-    temp85-window_event = `ROWS`.
-    ls_config = temp85.
-    GET REFERENCE OF mo_app->mt_tab INTO temp86.
-bind( ir_val    = temp86
+    DATA temp89 LIKE REF TO mo_app->mt_tab.
+    CLEAR temp86.
+    temp86-window = 10.
+    temp86-window_total = 500.
+    temp86-window_event = `ROWS`.
+    ls_config = temp86.
+    GET REFERENCE OF mo_app->mt_tab INTO temp87.
+bind( ir_val    = temp87
           is_config = ls_config ).
     CLEAR mo_cont->mv_model_client_stale.
 
     " rendered again with the same total: nothing to push
-    GET REFERENCE OF mo_app->mt_tab INTO temp87.
-bind( ir_val    = temp87
+    GET REFERENCE OF mo_app->mt_tab INTO temp88.
+bind( ir_val    = temp88
           is_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = mo_cont->mv_model_client_stale ).
 
     " a new total - a filter in the app: the browser has to get it now
     ls_config-window_total = 42.
-    GET REFERENCE OF mo_app->mt_tab INTO temp88.
-bind( ir_val    = temp88
+    GET REFERENCE OF mo_app->mt_tab INTO temp89.
+bind( ir_val    = temp89
           is_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = mo_cont->mv_model_client_stale ).
 
@@ -1538,11 +1535,11 @@ bind( ir_val    = temp88
     " what window_bind_tab( val = mt_tab total = lines( lt_all ) ) hands
     " over: a reference to a value that lives nowhere in the app
     DATA lv_total TYPE i.
-    DATA temp89 LIKE REF TO mo_app->mv_value.
+    DATA temp90 LIKE REF TO mo_app->mv_value.
     FIELD-SYMBOLS <mark> TYPE z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp7 TYPE xsdboolean.
     DATA lr_mark LIKE REF TO <mark>.
-    DATA temp90 LIKE REF TO lv_total.
+    DATA temp91 LIKE REF TO lv_total.
 DATA temp51 LIKE REF TO mo_app->mt_tab.
 DATA temp10 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
@@ -1552,20 +1549,20 @@ DATA temp10 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " a first bind of another attribute builds the attribute table; a mark
     " on a row that is NOT bound shows whether the table is built anew
-    GET REFERENCE OF mo_app->mv_value INTO temp89.
-bind( temp89 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp90.
+bind( temp90 ).
     READ TABLE mo_cont->mt_attri->* WITH KEY name = `MV_OTHER` ASSIGNING <mark>.
     temp7 = boolc( <mark> IS ASSIGNED ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
     GET REFERENCE OF <mark> INTO lr_mark.
     lr_mark->name_client = `MARK`.
 
-    GET REFERENCE OF lv_total INTO temp90.
+    GET REFERENCE OF lv_total INTO temp91.
 GET REFERENCE OF mo_app->mt_tab INTO temp51.
 CLEAR temp10.
 temp10-window = 10.
 temp10-window_total = lv_total.
-temp10-window_total_ref = temp90.
+temp10-window_total_ref = temp91.
 temp10-window_event = `ROWS`.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
                                         act = bind( ir_val    = temp51
@@ -1604,29 +1601,29 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
     " the same on a table that is bound already - the branch a second
     " render takes (adopt_new_options)
     DATA lv_total TYPE i.
-    DATA temp91 LIKE REF TO lv_total.
+    DATA temp92 LIKE REF TO lv_total.
 DATA temp52 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 DATA ls_config LIKE temp52.
-    DATA temp92 LIKE REF TO mo_app->mt_tab.
     DATA temp93 LIKE REF TO mo_app->mt_tab.
+    DATA temp94 LIKE REF TO mo_app->mt_tab.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp10 TYPE xsdboolean.
     lv_total = 7.
-    GET REFERENCE OF lv_total INTO temp91.
+    GET REFERENCE OF lv_total INTO temp92.
 CLEAR temp52.
 temp52-window = 10.
 temp52-window_total = lv_total.
-temp52-window_total_ref = temp91.
+temp52-window_total_ref = temp92.
 temp52-window_event = `ROWS`.
 ls_config = temp52.
-    GET REFERENCE OF mo_app->mt_tab INTO temp92.
-bind( ir_val    = temp92
+    GET REFERENCE OF mo_app->mt_tab INTO temp93.
+bind( ir_val    = temp93
           is_config = ls_config ).
     lv_total = 8.
     ls_config-window_total = lv_total.
-    GET REFERENCE OF mo_app->mt_tab INTO temp93.
+    GET REFERENCE OF mo_app->mt_tab INTO temp94.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
-                                        act = bind( ir_val    = temp93
+                                        act = bind( ir_val    = temp94
                                                     is_config = ls_config ) ).
 
     lr_row = tab_row( ).
@@ -1639,7 +1636,7 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
   ENDMETHOD.
 
   METHOD total_attribute.
-    DATA temp94 LIKE REF TO mo_app->mv_total.
+    DATA temp95 LIKE REF TO mo_app->mv_total.
 DATA temp53 LIKE REF TO mo_app->mt_tab.
 DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
@@ -1649,12 +1646,12 @@ DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_total LIKE REF TO <total>.
 
     mo_app->mv_total = 500.
-    GET REFERENCE OF mo_app->mv_total INTO temp94.
+    GET REFERENCE OF mo_app->mv_total INTO temp95.
 GET REFERENCE OF mo_app->mt_tab INTO temp53.
 CLEAR temp11.
 temp11-window = 10.
 temp11-window_total = mo_app->mv_total.
-temp11-window_total_ref = temp94.
+temp11-window_total_ref = temp95.
 temp11-window_event = `ROWS`.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
                                         act = bind( ir_val    = temp53
@@ -1680,11 +1677,11 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
   ENDMETHOD.
 
   METHOD total_attri_then_value.
-    DATA temp95 LIKE REF TO mo_app->mv_total.
+    DATA temp96 LIKE REF TO mo_app->mv_total.
 DATA temp54 LIKE REF TO mo_app->mt_tab.
 DATA temp12 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lv_total TYPE i.
-    DATA temp96 LIKE REF TO lv_total.
+    DATA temp97 LIKE REF TO lv_total.
 DATA temp55 LIKE REF TO mo_app->mt_tab.
 DATA temp13 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
@@ -1692,22 +1689,22 @@ DATA temp13 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     " the latest bind decides: a render that passes a value after one that
     " passed the attribute stops reading the attribute
     mo_app->mv_total = 500.
-    GET REFERENCE OF mo_app->mv_total INTO temp95.
+    GET REFERENCE OF mo_app->mv_total INTO temp96.
 GET REFERENCE OF mo_app->mt_tab INTO temp54.
 CLEAR temp12.
 temp12-window = 10.
 temp12-window_total = mo_app->mv_total.
-temp12-window_total_ref = temp95.
+temp12-window_total_ref = temp96.
 temp12-window_event = `ROWS`.
 bind( ir_val    = temp54
           is_config = temp12 ).
     lv_total = 3.
-    GET REFERENCE OF lv_total INTO temp96.
+    GET REFERENCE OF lv_total INTO temp97.
 GET REFERENCE OF mo_app->mt_tab INTO temp55.
 CLEAR temp13.
 temp13-window = 10.
 temp13-window_total = lv_total.
-temp13-window_total_ref = temp96.
+temp13-window_total_ref = temp97.
 temp13-window_event = `ROWS`.
 bind( ir_val    = temp55
           is_config = temp13 ).
