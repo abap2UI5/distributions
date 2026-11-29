@@ -27,12 +27,23 @@ name: build
 # for main - never for a pull request, and never for a manual run from
 # another branch, which would force-push the delivery branches from it.
 #
-# A scheduled run that finds the sources unchanged stops after sources.
+# A scheduled run that finds the sources unchanged stops after sources - and
+# so does a dispatch with `if_changed`, which is how abap2UI5 starts this
+# workflow: its trigger-distributions.yaml dispatches it every time
+# auto_downport or auto-cloud has published a new head of `702` or `cloud`,
+# so a change to the framework is delivered minutes later instead of at the
+# next 03:17. The schedule stays as the safety net, and is still the only
+# trigger for a change in one of the addons.
 
 on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      if_changed:
+        description: "Stop after sources when nothing was synced (set by the upstream trigger)"
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -129,7 +140,7 @@ jobs:
     # push-sources is skipped when nothing was synced, and on a pull request
     if: >-
       !cancelled() && needs.sources.result == 'success' && needs.push-sources.result != 'failure'
-      && (github.event_name != 'schedule' || needs.sources.outputs.changed == 'true')
+      && ((github.event_name != 'schedule' && !inputs.if_changed) || needs.sources.outputs.changed == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -223,7 +234,7 @@ jobs:
   publish:
     needs: [sources, deliver]
     # deliver is skipped as a whole when lint failed or nothing was synced on
-    # a schedule; a red leg (abaplint issues) still hands its delivery over
+    # a schedule or an if_changed dispatch; a red leg (abaplint issues) still hands its delivery over
     if: >-
       !cancelled() && needs.sources.result == 'success' && github.event_name != 'pull_request'
       && github.ref == 'refs/heads/main'
