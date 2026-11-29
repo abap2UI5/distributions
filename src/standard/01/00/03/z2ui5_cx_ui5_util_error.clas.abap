@@ -98,7 +98,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     " actual root cause of a MOVE_CAST or a failed dynamic call, and with it
     " the source position of the method that really failed - is dropped and
     " only the outermost message ever reaches the client.
-
     IF previous IS BOUND.
       temp1 = previous.
     ELSE.
@@ -141,7 +140,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         temp2 ?= val.
         result = temp2->get_text_own( ).
       CATCH cx_sy_move_cast_error.
@@ -160,9 +158,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     DATA temp4 TYPE string.
 
     result = get_text_own( ).
-
     lv_last = result.
-
 
     lo_x = previous.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -171,7 +167,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
       " a wrapper that only re-raises repeats the text of its cause - print
       " it once instead of the same line N times
       IF lv_text IS NOT INITIAL AND lv_text <> lv_last.
-
         IF result IS INITIAL.
           temp3 = lv_text.
         ELSE.
@@ -185,7 +180,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
 
     " never answer with an empty text - a raise without val/previous would
     " otherwise produce a blank 500 body downstream
-
     IF result IS INITIAL.
       temp4 = `UNKNOWN_ERROR`.
     ELSE.
@@ -208,7 +202,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
 
     " The messages first, one per line: this section is what the frontend
@@ -217,9 +210,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     " stays behind Details) - keep the header spelling in sync with it.
     " get_text( ) on a z2ui5 error already renders the whole concise chain,
     " every other exception class has only its own text.
-
     lv_message = val->get_text( ).
-
     IF lv_message IS INITIAL.
       temp5 = `UNKNOWN_ERROR`.
     ELSE.
@@ -229,7 +220,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
 
     result = `--- error ---` && lv_nl && lv_message &&
              lv_nl && lv_nl && `--- exception chain ---`.
-
 
     lo_x = val.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -261,7 +251,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
 
     result = |[{ index }] { z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( val ) }|.
 
-
     lv_text = get_text_own_by_x( val ).
     IF lv_text IS NOT INITIAL.
       result = result && lv_nl && |    text     : { lv_text }|.
@@ -270,7 +259,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     " the position is the answer to "which method failed?" - for a
     " CX_SY_MOVE_CAST_ERROR the text names the two types, only the position
     " names the class include and line that tried the cast
-
     lv_position = z2ui5_cl_ui5_util_context=>error_get_source_position( val ).
     IF lv_position IS NOT INITIAL.
       result = result && lv_nl && |    position : { lv_position }|.
@@ -281,9 +269,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         temp6 ?= val.
-
         lx_own = temp6.
         " computed on first render, not in the constructor - see there.
         " cx_root, not just the cast error: a failing uuid lookup must not
@@ -295,10 +281,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
-
     lt_attri = z2ui5_cl_ui5_util_context=>error_get_attributes( val ).
-
-
     LOOP AT lt_attri REFERENCE INTO lr_attri.
       result = result && lv_nl && |    { lr_attri->n } = { lr_attri->v }|.
     ENDLOOP.
@@ -317,7 +300,6 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     " user are recon material (and an audit finding in hardened
     " installations), while what a report actually needs is the release and
     " the time - the server-side logs carry the rest
-
     ls_sy = z2ui5_cl_ui5_util_context=>sy_get( ).
     result = `--- context ---` && lv_nl &&
              |    system   : { ls_sy-sysid } / release { ls_sy-saprl }| && lv_nl &&

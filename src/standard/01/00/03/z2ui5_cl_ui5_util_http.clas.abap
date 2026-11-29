@@ -227,11 +227,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     FIELD-SYMBOLS <popup> TYPE any.
     lv_classname = `CL_HTTP_CLIENT`.
 
-
     lv_destination = destination.
-
     temp14 = url.
-
     lv_url = temp14.
 
     TRY.
@@ -270,7 +267,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           CLEAR result.
         ENDIF.
 
-
       CATCH cx_root INTO x.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = x.
@@ -289,7 +285,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " named by value because this class names no on-premise type statically.
     " The attribute is reached by its alias on CL_HTTP_CLIENT and by its
     " interface name otherwise; a stack that has neither keeps its default
-
     TRY.
         ASSIGN result->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
         IF <popup> IS NOT ASSIGNED.
@@ -346,7 +341,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
                                      url         = is_req-url
                                      query       = is_req-query ).
 
-
     lo_client = client_create( destination = is_req-destination
                                      url         = ls_target-url ).
 
@@ -376,7 +370,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         " UTF-8 unless it says otherwise (RFC 8259), so a body without a
         " charset is read as bytes and decoded as UTF-8; one that names its
         " charset is left to the ICF
-
         CALL METHOD lo_response->(`GET_HEADER_FIELD`)
           EXPORTING
             name  = `content-type`
@@ -387,7 +380,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
             RECEIVING
               data = result-body.
         ELSE.
-
           CALL METHOD lo_response->(`GET_DATA`)
             RECEIVING
               data = lv_bytes.
@@ -403,7 +395,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         CALL METHOD lo_client->(`CLOSE`)
           EXCEPTIONS
             OTHERS = 0.
-
 
       CATCH cx_root INTO x.
         " CLOSE on the failure path too: every throw between client_create
@@ -455,7 +446,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
     " every header field as it came - name and value are strings already,
     " which is what the dynamic call needs (see set_cdata on the CONV)
-
     LOOP AT is_req-t_header INTO ls_header.
       CALL METHOD lo_request->(`SET_HEADER_FIELD`)
         EXPORTING
@@ -463,12 +453,10 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           value = ls_header-v.
     ENDLOOP.
 
-
     lv_method = is_req-method.
     CALL METHOD lo_request->(`SET_METHOD`)
       EXPORTING
         method = lv_method.
-
 
     lv_body = is_req-body.
     CALL METHOD lo_request->(`SET_CDATA`)
@@ -476,7 +464,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         data = lv_body.
 
     IF is_req-timeout > 0.
-
       lv_timeout = is_req-timeout.
       CALL METHOD io_client->(`SEND`)
         EXPORTING
@@ -546,7 +533,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     lv_service  = `IF_A4C_CP_SERVICE`.
 
     IF is_req-destination IS INITIAL OR is_req-destination = `NONE`.
-
       lv_url = is_req-url.
       CALL METHOD (lv_provider)=>create_by_url
         EXPORTING
@@ -555,25 +541,19 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           r_http_destination = result.
     ELSEIF is_req-destination CS `/`.
       SPLIT is_req-destination AT `/` INTO TABLE lt_part.
-
       CLEAR temp15.
-
       READ TABLE lt_part INTO temp16 INDEX 1.
       IF sy-subrc = 0.
         temp15 = temp16.
       ENDIF.
       lv_scenario   = temp15.
-
       CLEAR temp17.
-
       READ TABLE lt_part INTO temp18 INDEX 2.
       IF sy-subrc = 0.
         temp17 = temp18.
       ENDIF.
       lv_service_id = temp17.
-
       CLEAR temp19.
-
       READ TABLE lt_part INTO temp20 INDEX 3.
       IF sy-subrc = 0.
         temp19 = temp20.
@@ -587,7 +567,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         RECEIVING
           r_http_destination = result.
     ELSE.
-
       lv_name = is_req-destination.
       ASSIGN (lv_service)=>(`SERVICE_SPECIFIC`) TO <authn>.
       IF <authn> IS NOT ASSIGNED.
@@ -631,16 +610,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
     " the query goes where it goes on Standard - into the URL, or after the
     " path below a destination
-
     ls_target = client_target( destination = is_req-destination
                                      url         = is_req-url
                                      query       = is_req-query ).
-
     ls_req = is_req.
     ls_req-url = ls_target-url.
 
     TRY.
-
         lo_destination = client_destination_cloud( ls_req ).
 
         " every call on the client, request and response objects names its
@@ -661,13 +637,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         " with a destination the url is the path below it, with a URL the
         " path is already part of it
         IF ls_target-request_uri IS NOT INITIAL.
-
           lv_path = ls_target-request_uri.
           CALL METHOD lo_request->(`IF_WEB_HTTP_REQUEST~SET_URI_PATH`)
             EXPORTING
               i_uri_path = lv_path.
         ENDIF.
-
 
         LOOP AT is_req-t_header INTO ls_header.
           CALL METHOD lo_request->(`IF_WEB_HTTP_REQUEST~SET_HEADER_FIELD`)
@@ -676,12 +650,10 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
               i_value = ls_header-v.
         ENDLOOP.
 
-
         lv_body = is_req-body.
         CALL METHOD lo_request->(`IF_WEB_HTTP_REQUEST~SET_TEXT`)
           EXPORTING
             i_text = lv_body.
-
 
         lv_method = to_upper( is_req-method ).
         ASSIGN (lv_client_intf)=>(lv_method) TO <method>.
@@ -705,7 +677,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
             r_value = result-body.
 
         CALL METHOD lo_client->(`IF_WEB_HTTP_CLIENT~CLOSE`).
-
 
       CATCH cx_root INTO x.
         IF lo_client IS BOUND.
@@ -732,7 +703,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " client on the way out
     TRY.
         IF timeout > 0.
-
           lv_timeout = timeout.
           CALL METHOD io_client->(`IF_WEB_HTTP_CLIENT~EXECUTE`)
             EXPORTING
@@ -747,7 +717,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
             RECEIVING
               r_response = result.
         ENDIF.
-
       CATCH cx_root INTO x.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -770,9 +739,7 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     lv_destination = destination.
 
     result-url = url.
-
     temp21 = query.
-
     lv_query = temp21.
     lv_query = shift_left( val = lv_query
                            sub = `?` ).
@@ -803,11 +770,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_val LIKE temp22.
       DATA object TYPE REF TO object.
     temp22 = val.
-
     lv_val = temp22.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_response_onprem( ).
 
@@ -825,11 +790,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_val LIKE temp23.
       DATA object TYPE REF TO object.
     temp23 = val.
-
     lv_val = temp23.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_response_onprem( ).
 
@@ -849,11 +812,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_val LIKE temp24.
       DATA object TYPE REF TO object.
     temp24 = val.
-
     lv_val = temp24.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_request_onprem( ).
 
@@ -887,11 +848,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       DATA lv_lf LIKE temp28.
       DATA object TYPE REF TO object.
     temp25 = n.
-
     lv_n = temp25.
-
     temp26 = v.
-
     lv_v = temp26.
 
     " strip CR/LF from both halves before they reach the stack: header names
@@ -902,13 +860,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " may reject embedded CRLF itself, but nothing here should depend on it
     IF lv_n CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
         OR lv_v CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf.
-
       temp27 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
-
       lv_cr = temp27.
-
       temp28 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
-
       lv_lf = temp28.
       lv_n = replace( val  = lv_n
                       sub  = lv_cr
@@ -929,7 +883,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     ENDIF.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_response_onprem( ).
 
@@ -969,7 +922,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
     IF mo_server_onprem IS BOUND.
 
-
       object = get_request_onprem( ).
 
       CALL METHOD object->(`GET_CDATA`)
@@ -990,7 +942,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       DATA object TYPE REF TO object.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_request_onprem( ).
 
@@ -1020,11 +971,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_data LIKE temp29.
       DATA object TYPE REF TO object.
     temp29 = val.
-
     lv_data = temp29.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_response_onprem( ).
 
@@ -1048,11 +997,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_reason LIKE temp30.
       DATA object TYPE REF TO object.
     temp30 = reason.
-
     lv_reason = temp30.
 
     IF mo_server_onprem IS BOUND.
-
 
       object = get_response_onprem( ).
 
@@ -1089,7 +1036,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       FIELD-SYMBOLS <any> TYPE any.
 
     IF mo_request_onprem IS NOT BOUND.
-
       " IS ASSIGNED, not sy-subrc, and a RAISE rather than an ASSERT - see
       " the note at get_response_onprem below, which both share
       ASSIGN mo_server_onprem->(`REQUEST`) TO <any>.
@@ -1108,7 +1054,6 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       FIELD-SYMBOLS <any> TYPE any.
 
     IF mo_response_onprem IS NOT BOUND.
-
       " Both halves of this guard changed together, and both matter on the
       " path every single request takes (get_cdata / get_method /
       " get_header_field all come through here):

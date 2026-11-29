@@ -92,31 +92,24 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
       DATA temp48 TYPE string.
       DATA temp49 TYPE string.
     CLEAR temp38.
-
     READ TABLE t_arg INTO temp39 INDEX 1.
     IF sy-subrc = 0.
       temp38 = temp39.
     ENDIF.
     result-path   = temp38.
-
     CLEAR temp40.
-
     READ TABLE t_arg INTO temp41 INDEX 3.
     IF sy-subrc = 0.
       temp40 = temp41.
     ENDIF.
     result-reason = to_upper( condense( temp40 ) ).
-
     CLEAR temp42.
-
     READ TABLE t_arg INTO temp43 INDEX 4.
     IF sy-subrc = 0.
       temp42 = temp43.
     ENDIF.
     result-skip   = count_of( temp42 ).
-
     CLEAR temp44.
-
     READ TABLE t_arg INTO temp45 INDEX 5.
     IF sy-subrc = 0.
       temp44 = temp45.
@@ -127,17 +120,13 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     " whole state of the columns - and start again from the first row
     IF result-reason = z2ui5_if_client=>cs_window_reason-sort
         OR result-reason = z2ui5_if_client=>cs_window_reason-filter.
-
       CLEAR temp46.
-
       READ TABLE t_arg INTO temp47 INDEX 6.
       IF sy-subrc = 0.
         temp46 = temp47.
       ENDIF.
       result-t_sort   = parse_sort( temp46 ).
-
       CLEAR temp48.
-
       READ TABLE t_arg INTO temp49 INDEX 7.
       IF sy-subrc = 0.
         temp48 = temp49.
@@ -155,7 +144,6 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     DATA temp50 TYPE string.
     DATA temp51 TYPE string.
     CLEAR temp50.
-
     READ TABLE t_arg INTO temp51 INDEX 2.
     IF sy-subrc = 0.
       temp50 = temp51.
@@ -187,22 +175,17 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         li_json = z2ui5_cl_ui5_ajs=>parse( lv_json ).
         " by index, not over members( ): ajson sorts the member names as
         " text, so an eleventh sorter (`10`) came before the third (`2`)
-
         lv_count = lines( li_json->members( `/` ) ).
         WHILE lv_index < lv_count.
           lv_index = lv_index + 1.
-
           lv_sorter = |/{ lv_index }|.
-
           lv_name = to_upper( li_json->get_string( |{ lv_sorter }/PATH| ) ).
           IF path_valid( lv_name ) = abap_false.
             CONTINUE.
           ENDIF.
-
           CLEAR temp52.
           temp52-path = lv_name.
           temp52-descending = li_json->get_boolean( |{ lv_sorter }/DESCENDING| ).
@@ -234,22 +217,14 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         li_json = z2ui5_cl_ui5_ajs=>parse( lv_json ).
-
         temp53 = li_json->members( `/` ).
-
         LOOP AT temp53 INTO lv_g.
           lv_group = lv_group + 1.
-
           temp54 = li_json->members( |/{ lv_g }| ).
-
           LOOP AT temp54 INTO lv_c.
-
             lv_cond = |/{ lv_g }/{ lv_c }|.
-
             lv_path = to_upper( li_json->get_string( |{ lv_cond }/1| ) ).
-
             lv_operator = li_json->get_string( |{ lv_cond }/2| ).
             " path and operator are the browser's, and the app builds its
             " WHERE from them: a condition that names no component or no
@@ -257,7 +232,6 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
             IF path_valid( lv_path ) = abap_false OR operator_valid( lv_operator ) = abap_false.
               CONTINUE.
             ENDIF.
-
             CLEAR temp55.
             temp55-group = lv_group.
             temp55-path = lv_path.
@@ -280,7 +254,6 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     IF val IS INITIAL.
       RETURN.
     ENDIF.
-
     temp1 = boolc( val CO `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/` ).
     result = temp1.
 

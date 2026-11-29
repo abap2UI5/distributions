@@ -47,8 +47,6 @@ CLASS ltcl_fake_request IMPLEMENTATION.
         DATA temp2 LIKE sy-tabix.
 
     TRY.
-
-
         temp2 = sy-tabix.
         READ TABLE mt_header WITH KEY n = name ASSIGNING <temp1>.
         sy-tabix = temp2.
@@ -118,8 +116,6 @@ CLASS ltcl_fake_response IMPLEMENTATION.
 
     CLEAR value.
     TRY.
-
-
         temp5 = sy-tabix.
         READ TABLE mt_cookie WITH KEY n = name ASSIGNING <temp4>.
         sy-tabix = temp5.
@@ -231,7 +227,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp1 TYPE REF TO ltcl_fake_request.
     DATA temp2 TYPE REF TO ltcl_fake_response.
     CREATE OBJECT temp1 TYPE ltcl_fake_request.
-
     CREATE OBJECT temp2 TYPE ltcl_fake_response.
     lo_cut = z2ui5_cl_ui5_util_http=>factory_cloud( req = temp1
                                                       res     = temp2 ).
@@ -279,8 +274,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     mo_cut->set_header_field( n = `content-type`
                               v = `application/json` ).
-
-
 
     temp8 = sy-tabix.
     READ TABLE mo_server->response->mt_header WITH KEY n = `content-type` ASSIGNING <temp7>.
@@ -462,7 +455,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " by url: a client comes back without the call going anywhere - the
     " dynamic CL_HTTP_CLIENT=>create_by_url only builds the object
-
     lo_client = z2ui5_cl_ui5_util_http=>client_create( url = `https://localhost/never-called` ).
 
     cl_abap_unit_assert=>assert_bound( lo_client ).
@@ -470,7 +462,6 @@ CLASS ltcl_test IMPLEMENTATION.
     " and without a logon popup (0 = IF_HTTP_CLIENT=>CO_DISABLED): a 401 of
     " the remote has to come back as a 401, not as a communication error of
     " a work process that has no dialog to show the popup in
-
     ASSIGN lo_client->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
     IF <popup> IS NOT ASSIGNED.
       ASSIGN lo_client->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
@@ -495,7 +486,6 @@ CLASS ltcl_test IMPLEMENTATION.
     TRY.
         lo_cut->get_cdata( ).
         cl_abap_unit_assert=>fail( `a server without REQUEST must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_SERVER_REQUEST_NOT_FOUND*`
                                              act = lx->get_text( ) ).
@@ -514,7 +504,6 @@ CLASS ltcl_test IMPLEMENTATION.
     TRY.
         lo_cut->set_cdata( `x` ).
         cl_abap_unit_assert=>fail( `a server without RESPONSE must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_SERVER_RESPONSE_NOT_FOUND*`
                                              act = lx->get_text( ) ).
@@ -534,18 +523,12 @@ CLASS ltcl_test IMPLEMENTATION.
     FIELD-SYMBOLS <temp4> LIKE LINE OF mo_server->response->mt_header.
     DATA temp5 LIKE sy-tabix.
     temp12 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
-
     lv_cr = temp12.
-
     temp13 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
-
     lv_lf = temp13.
 
     mo_cut->set_header_field( n = |x-{ lv_cr }test|
                               v = |one{ lv_lf }two| ).
-
-
-
 
     temp5 = sy-tabix.
     READ TABLE mo_server->response->mt_header INDEX 1 ASSIGNING <temp4>.

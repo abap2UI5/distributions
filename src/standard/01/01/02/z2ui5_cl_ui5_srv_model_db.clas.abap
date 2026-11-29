@@ -137,8 +137,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     main_attri_db_load_resolve( ).
 
-
-
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE name_ref IS NOT INITIAL.
       CASE lr_attri->type_kind.
@@ -172,7 +170,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " the class it was taken from, so an attribute renamed or deleted in
       " the class meanwhile simply has no address.
       TRY.
-
           lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           " ...with one exception: a row that sits behind a reference the
@@ -208,7 +205,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " and skipping here keeps the way back through get_app( id ) from
       " parsing the same payload a second time into the object the first
       " parse built
-
       ASSIGN lr_ref->* TO <live>.
       IF <live> IS NOT INITIAL.
         CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
@@ -240,7 +236,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       TRY.
           <live> = attri_srtti_parse( lr_attri->* ).
           CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
-
         CATCH cx_root INTO x.
           IF check_attri_bound( lr_attri->name ) = abap_false.
             CONTINUE.
@@ -305,14 +300,12 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
         DATA lr_up TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE bind = abap_true.
-
       lv_name = lr_attri->name.
       WHILE lv_name IS NOT INITIAL.
         IF lv_name = iv_name.
           result = abap_true.
           RETURN.
         ENDIF.
-
         READ TABLE mt_attri->* REFERENCE INTO lr_up
              WITH TABLE KEY name = lv_name.
         IF sy-subrc <> 0.
@@ -347,13 +340,11 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " taken from, and a host that holds its sub-app in a REF TO object can
     " have swapped it for an instance of another class (sample 338) - the
     " rows of the old class name attributes the new one does not have
-
     TRY.
         lr_ref_source = mo_model->attri_get_val_ref( ir_attri->name_ref ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
-
 
     READ TABLE mt_attri->* REFERENCE INTO lr_attri_parent
          WITH TABLE KEY name = ir_attri->name_parent.
@@ -369,9 +360,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " IS ASSIGNED, not sy-subrc, after a dynamic ASSIGN (#1937); the symbols
     " are declared in this method, so a failed ASSIGN leaves them unassigned
-
     lv_parent_path = |MO_APP->{ lr_attri_parent->name }|.
-
     ASSIGN (lv_parent_path) TO <parent_ref>.
     IF <parent_ref> IS NOT ASSIGNED.
       RETURN.
@@ -404,17 +393,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     ENDIF.
 
     " IS ASSIGNED, not sy-subrc - see main_attri_db_load_table
-
     lv_source_path = |MO_APP->{ ir_attri->name_ref }|.
-
     ASSIGN (lv_source_path) TO <source_ref>.
     IF <source_ref> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
 
-
     lv_target_path = |MO_APP->{ ir_attri->name }|.
-
     ASSIGN (lv_target_path) TO <parent_ref>.
     IF <parent_ref> IS NOT ASSIGNED.
       RETURN.
@@ -456,14 +441,8 @@ DATA temp1 TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
     " payload) is reached through its parent, which has to stay bound
     " until every payload is taken
 
-
-
-
-
-
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-
 
       lv_path_dref = |MO_APP->{ lr_attri->name }|.
       " UNASSIGN + IS ASSIGNED, not sy-subrc - see main_attri_reattach
@@ -480,9 +459,7 @@ DATA temp1 TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
       IF <dref> = mt_attri.
         CONTINUE.
       ENDIF.
-
 GET REFERENCE OF <dref> INTO temp5.
-
 CLEAR temp1.
 temp1-name = lr_attri->name.
 temp1-ref = temp5.
@@ -497,7 +474,6 @@ INSERT temp1 INTO TABLE lt_dref.
       IF <val_deref> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-
       lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <val_deref> ).
 
       CASE lo_descr->type_kind.
@@ -549,12 +525,9 @@ INSERT temp1 INTO TABLE lt_dref.
     " and clearing the target itself is unnecessary. The reference is kept
     " aside for main_attri_reattach - the live instance gets the same
     " object back instead of a parsed copy
-
-
     LOOP AT lt_dref REFERENCE INTO lr_dref.
       ASSIGN lr_dref->ref->* TO <dref>.
       IF <dref> IS BOUND.
-
         CLEAR temp7.
         temp7-name = lr_dref->name.
         temp7-ref = <dref>.
@@ -618,7 +591,6 @@ INSERT temp1 INTO TABLE lt_dref.
                              it_total = lt_total ) = abap_false.
         CONTINUE.
       ENDIF.
-
       ls_row = lr_attri->*.
       CLEAR ls_row-o_typedescr.
       INSERT ls_row INTO TABLE result.
@@ -646,10 +618,8 @@ INSERT temp1 INTO TABLE lt_dref.
       RETURN.
     ENDIF.
 
-
     lv_parent = ir_attri->name_parent.
     WHILE lv_parent IS NOT INITIAL.
-
       READ TABLE mt_attri->* REFERENCE INTO lr_up
            WITH TABLE KEY name = lv_parent.
       IF sy-subrc <> 0.
@@ -674,7 +644,6 @@ INSERT temp1 INTO TABLE lt_dref.
     DATA temp12 LIKE LINE OF mt_attri->*.
     DATA lr_attri LIKE REF TO temp12.
     LOOP AT mo_model->mt_detached REFERENCE INTO lr_detached.
-
       lv_path = |MO_APP->{ lr_detached->name }|.
       " IS ASSIGNED after an UNASSIGN, not sy-subrc: a successful dynamic
       " ASSIGN does not reset sy-subrc on every release (#1937), and inside
@@ -691,8 +660,6 @@ INSERT temp1 INTO TABLE lt_dref.
 
     " the payloads served their purpose in the draft; on the live rows they
     " would only be stale by the next save, which writes them again
-
-
     LOOP AT mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
@@ -730,7 +697,6 @@ INSERT temp1 INTO TABLE lt_dref.
 
     " a payload only for a reference that OWNS its target - an alias
     " (name_ref) is pointed at its owner again on the load
-
     temp1 = boolc( ir_attri->name_ref IS INITIAL ).
     result = temp1.
 

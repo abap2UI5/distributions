@@ -159,7 +159,6 @@ CLASS ltcl_builder IMPLEMENTATION.
             )->end(
         )->end( ).
 
-
     open = z2ui5_cl_ui5_view_builder=>factory( ).
     open->ele( `Page`
         )->ele( `Panel`
@@ -217,9 +216,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     DATA lv_ctrl TYPE string.
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     temp1 = `000C1E`.
-
     lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp1 ).
-
     view = z2ui5_cl_ui5_view_builder=>factory( ).
 
     view->tag( `Text`
@@ -377,9 +374,7 @@ CLASS ltcl_builder IMPLEMENTATION.
         view->a( n = `text`
                  v = `x` ).
         cl_abap_unit_assert=>fail( `a( ) on the empty root must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_root.
-
         temp1 = boolc( lx_root->get_text( ) CS `text` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1 ).
     ENDTRY.
@@ -388,9 +383,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     TRY.
         view->a( `visible` ).
         cl_abap_unit_assert=>fail( `a( ) without v and b must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_none.
-
         temp2 = boolc( lx_none->get_text( ) CS `visible` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2 ).
     ENDTRY.
@@ -400,9 +393,7 @@ CLASS ltcl_builder IMPLEMENTATION.
                  v = `true`
                  b = abap_true ).
         cl_abap_unit_assert=>fail( `a( ) with v and b must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_both.
-
         temp3 = boolc( lx_both->get_text( ) CS `visible` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
     ENDTRY.
@@ -415,9 +406,7 @@ CLASS ltcl_builder IMPLEMENTATION.
                  v = `y`
                  t = `x` ).
         cl_abap_unit_assert=>fail( `a( ) with v and t must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_v_t.
-
         temp4 = boolc( lx_v_t->get_text( ) CS `title` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
     ENDTRY.
@@ -427,9 +416,7 @@ CLASS ltcl_builder IMPLEMENTATION.
                  b = abap_true
                  t = `x` ).
         cl_abap_unit_assert=>fail( `a( ) with b and t must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_b_t.
-
         temp5 = boolc( lx_b_t->get_text( ) CS `title` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
     ENDTRY.
@@ -440,9 +427,7 @@ CLASS ltcl_builder IMPLEMENTATION.
         view->a( n = `text`
                  v = `twice` ).
         cl_abap_unit_assert=>fail( `a duplicate attribute must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_dup.
-
         temp6 = boolc( lx_dup->get_text( ) CS `Panel` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6 ).
     ENDTRY.
@@ -479,26 +464,20 @@ CLASS ltcl_builder IMPLEMENTATION.
     INSERT `` INTO TABLE temp2.
     lt_bad = temp2.
 
-
     LOOP AT lt_bad INTO lv_bad.
-
       view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Panel` ).
       TRY.
           view->a( n = lv_bad
                    v = `x` ).
           cl_abap_unit_assert=>fail( |attribute name '{ lv_bad }' must raise| ).
-
         CATCH z2ui5_cx_ui5_util_error INTO lx_attr.
-
           temp7 = boolc( lx_attr->get_text( ) CS `attribute name` ).
           cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
       ENDTRY.
       TRY.
           view->tag( lv_bad ).
           cl_abap_unit_assert=>fail( |element name '{ lv_bad }' must raise| ).
-
         CATCH z2ui5_cx_ui5_util_error INTO lx_tag.
-
           temp8 = boolc( lx_tag->get_text( ) CS `element name` ).
           cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
       ENDTRY.
@@ -510,16 +489,13 @@ CLASS ltcl_builder IMPLEMENTATION.
           view->ele( n  = `Text`
                      ns = lv_bad ).
           cl_abap_unit_assert=>fail( |namespace prefix '{ lv_bad }' must raise| ).
-
         CATCH z2ui5_cx_ui5_util_error INTO lx_ns.
-
           temp9 = boolc( lx_ns->get_text( ) CS `namespace prefix` ).
           cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9 ).
       ENDTRY.
     ENDLOOP.
 
     " the names a view is made of still pass: a prefixed one, a dotted one
-
     lv_xml = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n  = `View`
                 ns = `mvc`
@@ -532,10 +508,8 @@ CLASS ltcl_builder IMPLEMENTATION.
                 )->a( n = `fragmentName`
                       v = `my.frag`
         )->stringify( ).
-
     temp10 = boolc( lv_xml CS `<mvc:View xmlns:mvc="sap.ui.core.mvc"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10 ).
-
     temp11 = boolc( lv_xml CS `<core:Fragment fragmentName="my.frag"/>` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp11 ).
 
@@ -551,9 +525,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     TRY.
         view->ele( `Panel` )->end( )->end( ).
         cl_abap_unit_assert=>fail( `end( ) past the root must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_end.
-
         temp12 = boolc( lx_end->get_text( ) CS `end( )` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp12 ).
     ENDTRY.
@@ -584,17 +556,13 @@ CLASS ltcl_builder IMPLEMENTATION.
     INSERT `:text` INTO TABLE temp4.
     lt_bad = temp4.
 
-
     LOOP AT lt_bad INTO lv_bad.
-
       view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Panel` ).
       TRY.
           view->a( n = lv_bad
                    v = `x` ).
           cl_abap_unit_assert=>fail( |attribute name '{ lv_bad }' must raise| ).
-
         CATCH z2ui5_cx_ui5_util_error INTO lx_attr.
-
           temp13 = boolc( lx_attr->get_text( ) CS `is not a valid XML name` ).
           cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp13
                                             msg = lx_attr->get_text( ) ).
@@ -608,7 +576,6 @@ CLASS ltcl_builder IMPLEMENTATION.
 
     " the shapes UI5 names have still pass - digits after the first
     " character, underscores, hyphens, dots, a prefix
-
     lv_xml = z2ui5_cl_ui5_view_builder=>factory(
         )->tag( n  = `Title_2`
                 ns = `z2ui5`
@@ -640,17 +607,13 @@ CLASS ltcl_builder IMPLEMENTATION.
     INSERT `a:b:c` INTO TABLE temp6.
     lt_bad = temp6.
 
-
     LOOP AT lt_bad INTO lv_bad.
-
       view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Panel` ).
       TRY.
           view->a( n = lv_bad
                    v = `x` ).
           cl_abap_unit_assert=>fail( |attribute name '{ lv_bad }' must raise| ).
-
         CATCH z2ui5_cx_ui5_util_error INTO lx_attr.
-
           temp14 = boolc( lx_attr->get_text( ) CS `is not a valid XML name` ).
           cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp14
                                             msg = lx_attr->get_text( ) ).
@@ -663,7 +626,6 @@ CLASS ltcl_builder IMPLEMENTATION.
     ENDLOOP.
 
     " one colon in the middle is a prefix and stays valid
-
     lv_xml = z2ui5_cl_ui5_view_builder=>factory(
         )->tag( `core:Fragment`
             )->a( n = `xmlns:core`
@@ -686,9 +648,7 @@ CLASS ltcl_builder IMPLEMENTATION.
         z2ui5_cl_ui5_view_builder=>factory( )->ele( n  = `Icon`
                                                     ns = `core:` ).
         cl_abap_unit_assert=>fail( `a prefix with a colon must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
-
         temp15 = boolc( lx->get_text( ) CS `namespace prefix` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp15
                                           msg = lx->get_text( ) ).
@@ -699,9 +659,7 @@ CLASS ltcl_builder IMPLEMENTATION.
         z2ui5_cl_ui5_view_builder=>factory( )->ele( n  = `x:Icon`
                                                     ns = `core` ).
         cl_abap_unit_assert=>fail( `a prefixed name beside ns must raise` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_name.
-
         temp16 = boolc( lx_name->get_text( ) CS `carries a prefix` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp16
                                           msg = lx_name->get_text( ) ).
@@ -753,9 +711,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     DATA lv_wide TYPE string.
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     lv_xstr = `C3A420E282AC20F09F9880`.
-
     lv_wide = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( lv_xstr ).
-
     view = z2ui5_cl_ui5_view_builder=>factory( ).
 
     view->tag( `Text`
@@ -779,7 +735,6 @@ CLASS ltcl_builder IMPLEMENTATION.
       lv_long = lv_long && `abc<&`.
       lv_exp  = lv_exp && `abc&lt;&amp;`.
     ENDDO.
-
     view = z2ui5_cl_ui5_view_builder=>factory( ).
 
     view->tag( `Text`

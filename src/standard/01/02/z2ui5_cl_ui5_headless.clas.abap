@@ -96,7 +96,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
       lo_handler = mo_handler.
       lo_handler->mv_request_json = body.
     ELSE.
-
       temp4 = body.
       CREATE OBJECT lo_handler EXPORTING VAL = temp4.
       " a stateless request starts in a new internal session: no container
@@ -104,7 +103,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
       " the draft store
       z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     ENDIF.
-
     temp1 = boolc( mo_handler IS BOUND ).
     lo_handler->mv_session_sticky = temp1.
     lo_handler->mo_app_start = app.
@@ -113,7 +111,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     " a held handler answers the next request from the action it holds, so
     " a failed request puts back the one it started with, its queues
     " cleared, and the sticky flag the app may have switched meanwhile
-
     lo_action_before = lo_handler->mo_action.
     TRY.
         result = lo_handler->main( )-body.
@@ -149,7 +146,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
       RETURN.
     ENDIF.
     TRY.
-
         temp5 ?= mo_last->mo_action->mo_app->mo_app.
         result = temp5.
       CATCH cx_root ##NO_HANDLER.
@@ -173,7 +169,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     DATA temp6 TYPE string.
     DATA lv_id TYPE string.
     temp6 = id.
-
     lv_id = condense( temp6 ).
     IF lv_id IS INITIAL.
       RETURN.
@@ -188,7 +183,6 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     DATA temp7 TYPE string.
     DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
     temp7 = id.
-
     lo_cont = z2ui5_cl_ui5_app_cont=>db_load( condense( temp7 ) ).
     result-app   = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_cont->mo_app ).
     result-model = lo_cont->model_json_stringify( ).

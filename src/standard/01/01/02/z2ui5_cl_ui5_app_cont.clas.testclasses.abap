@@ -122,18 +122,13 @@ CLASS ltcl_cont_app IMPLEMENTATION.
     DATA temp3 TYPE REF TO cl_abap_datadescr.
     DATA lo_tab TYPE REF TO cl_abap_tabledescr.
     temp1 ?= cl_abap_typedescr=>describe_by_data( ls_row ).
-
     lo_line = temp1.
-
     lt_comp = lo_line->get_components( ).
-
     CLEAR temp2.
     temp2-name = `RUNTIME_ONLY`.
-
     temp3 ?= cl_abap_datadescr=>describe_by_data( lv_flag ).
     temp2-type = temp3.
     INSERT temp2 INTO TABLE lt_comp.
-
     lo_tab = cl_abap_tabledescr=>create( p_line_type  = cl_abap_structdescr=>create( lt_comp )
                                                p_table_kind = cl_abap_tabledescr=>tablekind_std ).
     CREATE DATA result TYPE HANDLE lo_tab.
@@ -151,9 +146,7 @@ CLASS ltcl_cont_app IMPLEMENTATION.
     DATA temp4 LIKE LINE OF temp3.
 
     mv_string = `text`.
-
     CLEAR temp3.
-
     temp4-col1 = `a`.
     temp4-col2 = 1.
     INSERT temp4 INTO TABLE temp3.
@@ -254,9 +247,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
     ELSE.
       temp5 = mo_cont.
     ENDIF.
-
     lo_cont = temp5.
-
     lr_attri = lo_cont->create_model( )->main_attri_search( ir_val ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = iv_path.
@@ -273,7 +264,6 @@ CLASS ltcl_00_base IMPLEMENTATION.
     GET REFERENCE OF mo_user->mv_string INTO temp6.
 bind( ir_val  = temp6
           iv_path = `/MV_STRING` ).
-
     GET REFERENCE OF mo_user->mt_std INTO temp7.
 bind( ir_val  = temp7
           iv_path = `/MT_STD` ).
@@ -281,12 +271,10 @@ bind( ir_val  = temp7
           iv_path = `/MR_HANDLE_TAB` ).
     bind( ir_val  = mo_user->mr_elem
           iv_path = `/MR_ELEM` ).
-
     GET REFERENCE OF mo_user->mo_inner->mv_inner INTO temp8.
 bind( ir_val  = temp8
           iv_path = `/MO_INNER_MV_INNER` ).
     result = mo_cont->model_json_stringify( ).
-
     temp1 = boolc( result CS `"handle"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1 ).
 
@@ -318,11 +306,9 @@ bind( ir_val  = temp8
     ASSIGN io_app->mr_handle_tab->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( <tab> ) ).
-
     temp2 = boolc( io_app->mr_handle_tab = io_app->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2
                                       msg = `mr_shared is a copy` ).
-
     temp3 = boolc( io_app->mr_handle_tab = io_app->mo_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3
                                       msg = `the helper's reference is a copy` ).
@@ -390,15 +376,12 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     DATA lo_parsed TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA temp9 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
-
     lv_exp = |line one{ lv_nl }line two{ lv_nl }{ lv_nl }after a blank one|.
 
     mo_user->mv_string = lv_exp.
     bind_all( ).
 
-
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-
     CREATE OBJECT temp9 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
     temp9->main_attri_db_load( ).
 
@@ -420,24 +403,18 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     mo_cont->ms_draft-id_prev     = `PREV`.
     mo_cont->ms_draft-id_prev_app = `PREV_APP`.
 
-
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-
     CREATE OBJECT temp10 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
     temp10->main_attri_db_load( ).
 
-
     temp4 = boolc( lo_parsed = mo_cont ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp4 ).
-
     temp5 = boolc( lo_parsed->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp5 ).
     cl_abap_unit_assert=>assert_equals( exp = mo_cont->ms_draft
                                         act = lo_parsed->ms_draft ).
     check_restored( app_of( lo_parsed ) ).
     " the bound rows came along, with their client names
-
-
     temp12 = sy-tabix.
     READ TABLE lo_parsed->mt_attri->* WITH KEY name = `MV_STRING` ASSIGNING <temp11>.
     sy-tabix = temp12.
@@ -459,16 +436,13 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
     bind_all( ).
 
-
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
 
     " before the load: the generic references are initial, their payload
     " on the row
-
     lo_app = app_of( lo_parsed ).
     cl_abap_unit_assert=>assert_not_bound( lo_app->mr_handle_tab ).
     cl_abap_unit_assert=>assert_not_bound( lo_app->mr_elem ).
-
     lv_payloads = 0.
     LOOP AT lo_parsed->mt_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
       lv_payloads = lv_payloads + 1.
@@ -476,7 +450,6 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     " one for the shared table, one for the elementary reference
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lv_payloads ).
-
 
     CREATE OBJECT temp13 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
     temp13->main_attri_db_load( ).
@@ -495,9 +468,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     bind_all( ).
     cl_abap_unit_assert=>assert_bound( mo_user->mo_dead ).
 
-
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-
     CREATE OBJECT temp14 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
     temp14->main_attri_db_load( ).
 
@@ -515,16 +486,12 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
     bind_all( ).
 
-
     lv_xml = mo_cont->all_xml_stringify( ).
-
 
     temp6 = boolc( lv_xml CS `<asx:abap` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6 ).
-
     temp7 = boolc( lv_xml CS `MT_ATTRI` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
-
     temp8 = boolc( lv_xml CS `text` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
 
@@ -591,9 +558,7 @@ CLASS ltcl_02_db IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = lv_before
                                         act = mo_cont->model_json_stringify( ) ).
 
-
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
-
 
     temp9 = boolc( lo_loaded->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp9 ).
@@ -619,11 +584,9 @@ CLASS ltcl_02_db IMPLEMENTATION.
     " and the draft id is on the app - what db_load_by_app( ) resolves by
     cl_abap_unit_assert=>assert_equals( exp = mo_cont->ms_draft-id
                                         act = mo_user->z2ui5_if_app~id_draft ).
-
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = lo_loaded->mv_check_initialized ).
-
     lo_app = app_of( lo_loaded ).
     cl_abap_unit_assert=>assert_equals( exp = mo_cont->ms_draft-id
                                         act = lo_app->z2ui5_if_app~id_draft ).
@@ -636,7 +599,6 @@ CLASS ltcl_02_db IMPLEMENTATION.
     mo_cont->ms_draft-id_prev     = `PREV_ID`.
     mo_cont->ms_draft-id_prev_app = `PREV_APP`.
     mo_cont->db_save( ).
-
 
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
 
@@ -656,20 +618,15 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     mo_cont->db_save( ).
 
-
     lo_first  = load_fresh( mo_cont->ms_draft-id ).
-
     lo_second = z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
-
     temp10 = boolc( lo_first = lo_second ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10
                                       msg = `two containers for one draft in one request` ).
 
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_app_cont=>mt_buffer ).
-
     lo_third = z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
-
     temp11 = boolc( lo_first = lo_third ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp11 ).
 
@@ -683,13 +640,10 @@ CLASS ltcl_02_db IMPLEMENTATION.
     DATA lo_third TYPE REF TO z2ui5_cl_ui5_app_cont.
 
     bind_all( ).
-
     lv_table_row = bind( ir_val  = mo_user->mr_handle_tab
                                iv_path = `/MR_HANDLE_TAB` ).
     mo_cont->db_save( ).
-
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
-
     lo_app = app_of( lo_loaded ).
 
     " the next render binds the same rows
@@ -697,13 +651,11 @@ CLASS ltcl_02_db IMPLEMENTATION.
                                         act = bind( io_cont = lo_loaded
                                                     ir_val  = lo_app->mr_handle_tab
                                                     iv_path = `/MR_HANDLE_TAB` ) ).
-
     lv_model = lo_loaded->model_json_stringify( ).
 
     lo_loaded->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_loaded->db_save( ).
     check_restored( lo_app ).
-
     lo_third = load_fresh( lo_loaded->ms_draft-id ).
     check_restored( app_of( lo_third ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_model
@@ -726,9 +678,7 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     bind_all( ).
     mo_cont->db_save( ).
-
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
-
     lo_app = app_of( lo_loaded ).
 
     " the restored instance changes its data - through the HELPER's
@@ -737,24 +687,19 @@ CLASS ltcl_02_db IMPLEMENTATION.
     ls_row-col1 = `appended after the restore`.
     INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_row TO <row>.
-
     lv_changed = lo_loaded->model_json_stringify( ).
-
     temp12 = boolc( lv_changed CS `"appended after the restore"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp12 ).
 
     lo_loaded->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_loaded->db_save( ).
-
     lo_second = load_fresh( lo_loaded->ms_draft-id ).
     cl_abap_unit_assert=>assert_equals( exp = lv_changed
                                         act = lo_second->model_json_stringify( ) ).
-
     lo_app_2 = app_of( lo_second ).
     ASSIGN lo_app_2->mr_handle_tab->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <tab> ) ).
-
     temp13 = boolc( lo_app_2->mr_handle_tab = lo_app_2->mo_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp13 ).
 
@@ -774,22 +719,16 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     " what nav_app_leave( ) does without a target: get_app( ) parses the
     " draft into a container, and the stack hop then loads BY that app
-
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
-
     lo_by_app = z2ui5_cl_ui5_app_cont=>db_load_by_app( app_of( lo_loaded ) ).
-
     temp14 = boolc( lo_by_app = lo_loaded ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp14
                                       msg = `the hop parsed the draft a second time` ).
 
     " the live instance carries the same id but is not the buffered app
-
     lo_other = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
     temp15 = boolc( lo_other = lo_loaded ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp15 ).
-
     temp16 = boolc( lo_other->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp16 ).
     check_restored( mo_user ).
@@ -809,23 +748,18 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     " get_app( ) buffered the deserialized instance, then the stack hops to
     " the LIVE instance of the same draft id
-
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
-
     lo_live = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
     temp17 = boolc( lo_live = lo_loaded ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp17 ).
 
     " the buffer follows the latest instance: a second hop to it is not
     " parsed again, and a load by id hands out the container around the
     " instance the stack is running - not the stale deserialized copy
-
     temp18 = boolc( z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ) = lo_live ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
         act = temp18
         msg = `the second hop parsed the draft again` ).
-
     temp19 = boolc( z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ) = lo_live ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
         act = temp19
@@ -849,26 +783,20 @@ CLASS ltcl_02_db IMPLEMENTATION.
     " stack navigates back to is THIS instance, not the draft's copy
     mo_user->mv_string = `changed live`.
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
 
     temp20 = boolc( lo_loaded->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp20 ).
-
     temp21 = boolc( lo_loaded = mo_cont ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp21 ).
     cl_abap_unit_assert=>assert_equals( exp = `changed live`
                                         act = mo_user->mv_string ).
     " the references were restored against the live instance
     cl_abap_unit_assert=>assert_bound( mo_user->mr_handle_tab ).
-
     temp22 = boolc( mo_user->mr_handle_tab = mo_user->mo_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp22 ).
-
     temp23 = boolc( lo_loaded->model_json_stringify( ) CS `"changed live"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp23 ).
-
     temp24 = boolc( lo_loaded->model_json_stringify( ) = lv_before ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp24 ).
 
@@ -898,7 +826,6 @@ CLASS ltcl_02_db IMPLEMENTATION.
     lo_a->mo_layout->mr_shared = lo_a->mt_table.
     mo_user->mo_any    = lo_a.
     mo_user->mv_string = `1`.
-
     GET REFERENCE OF mo_user->mv_string INTO temp15.
 bind( ir_val  = temp15
           iv_path = `/MV_STRING` ).
@@ -908,7 +835,6 @@ bind( ir_val  = temp15
 
     " between the roundtrips the host switched its tab: the LIVE instance
     " the stack navigates back to holds an instance of class B now
-
     CREATE OBJECT lo_b TYPE ltcl_cont_sub_b.
     lo_b->mt_data = ltcl_cont_app=>table_create( `b` ).
     CREATE OBJECT lo_b->mo_lay.
@@ -918,13 +844,9 @@ bind( ir_val  = temp15
     " the restore against it must not raise - A's rows resolve to nothing
     " and keep no descriptor
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
     temp25 = boolc( lo_loaded->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp25 ).
-
-
     temp17 = sy-tabix.
     READ TABLE lo_loaded->mt_attri->* WITH KEY name = `MO_ANY->MT_TABLE->*` ASSIGNING <temp16>.
     sy-tabix = temp17.
@@ -935,7 +857,6 @@ bind( ir_val  = temp15
 
     " the next render binds the host's own attribute (walks A's rows) and
     " B's table (not in mt_attri yet) - neither dumps, both are found
-
     GET REFERENCE OF mo_user->mv_string INTO temp18.
 cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = bind( io_cont = lo_loaded
@@ -945,27 +866,20 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = bind( io_cont = lo_loaded
                                                     ir_val  = lo_b->mt_data
                                                     iv_path = `/MO_ANY_MT_DATA` ) ).
-
-
     READ TABLE lo_loaded->mt_attri->* WITH KEY name = `MO_ANY->MT_TABLE->*` TRANSPORTING NO FIELDS.
     temp1 = sy-subrc.
     temp26 = boolc( temp1 = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp26 ).
 
     " ...and the draft of THIS roundtrip carries B, restored with identity
-
     lv_before = lo_loaded->model_json_stringify( ).
-
     temp27 = boolc( lv_before CS `"b"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp27 ).
     lo_loaded->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_loaded->db_save( ).
-
     lo_second = load_fresh( lo_loaded->ms_draft-id ).
-
     lo_b_2 ?= app_of( lo_second )->mo_any.
     cl_abap_unit_assert=>assert_bound( lo_b_2->mt_data ).
-
     temp28 = boolc( lo_b_2->mt_data = lo_b_2->mo_lay->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp28 ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
@@ -983,17 +897,13 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
     mo_cont->db_save( ).
 
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-
     lo_by_app = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
     lo_by_id  = z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
 
     " the same object - whoever reaches the draft in this request mutates
     " the state everybody else sees
-
     temp29 = boolc( lo_by_app = lo_by_id ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp29 ).
-
     temp30 = boolc( lo_by_id->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp30 ).
 
@@ -1010,23 +920,19 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
     DATA lo_first TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_second TYPE REF TO z2ui5_cl_ui5_app_cont.
     lv_before = bind_all( ).
-
     lr_tab_before = mo_user->mr_handle_tab.
 
     mo_cont->db_save( ).
-
     lv_id_1 = mo_cont->ms_draft-id.
     " the next draft id, no main( ) in between - the shape of a navigation
     " hop, which saves the caller and lets the callee read it right after
     mo_cont->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     mo_cont->db_save( ).
-
     lv_id_2 = mo_cont->ms_draft-id.
 
     " the live instance: its references back - the SAME objects, not a
     " parsed copy - no payload left on the rows, the model as before
     check_restored( mo_user ).
-
     temp31 = boolc( mo_user->mr_handle_tab = lr_tab_before ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp31
                                       msg = `the save replaced the live table by a copy` ).
@@ -1037,9 +943,7 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = mo_cont->model_json_stringify( ) ).
 
     " both drafts load to that state
-
     lo_first  = load_fresh( lv_id_1 ).
-
     lo_second = load_fresh( lv_id_2 ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
                                         act = lo_first->model_json_stringify( ) ).
@@ -1067,7 +971,6 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
 
     " after the save - the caller is on the stack - the callee appends a
     " row through the helper's reference to the shared table
-
     lr_live = mo_user->mr_handle_tab.
     ASSIGN mo_user->mo_inner->mr_shared->* TO <tab>.
     ls_row-col1 = `appended by the callee`.
@@ -1078,22 +981,17 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
     " table is the live object with two rows, not the payload's copy with
     " one, and the rows carry no payload
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
-
     temp32 = boolc( mo_user->mr_handle_tab = lr_live ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp32
                                       msg = `the payload replaced the live table` ).
     ASSIGN mo_user->mr_handle_tab->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <tab> ) ).
-
     temp33 = boolc( mo_user->mr_handle_tab = mo_user->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp33 ).
-
     temp34 = boolc( mo_user->mr_handle_tab = mo_user->mo_inner->mr_shared ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp34 ).
-
     temp35 = boolc( lo_loaded->model_json_stringify( ) CS `"appended by the callee"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp35 ).
     LOOP AT lo_loaded->mt_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
@@ -1135,11 +1033,8 @@ CLASS ltcl_03_errors IMPLEMENTATION.
     DATA lr_attri LIKE REF TO temp20.
     DATA lv_xml TYPE string.
     lo_model = mo_cont->create_model( ).
-
     CREATE OBJECT temp19 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
     temp19->main_attri_db_save_srtti( ).
-
-
     LOOP AT mo_cont->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       " plain text, not malformed markup: a system answers either with a
@@ -1148,7 +1043,6 @@ CLASS ltcl_03_errors IMPLEMENTATION.
       INSERT lr_attri->name INTO TABLE result.
     ENDLOOP.
     cl_abap_unit_assert=>assert_not_initial( result ).
-
     lv_xml = z2ui5_cl_ui5_util_context=>xml_stringify( mo_cont ).
     z2ui5_cl_ui5_srv_draft=>get_instance( )->create( draft = mo_cont->ms_draft
                                            model_xml       = lv_xml ).
@@ -1168,25 +1062,19 @@ CLASS ltcl_03_errors IMPLEMENTATION.
     " reference and a view that comes back empty
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).
-
     lt_broken = save_with_broken_payloads( ).
 
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     TRY.
         z2ui5_cl_ui5_app_cont=>db_load( mo_cont->ms_draft-id ).
         cl_abap_unit_assert=>fail( `a draft whose bound data cannot be restored must not load silently` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
-
         lv_text = lx->get_text( ).
-
         temp36 = boolc( lv_text CS `APP_STATE_RESTORE_ERROR` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp36 ).
         " the error names a broken row - the canonical one of the shared
         " table, whichever of its references sorts last
-
         lv_named = abap_false.
-
         LOOP AT lt_broken INTO lv_name.
           IF lv_text CS lv_name.
             lv_named = abap_true.
@@ -1211,9 +1099,7 @@ bind( ir_val  = temp21
           iv_path = `/MV_STRING` ).
     save_with_broken_payloads( ).
 
-
     lo_loaded = load_fresh( mo_cont->ms_draft-id ).
-
 
     lo_app = app_of( lo_loaded ).
     cl_abap_unit_assert=>assert_equals( exp = `text`
@@ -1222,7 +1108,6 @@ bind( ir_val  = temp21
     cl_abap_unit_assert=>assert_not_bound( lo_app->mr_elem ).
     cl_abap_unit_assert=>assert_equals( exp = `inner`
                                         act = lo_app->mo_inner->mv_inner ).
-
     temp37 = boolc( lo_loaded->model_json_stringify( ) CS `"text"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp37 ).
 
@@ -1271,7 +1156,6 @@ bind( ir_val  = temp22
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).
 
-
     lo_json = z2ui5_cl_ui5_ajs=>parse( mo_cont->model_json_stringify( ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = `text`
@@ -1293,16 +1177,11 @@ bind( ir_val  = temp22
     bind_all( ).
     " a whole value for the scalars, a cell edit (the __delta form) for
     " the runtime-built table
-
     lo_front = z2ui5_cl_ui5_ajs=>parse(
         `{"MV_STRING":"written","MO_INNER_MV_INNER":"inner-written",` &&
         `"MR_HANDLE_TAB":{"__delta":{"0":{"COL1":"handle-written"}}}}` ).
 
-
     lt_skipped = mo_cont->model_json_parse( lo_front ).
-
-
-
 
     cl_abap_unit_assert=>assert_initial( lt_skipped ).
     cl_abap_unit_assert=>assert_equals( exp = `written`
@@ -1338,17 +1217,13 @@ bind( ir_val  = temp23
           iv_path = `/MT_STD` ).
     " a cell edit whose number is no number: refused, kept, and reported -
     " the other cell of the same edit is written
-
     lo_front = z2ui5_cl_ui5_ajs=>parse(
         `{"MT_STD":{"__delta":{"0":{"COL1":"still fine","COL2":"not a number"}}}}` ).
-
 
     lt_skipped = mo_cont->model_json_parse( lo_front ).
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lt_skipped ) ).
-
-
     temp25 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp24>.
     sy-tabix = temp25.
@@ -1357,8 +1232,6 @@ bind( ir_val  = temp23
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
                                         act = <temp24>-name ).
-
-
     temp27 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp26>.
     sy-tabix = temp27.
@@ -1367,8 +1240,6 @@ bind( ir_val  = temp23
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `COL2`
                                         act = <temp26>-field ).
-
-
     temp29 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp28>.
     sy-tabix = temp29.
@@ -1377,8 +1248,6 @@ bind( ir_val  = temp23
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `not a number`
                                         act = <temp28>-value ).
-
-
     temp31 = sy-tabix.
     READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp30>.
     sy-tabix = temp31.
@@ -1387,8 +1256,6 @@ bind( ir_val  = temp23
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = <temp30>-col2 ).
-
-
     temp33 = sy-tabix.
     READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp32>.
     sy-tabix = temp33.

@@ -38,7 +38,6 @@ CLASS ltcl_test IMPLEMENTATION.
     CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_app_hi_world.
     lo_test = z2ui5_cl_ui5_test=>start( temp1 ).
 
-
     temp4 = boolc( lo_test->view_xml( ) CS `abap2UI5 - Hello World` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4
                                       msg = lo_test->view_xml( ) ).
@@ -48,12 +47,9 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_test->set_model( path = `/NAME`
                         val  = `Ada` )->event( `BUTTON_POST` ).
 
-
     lt_message = lo_test->messages( ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lt_message ) ).
-
-
     temp2 = sy-tabix.
     READ TABLE lt_message INDEX 1 ASSIGNING <temp1>.
     sy-tabix = temp2.
@@ -63,12 +59,10 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Your name is Ada`
                                         act = <temp1>-text ).
     " the edit reached the attribute of the instance the draft restored
-
     temp3 ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = `Ada`
                                         act = temp3->name ).
     " an event does not rebuild the view - the form stays on screen
-
     temp5 = boolc( lo_test->view_xml( ) CS `BUTTON_POST` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
 

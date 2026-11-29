@@ -104,7 +104,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp3 TYPE REF TO ltcl_store.
 
     mi_store_before = z2ui5_cl_ui5_srv_draft=>get_instance( ).
-
     CREATE OBJECT temp3 TYPE ltcl_store.
     z2ui5_cl_ui5_srv_draft=>set_instance( temp3 ).
 
@@ -144,24 +143,19 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp2 TYPE xsdboolean.
     DATA lv_id TYPE string.
     CREATE OBJECT lo_app TYPE z2ui5_cl_ui5_app_hi_world.
-
     CREATE OBJECT lo_tab TYPE z2ui5_cl_ui5_headless.
-
     lv_response = lo_tab->request(
         body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
         app  = lo_app ).
 
-
     temp1 = boolc( lv_response CS `abap2UI5 - Hello World` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1
                                       msg = lv_response ).
-
     temp2 = boolc( lo_tab->get_app( ) = lo_app ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_tab->check_sticky( ) ).
 
     " the draft it saved is what a new tab continues from
-
     lv_id = id_of( lv_response ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_headless=>draft_check( lv_id ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_UI5_APP_HI_WORLD`
@@ -178,8 +172,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp2 TYPE REF TO z2ui5_cl_ui5_headless.
     DATA temp3 TYPE xsdboolean.
     CREATE OBJECT lo_tab TYPE z2ui5_cl_ui5_headless.
-
-
     CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_app_hi_world.
     lv_id = id_of( lo_tab->request(
         body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
@@ -187,12 +179,9 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " an event of a stateless app restores it from its draft - a new tab
     " that knows only the id is the same as the one that started it
-
-
     CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_headless.
     lv_response = temp2->request(
         |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ).
-
 
     temp3 = boolc( lv_response CS `Ada` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3

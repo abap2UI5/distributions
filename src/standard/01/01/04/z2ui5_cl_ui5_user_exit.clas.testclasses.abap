@@ -52,7 +52,6 @@ CLASS ltcl_exit_counting IMPLEMENTATION.
     mv_calls_get = mv_calls_get + 1.
     " a header derived from a default the shipped exit seeded first - what
     " an exit is free to do, and why it gets the whole config
-
     CLEAR temp1.
     temp1-n = `X-Seeded-Theme`.
     temp1-v = cs_config-theme.
@@ -196,7 +195,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     lo_exit->mv_monitor = abap_true.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_exit ).
 
-
     CLEAR temp2.
     temp2-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp2 ).
@@ -216,7 +214,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = ls_second-draft_exp_time_in_hours ).
 
     " another exit installed mid-request answers for itself
-
     CREATE OBJECT lo_other TYPE ltcl_exit_counting.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_other ).
     CLEAR ls_second.
@@ -225,7 +222,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = lo_other->mv_calls_post ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = ls_second-check_monitor_active ).
-
 
     CLEAR temp3.
     z2ui5_cl_ui5_user_exit=>set_instance( temp3 ).
@@ -248,7 +244,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     lo_exit->mv_monitor = abap_true.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_exit ).
 
-
     CLEAR temp4.
     temp4-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp4 ).
@@ -258,7 +253,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " the next request, the previous one not closed
     lo_exit->mv_monitor = abap_false.
-
     CLEAR temp5.
     temp5-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp5 ).
@@ -272,7 +266,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " ... and one that was closed
     z2ui5_cl_ui5_user_exit=>close_context( ).
     lo_exit->mv_monitor = abap_true.
-
     CLEAR temp6.
     temp6-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp6 ).
@@ -282,7 +275,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = ls_config-check_monitor_active ).
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lo_exit->mv_calls_post ).
-
 
     CLEAR temp7.
     z2ui5_cl_ui5_user_exit=>set_instance( temp7 ).
@@ -317,7 +309,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " a request that was opened and closed leaves nothing behind either
     lo_exit->mv_monitor = abap_true.
-
     CLEAR temp8.
     temp8-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp8 ).
@@ -330,7 +321,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = ls_config-check_monitor_active ).
     cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = lo_exit->mv_calls_post ).
-
 
     CLEAR temp9.
     z2ui5_cl_ui5_user_exit=>set_instance( temp9 ).
@@ -353,7 +343,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     CREATE OBJECT lo_exit TYPE ltcl_exit_counting.
     lo_exit->mv_raise = abap_true.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_exit ).
-
     CLEAR temp10.
     temp10-method = `POST`.
     z2ui5_cl_ui5_user_exit=>init_context( temp10 ).
@@ -375,7 +364,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = lo_exit->mv_calls_post ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = ls_config-check_csrf_active ).
-
 
     CLEAR temp11.
     z2ui5_cl_ui5_user_exit=>set_instance( temp11 ).
@@ -400,13 +388,11 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_user_exit=>security_headers( ) ).
 
     " the shipped exit a host installs itself is the same case
-
     CREATE OBJECT temp12 TYPE z2ui5_cl_ui5_user_exit.
     z2ui5_cl_ui5_user_exit=>set_instance( temp12 ).
     cl_abap_unit_assert=>assert_bound( z2ui5_cl_ui5_user_exit=>go_shipped ).
     cl_abap_unit_assert=>assert_equals( exp = ls_config-t_security_header
                                         act = z2ui5_cl_ui5_user_exit=>security_headers( ) ).
-
 
     CLEAR temp13.
     z2ui5_cl_ui5_user_exit=>set_instance( temp13 ).
@@ -429,19 +415,14 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     CREATE OBJECT lo_exit TYPE ltcl_exit_counting.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_exit ).
 
-
     lt_header = z2ui5_cl_ui5_user_exit=>security_headers( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lo_exit->mv_calls_get ).
-
-
     READ TABLE lt_header WITH KEY n = `X-Seeded-Theme` v = `sap_horizon` TRANSPORTING NO FIELDS.
     temp3 = sy-subrc.
     temp1 = boolc( temp3 = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1 ).
-
-
     READ TABLE lt_header WITH KEY n = `X-Content-Type-Options` TRANSPORTING NO FIELDS.
     temp4 = sy-subrc.
     temp2 = boolc( temp4 = 0 ).
@@ -449,12 +430,10 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " a subclass of the shipped exit may redefine the method: asked too,
     " never short-cut (go_shipped is the instance this class created)
-
     CREATE OBJECT lo_sub TYPE ltcl_exit_subclass.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_sub ).
     cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_user_exit=>go_shipped ).
     cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5_user_exit=>security_headers( ) ).
-
 
     CLEAR temp14.
     z2ui5_cl_ui5_user_exit=>set_instance( temp14 ).
@@ -486,7 +465,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
           act = ls_config-src ).
     ENDIF.
 
-
     temp3 = boolc( ls_config-content_security_policy CS `Content-Security-Policy` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
 
@@ -509,14 +487,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " with its quotes: 'wasm-unsafe-eval' contains the bare word, and is not
     " the keyword this test is about (see test_csp_wasm_unsafe_eval)
-
     temp4 = boolc( ls_config-content_security_policy CS `'unsafe-eval'` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp4 ).
 
     ls_config-content_security_policy = replace( val  = ls_config-content_security_policy
                                                  sub  = `script-src 'self'`
                                                  with = `script-src 'self' 'unsafe-eval'` ).
-
 
     temp5 = boolc( ls_config-content_security_policy CS `script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' ui5.sap.com` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
@@ -535,7 +511,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA temp6 TYPE xsdboolean.
     lo_user_exit = z2ui5_cl_ui5_user_exit=>get_instance( ).
     lo_user_exit->set_config_http_get( CHANGING cs_config = ls_config ).
-
 
     temp6 = boolc( ls_config-content_security_policy CS `script-src 'self' 'wasm-unsafe-eval' ui5.sap.com` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
@@ -565,15 +540,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     lo_user_exit->set_config_http_get( CHANGING cs_config = ls_config ).
 
     SPLIT ls_config-content_security_policy AT `;` INTO TABLE lt_directive.
-
     LOOP AT lt_directive INTO lv_directive.
       IF lv_directive CS `script-src`.
-
         temp7 = boolc( lv_directive CS `'unsafe-inline'` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp7 ).
         lv_checked = lv_checked + 1.
       ELSEIF lv_directive CS `style-src`.
-
         temp8 = boolc( lv_directive CS `'unsafe-inline'` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
         lv_checked = lv_checked + 1.
@@ -603,16 +575,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " plain-HTTP on-premise system ignores it and logs a console error on
     " every app start (reasoning at set_config_http_get). HTTPS installations
     " add it in their own exit
-
-
     READ TABLE ls_config-t_security_header WITH KEY n = `Cross-Origin-Opener-Policy` TRANSPORTING NO FIELDS.
     temp5 = sy-subrc.
     temp9 = boolc( temp5 = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp9 ). "#EC CI_SORTSEQ
 
     " ... while the one that IS honoured over plain HTTP stays
-
-
     READ TABLE ls_config-t_security_header WITH KEY n = `Cross-Origin-Resource-Policy` TRANSPORTING NO FIELDS.
     temp6 = sy-subrc.
     temp10 = boolc( temp6 = 0 ).
@@ -653,7 +621,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " immediately - the shipped exit clamps it back to its default
     ls_config-draft_exp_time_in_hours = -1.
 
-
     lo_user_exit = z2ui5_cl_ui5_user_exit=>get_instance( ).
     lo_user_exit->set_config_http_post( CHANGING cs_config = ls_config ).
 
@@ -662,11 +629,9 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " and from above: hours the cleanup cannot turn into integer seconds
     " come back as the longest expiry the framework accepts
-
     CREATE OBJECT temp15 TYPE ltcl_exit_long_expiry.
     z2ui5_cl_ui5_user_exit=>set_instance( temp15 ).
     CLEAR ls_config.
-
     temp1 = z2ui5_cl_ui5_user_exit=>get_instance( ).
     temp1->set_config_http_post( CHANGING cs_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_srv_draft=>c_max_exp_time_in_hours
@@ -690,9 +655,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA temp19 TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_req.
     CLEAR temp16.
     temp16-path = `/sap/bc/z2ui5`.
-
     CLEAR temp1.
-
     temp2-n = `app_start`.
     temp2-v = ` zcl_my_app `.
     INSERT temp2 INTO TABLE temp1.
@@ -703,11 +666,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `/sap/bc/z2ui5`
                                         act = z2ui5_cl_ui5_user_exit=>gs_context-path ).
 
-
     CLEAR temp17.
-
     CLEAR temp3.
-
     temp4-n = `app_start`.
     temp4-v = `%2Fns%2Fzcl_my_app`.
     INSERT temp4 INTO TABLE temp3.
@@ -718,11 +678,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " the launchpad spelling of a namespace - the handler's own
     " normalisation, so the two cannot drift apart again
-
     CLEAR temp18.
-
     CLEAR temp5.
-
     temp6-n = `app_start`.
     temp6-v = `-ns-zcl_my_app`.
     INSERT temp6 INTO TABLE temp5.
@@ -732,7 +689,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_user_exit=>gs_context-app_start ).
 
     " a POST carries no app_start - the context says so instead of guessing
-
     CLEAR temp19.
     z2ui5_cl_ui5_user_exit=>init_context( temp19 ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_user_exit=>gs_context-app_start ).
@@ -777,21 +733,16 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_user_exit=>gi_user_exit ).
 
     " the one instance, on every call - the early return of get_instance( )
-
     li_first = z2ui5_cl_ui5_user_exit=>get_instance( ).
-
     temp11 = boolc( li_first = z2ui5_cl_ui5_user_exit=>gi_me ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp11 ).
-
     li_again = z2ui5_cl_ui5_user_exit=>get_instance( ).
-
     temp12 = boolc( li_again = li_first ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp12 ).
 
     li_first->set_config_http_get( CHANGING cs_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
                                         act = ls_config-theme ).
-
 
     CLEAR temp21.
     z2ui5_cl_ui5_user_exit=>set_instance( temp21 ).
@@ -820,13 +771,10 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_user_exit=>gv_exit_class_known ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_host )
                                         act = z2ui5_cl_ui5_user_exit=>get_user_exit_class( ) ).
-
     temp13 = boolc( z2ui5_cl_ui5_user_exit=>gi_user_exit = lo_host ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp13 ).
-
     temp14 = boolc( z2ui5_cl_ui5_user_exit=>gi_me = lo_host ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp14 ).
-
 
     li_exit = z2ui5_cl_ui5_user_exit=>get_instance( ).
     li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
@@ -835,14 +783,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `sap_fiori_3`
                                         act = ls_config-theme ).
     " ... on top of the shipped defaults, not instead of them
-
     temp15 = boolc( ls_config-content_security_policy CS `Content-Security-Policy` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp15 ).
     cl_abap_unit_assert=>assert_equals( exp = 7
                                         act = ls_post-draft_exp_time_in_hours ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = ls_post-check_csrf_active ).
-
 
     CLEAR temp22.
     z2ui5_cl_ui5_user_exit=>set_instance( temp22 ).
@@ -864,14 +810,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     CREATE OBJECT lo_sub TYPE ltcl_exit_subclass.
     z2ui5_cl_ui5_user_exit=>set_instance( lo_sub ).
 
-
     temp16 = boolc( z2ui5_cl_ui5_user_exit=>gi_me = lo_sub ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp16 ).
     cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_user_exit=>gi_user_exit ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_user_exit=>get_user_exit_class( ) ).
 
     " returns with the defaults - the recursion would never get here
-
     li_exit = z2ui5_cl_ui5_user_exit=>get_instance( ).
     li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
     li_exit->set_config_http_post( CHANGING cs_config = ls_post ).
@@ -879,7 +823,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = ls_config-theme ).
     cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = ls_post-draft_exp_time_in_hours ).
-
 
     CLEAR temp23.
     z2ui5_cl_ui5_user_exit=>set_instance( temp23 ).
@@ -895,7 +838,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA lv_answered TYPE abap_bool.
     CREATE OBJECT temp24 TYPE ltcl_exit_host.
     z2ui5_cl_ui5_user_exit=>set_instance( temp24 ).
-
     CLEAR temp25.
     z2ui5_cl_ui5_user_exit=>set_instance( temp25 ).
 
@@ -907,7 +849,6 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " the same contract test_lookup_fail_no_latch pins: latched only when
     " the lookup answered
-
     TRY.
         z2ui5_cl_ui5_user_exit=>exit_class_lookup( ).
         lv_answered = abap_true.
@@ -957,10 +898,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " the next get_instance( ) asks again while nothing is latched - not
     " the bound instance without a lookup - and keeps the one instance
     " either way
-
     li_first = z2ui5_cl_ui5_user_exit=>gi_me.
     z2ui5_cl_ui5_user_exit=>get_instance( ).
-
     temp17 = boolc( z2ui5_cl_ui5_user_exit=>gi_me = li_first ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp17 ).
     cl_abap_unit_assert=>assert_equals( exp = lv_answered

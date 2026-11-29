@@ -134,7 +134,6 @@ CLASS z2ui5_cl_ui5_util_json_fl IMPLEMENTATION.
     IF gv_controls_built = abap_false.
       gv_controls_built = abap_true.
       TRY.
-
           temp8 = c_controls_hex.
           gv_controls = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp8 ).
         CATCH z2ui5_cx_ui5_util_error.
@@ -152,13 +151,10 @@ CLASS z2ui5_cl_ui5_util_json_fl IMPLEMENTATION.
     ENDIF.
 
     " one replace per character, no regex - see c_escape_xml of the context class for why
-
     lv_off = 0.
-
     lv_len = strlen( gv_controls ).
     WHILE lv_off < lv_len.
       IF result CA gv_controls+lv_off(1).
-
         lv_hex = lv_off * 2.
         result = replace( val  = result
                           sub  = gv_controls+lv_off(1)

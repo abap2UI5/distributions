@@ -150,7 +150,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " prepare_app_stack). On a page that has just loaded the two teardowns
     " find nothing; an app that opens a popup in its first main( ) replaces
     " the teardown through slot_reset( ).
-
     CREATE OBJECT lo_frontend TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = result.
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popup ).
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popover ).
@@ -197,7 +196,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           " (draft_keep_per_chain) must stop there, not delete it
           result->mo_app->draft_keep( mo_handler->ms_request-s_control-app_start_draft ).
           RETURN.
-
         CATCH cx_root INTO lx_restore.
           " A draft that is there, is the user's and still could not be
           " restored is a broken restore, not an expired bookmark: an
@@ -236,7 +234,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " start page (factory_system_startup), with the toast above
     " ... or, under the test harness, the instance its test prepared (see
     " mo_app_start on the handler)
-
     IF mo_handler->mo_app_start IS BOUND.
       li_app = mo_handler->mo_app_start.
     ELSEIF mo_handler->ms_request-s_control-app_start IS INITIAL.
@@ -282,8 +279,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " `\PROGRAM=ZREPORT\CLASS=LCL_APP` would start a local class of any
     " program that implements the interface: a quick test in a report, a
     " helper never meant to be an entry point. Refused like an unknown class.
-
-
     lv_app_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_type ).
     IF lv_app_start CN `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/`
         OR z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = lv_app_start
@@ -296,7 +291,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
     TRY.
         CREATE OBJECT result TYPE (lv_app_start).
-
 
       CATCH cx_root INTO x.
         " the class exists and is an app, and still could not be created -
@@ -408,7 +402,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     result->ms_actual-check_on_navigated = abap_true.
     result->mo_app->mo_app               = z2ui5_cl_ui5_app_start=>factory( ).
 
-
     temp38 ?= result->mo_app->mo_app.
     temp38->id_draft = result->mo_app->ms_draft-id.
 
@@ -423,7 +416,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
       TRY.
           " ["MESSAGE_TOAST","show",...] as the client's own methods queue
           " it, ["CONTROL_GLOBAL","MESSAGE_BOX",...] as follow_up_action
-
           lv_name = lr_action->o_json->get_string( `/1` ).
           IF lv_name = z2ui5_if_client=>cs_event-control_global.
             lv_name = lr_action->o_json->get_string( `/2` ).
@@ -449,9 +441,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     ENDIF.
 
     " bounded like any walk of a chain that a broken draft could close
-
     lv_next = mo_app->ms_draft-id_prev_app_stack.
-
     lv_count = 0.
     WHILE lv_next IS NOT INITIAL AND lv_count < 50.
       IF lv_next = id.
@@ -510,7 +500,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " it: the load below is skipped for it - it would be a guaranteed miss
     " that ends in a NO_DRAFT_ENTRY exception on every nav_app_call of a
     " fresh app
-
     lv_minted = abap_false.
     IF val->id_draft IS INITIAL.
       val->id_draft = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -602,9 +591,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " view of its own (a popup-as-app). Its DISPLAYS do not: they describe
     " the screen being replaced. The called app's own displays still win
     " over a carried destroy through slot_reset( ).
-
     CLEAR temp40.
-
     LOOP AT ms_next-t_action_front INTO ls_front WHERE method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
       INSERT ls_front INTO TABLE temp40.
     ENDLOOP.
@@ -621,7 +608,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " Until protocol 3 the frontend took the two slots down itself whenever
     " a response named another class, and this method covered only the hop
     " it could not see.
-
     CREATE OBJECT lo_frontend TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = result.
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popup ).
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popover ).

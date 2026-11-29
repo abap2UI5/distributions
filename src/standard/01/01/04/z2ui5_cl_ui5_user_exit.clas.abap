@@ -153,8 +153,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     ENDIF.
 
 
-
-
     IF gv_exit_class_known = abap_true.
       lv_class_name = gv_exit_class.
       lv_known      = abap_true.
@@ -213,7 +211,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " call) IS that shipped body - it would find gi_user_exit bound, call
     " itself, and dump on the first request. Installed as gi_me the
     " subclass's own redefinitions run, and everything else is the default
-
     TRY.
         lo_shipped ?= io_exit.
       CATCH cx_sy_move_cast_error ##NO_HANDLER.
@@ -222,7 +219,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       gi_me = io_exit.
       " the shipped class itself and not a subclass of it: the defaults
       " and nothing else (see go_shipped). Asked once, at installation
-
       CREATE OBJECT lo_default TYPE z2ui5_cl_ui5_user_exit.
       IF z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_shipped )
           = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_default ).
@@ -258,14 +254,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " raising get_instance), and gi_me stays unbound so the next request
     " asks again instead of caching the failure.
     TRY.
-
         CREATE OBJECT lo_exit TYPE (iv_class_name).
 
         " the cast asks the object rather than the class list: a class the
         " lookup named that does not implement the interface after all fails
         " here, closed, like every other class that cannot be used
         gi_user_exit ?= lo_exit.
-
       CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -309,7 +303,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
 
     lv_intf    = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_exit ).
     lv_shipped = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_shipped ).
-
     exit_classes = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
     DELETE exit_classes WHERE classname = lv_shipped.
 
@@ -322,9 +315,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " transport or a system copy. Sorting makes it reproducible.
     SORT exit_classes BY classname.
 
-
     CLEAR temp26.
-
     READ TABLE exit_classes INTO temp27 INDEX 1.
     IF sy-subrc = 0.
       temp26 = temp27-classname.
@@ -359,7 +350,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       " cdnjs) - nothing the framework ships loads from them, and every allowed script host is a host whose compromise is
       " script execution in an authenticated SAP session. An exit that needs
       " another host adds it - to the one directive that needs it.
-
       lv_ui5_hosts =
         `ui5.sap.com *.ui5.sap.com ` &&
         `sapui5.hana.ondemand.com *.sapui5.hana.ondemand.com ` &&
@@ -482,7 +472,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     DATA temp28 TYPE z2ui5_if_client=>ty_t_name_value.
     DATA temp29 LIKE LINE OF temp28.
     CLEAR temp28.
-
     temp29-n = `X-Content-Type-Options`.
     temp29-v = `nosniff`.
     INSERT temp29 INTO TABLE temp28.
@@ -517,7 +506,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
     result = ls_config-t_security_header.
 
@@ -534,7 +522,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the caller's structure goes to the exit itself, not a copy: what the
     " exit wrote before it raised is the caller's to read (see the method's
     " documentation)
-
     li_exit = get_instance( ).
     li_exit->set_config_http_post( CHANGING cs_config = cs_config ).
 
@@ -628,9 +615,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " URI) and when the app is named by the hash route, which never reaches
     " the server - a hint for the page request, not the authority on what
     " runs (see the interface doc)
-
     CLEAR temp30.
-
     READ TABLE http_info-t_params INTO temp31 WITH KEY n = `app_start`.
     IF sy-subrc = 0.
       temp30 = temp31-v.

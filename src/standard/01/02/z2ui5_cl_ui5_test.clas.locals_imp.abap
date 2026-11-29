@@ -67,7 +67,6 @@ CLASS lcl_store IMPLEMENTATION.
         EXPORTING val = `Internal error - cannot persist a draft without an id`.
     ENDIF.
 
-
     CLEAR temp2.
     temp2-id = draft-id.
     temp2-id_prev = draft-id_prev.
@@ -76,10 +75,7 @@ CLASS lcl_store IMPLEMENTATION.
     temp2-uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
     temp2-timestampl = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
     temp2-data = model_xml.
-
     ls_db = temp2.
-
-
 
     LOOP AT mt_db REFERENCE INTO lr_db WHERE id = draft-id. "#EC CI_SORTSEQ
       lr_db->* = ls_db.

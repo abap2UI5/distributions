@@ -188,7 +188,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " a negative one is no row either. Checked explicitly rather than left to
     " the kernel's answer for ASSIGN <tab>[ 0 ] / [ -1 ] - the documented
     " error is what the app sees whatever a release does with such an index
-
     lv_rows = lines( <tab> ).
     IF ms_config-tab_index < 1 OR ms_config-tab_index > lv_rows.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -209,7 +208,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
       " to bind a cell of; rtti_get_t_attri_by_any would answer that with a
       " raw CX_SY_MOVE_CAST_ERROR instead of the binding error it is. The
       " line type belongs to the table, so it is checked once per memo
-
       lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <row> ).
       IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
           AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
@@ -219,15 +217,12 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
       ENDIF.
 
       CLEAR mt_cell_names.
-
       lt_attri = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( ms_config-tab ).
-
       LOOP AT lt_attri ASSIGNING <comp>.
         INSERT <comp>-name INTO TABLE mt_cell_names.
       ENDLOOP.
       mr_cell_tab = ms_config-tab.
     ENDIF.
-
 
     LOOP AT mt_cell_names INTO lv_comp_name.
 
@@ -291,7 +286,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     ENDIF.
 
     result = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( ir_ref ).
-
     CLEAR temp97.
     temp97-ref = ir_ref.
     temp97-name = result.
@@ -360,7 +354,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     IF mr_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
       temp98 = `it is no internal table`.
     ELSEIF mr_attri->check_json = abap_true.
@@ -370,7 +363,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     ELSE.
       CLEAR temp98.
     ENDIF.
-
     lv_reason = temp98.
     IF lv_reason IS INITIAL AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( val ) = abap_false.
       lv_reason = `it is no STANDARD table`.
@@ -498,7 +490,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
       " than dumping CX_SY_ITAB_LINE_NOT_FOUND while rendering the field.
       " name is the table's unique primary key - a keyed read, spelled as
       " one (a free-key table expression reads as a sequential access)
-
       READ TABLE mo_app->mt_attri->* REFERENCE INTO lr_ref_attri
            WITH TABLE KEY name = result->name_ref.
       IF sy-subrc <> 0.
@@ -623,7 +614,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " reading its path from a row that is gone (see mr_attri)
     CLEAR mr_attri->window_total_name.
     IF ms_config-window_total_ref IS BOUND.
-
       lr_total = get_model( )->main_attri_find( ms_config-window_total_ref ).
       IF lr_total IS BOUND.
         mr_attri->window_total_name = lr_total->name.

@@ -276,12 +276,8 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
                 what = `attribute name` ).
     " v, b and t are mutually exclusive, and one of them is required - the
     " check and the resolution sit in attr_value, see there
-
-
     temp1 = boolc( v IS SUPPLIED ).
-
     temp2 = boolc( b IS SUPPLIED ).
-
     temp3 = boolc( t IS SUPPLIED ).
     val = attr_value( n       = n
                             v       = v
@@ -293,11 +289,8 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
 
     " the attribute goes on the element opened last - the root itself as
     " long as it has no child
-
     target = me.
     IF t_child IS NOT INITIAL.
-
-
       temp9 = sy-tabix.
       READ TABLE t_child INDEX lines( t_child ) ASSIGNING <temp8>.
       sy-tabix = temp9.
@@ -306,13 +299,11 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
       ENDIF.
       target = <temp8>.
     ENDIF.
-
     READ TABLE target->t_pair WITH KEY n = n TRANSPORTING NO FIELDS.
     temp10 = sy-subrc.
     IF temp10 = 0. "#EC CI_SORTSEQ
       raise( |duplicate attribute '{ n }' on element '{ target->name }'| ).
     ENDIF.
-
     CLEAR temp11.
     temp11-n = n.
     temp11-v = val.
@@ -387,43 +378,33 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     IF prefix IS INITIAL.
       temp12 = name.
     ELSE.
       temp12 = |{ prefix }:{ name }|.
     ENDIF.
-
     qname = temp12.
     " table-then-concat for the attributes: a string template accumulator
     " re-copied every attribute rendered so far on each further one,
     " quadratic on attribute-heavy elements. REFERENCE INTO - the loop used
     " to copy a two-string structure per attribute
-
-
-
     LOOP AT t_pair REFERENCE INTO lr_pair.
-
       temp14 = | { lr_pair->n }="{ z2ui5_cl_ui5_util_context=>c_escape_xml( lr_pair->v ) }"|.
       INSERT temp14 INTO TABLE lt_attr.
     ENDLOOP.
-
     attrs = concat_lines_of( lt_attr ).
 
     IF t_child IS INITIAL.
-
       temp15 = |<{ qname }{ attrs }/>|.
       INSERT temp15 INTO TABLE ct_out.
       RETURN.
     ENDIF.
-
 
     temp16 = |<{ qname }{ attrs }>|.
     INSERT temp16 INTO TABLE ct_out.
     LOOP AT t_child INTO child.
       child->render_into( CHANGING ct_out = ct_out ).
     ENDLOOP.
-
     temp17 = |</{ qname }>|.
     INSERT temp17 INTO TABLE ct_out.
 
@@ -447,7 +428,6 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     " ...with one tolerance for compatibility: an EMPTY v next to b or t is
     " ignored rather than refused, so a call that passes `v = `` b = flag`
     " still renders
-
     lv_supplied = 0.
     IF check_v = abap_true AND v IS NOT INITIAL.
       lv_supplied = lv_supplied + 1.
@@ -463,7 +443,6 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     ENDIF.
 
     IF check_b = abap_true.
-
       IF b = abap_true.
         temp18 = `true`.
       ELSE.

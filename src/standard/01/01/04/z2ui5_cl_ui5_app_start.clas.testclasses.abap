@@ -96,7 +96,6 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     CREATE OBJECT lo_handler EXPORTING val = ``.
-
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -122,7 +121,6 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     CREATE OBJECT lo_handler EXPORTING val = ``.
-
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -153,7 +151,6 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lv_text LIKE lo_app->ms_home-class_value_state_text.
     DATA temp1 TYPE xsdboolean.
     CREATE OBJECT lo_handler EXPORTING val = ``.
-
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -161,9 +158,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
     lo_app->check_class( abap_true ).
 
-
     lv_text = lo_app->ms_home-class_value_state_text.
-
     temp1 = boolc( lv_text CS `ZZ_NO_SUCH_CLASS_4711 does not exist` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1
                                       msg = lv_text ).
@@ -185,7 +180,6 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA temp2 TYPE xsdboolean.
     DATA temp3 TYPE xsdboolean.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
-
     CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = `CX_SY_CREATE_OBJECT_ERROR detail`.
 
     cl_abap_unit_assert=>assert_equals(
@@ -194,18 +188,15 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
         msg = `details shown: the exception text` ).
     " ...and the sentence says where the details went - not to "the system
     " log", where nothing of this is ever written
-
     lv_hidden = lo_app->error_text_for_user( ix           = lx
                                                    hide_details = abap_true ).
     cl_abap_unit_assert=>assert_equals(
         act = lv_hidden
         exp = `The class could not be instantiated - error details are hidden by this installation's user exit (check_hide_error_details)`
         msg = `details hidden: the plain sentence` ).
-
     temp2 = boolc( lv_hidden CS `system log` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp2
                                        msg = `nothing is logged - the sentence must not point at a log` ).
-
     temp3 = boolc( lv_hidden CS `CX_SY_CREATE_OBJECT_ERROR` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp3
                                        msg = `the hidden detail must not leak into the sentence` ).
@@ -224,10 +215,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA temp4 TYPE xsdboolean.
     DATA temp5 TYPE xsdboolean.
     CREATE OBJECT lo_handler EXPORTING val = ``.
-
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
-
 
     lv_exp = z2ui5_cl_ui5_user_exit=>get_user_exit_class( ).
     IF lv_exp IS INITIAL.
@@ -236,16 +225,12 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
     lo_app->render_system_popup( ).
 
-
-
     LOOP AT lo_handler->mo_action->ms_next-t_action_front INTO ls_action.
       lv_xml = lv_xml && ls_action-xml.
     ENDLOOP.
-
     temp4 = boolc( lv_xml CS |text="User Exit"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4
                                       msg = lv_xml ).
-
     temp5 = boolc( lv_xml CS |text="{ lv_exp }"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5
                                       msg = lv_xml ).
@@ -262,7 +247,6 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lv_xml TYPE string.
     DATA temp6 TYPE xsdboolean.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
-
     lo_form = z2ui5_cl_ui5_view_builder=>factory( ).
 
     lo_app->render_icon_row( form = lo_form
@@ -270,9 +254,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
                              text = `samples`
                              href = `https://sys/z2ui5?x={/A}` ).
 
-
     lv_xml = lo_form->stringify( ).
-
     temp6 = boolc( lv_xml CS `\{/A\}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6
                                       msg = lv_xml ).

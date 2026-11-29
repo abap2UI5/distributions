@@ -74,11 +74,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA li_again TYPE REF TO z2ui5_if_ui5_ajs_map.
     DATA temp3 TYPE xsdboolean.
     li_act = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ).
-
     CREATE OBJECT temp1 TYPE ltcl_upper_case.
-
     li_exp = temp1.
-
     CLEAR temp2.
     INSERT `name` INTO TABLE temp2.
     INSERT `price_net` INTO TABLE temp2.
@@ -86,9 +83,7 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `ALREADY` INTO TABLE temp2.
     INSERT `` INTO TABLE temp2.
     INSERT `MiXeD_09` INTO TABLE temp2.
-
     lt_names = temp2.
-
 
     LOOP AT lt_names INTO lv_name.
       cl_abap_unit_assert=>assert_equals( exp = li_exp->to_json( iv_path = `/T/1/`
@@ -105,11 +100,9 @@ CLASS ltcl_test IMPLEMENTATION.
                                                             iv_name = lv_name ) ).
       lv_name_act = lv_name.
       lv_name_exp = lv_name.
-
       CLEAR temp4.
       li_act->rename_node( EXPORTING is_node = temp4
                            CHANGING  cv_name = lv_name_act ).
-
       CLEAR temp5.
       li_exp->rename_node( EXPORTING is_node = temp5
                            CHANGING  cv_name = lv_name_exp ).
@@ -119,9 +112,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " one shared instance
     cl_abap_unit_assert=>assert_bound( li_act ).
-
     li_again = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ).
-
     temp3 = boolc( li_again = li_act ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
 
@@ -153,9 +144,7 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp4 TYPE xsdboolean.
     DATA temp5 TYPE xsdboolean.
     CLEAR temp6.
-
     CLEAR temp1.
-
     CLEAR temp2.
     temp2-id = 1.
     temp2-name = `a`.
@@ -171,15 +160,11 @@ CLASS ltcl_test IMPLEMENTATION.
     temp6-s_head-id = 3.
     temp6-s_head-name = `h`.
     temp6-v_title = `t`.
-
     ls_model = temp6.
-
 
     lv_act = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( )
                      )->set( iv_path = `/`
                              iv_val  = ls_model )->stringify( ).
-
-
     CREATE OBJECT temp3 TYPE ltcl_upper_case.
     lv_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = temp3
                      )->set( iv_path = `/`
@@ -187,10 +172,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = lv_act ).
-
     temp4 = boolc( lv_act CS `"PRICE_NET":1.50` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
-
     temp5 = boolc( lv_act CS `"V_TITLE":"t"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
 
@@ -208,17 +191,13 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lv_act TYPE string.
     DATA temp6 TYPE xsdboolean.
     temp7 = `010C1F`.
-
     lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp7 ).
-
     lv_json = `{"NAME":"a` && lv_ctrl && `b"}`.
-
 
     lv_act = z2ui5_cl_ui5_util_json_fl=>escape_controls( lv_json ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{"NAME":"a\u0001\u000C\u001Fb"}`
                                         act = lv_act ).
-
     temp6 = boolc( lv_act CA lv_ctrl ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp6 ).
 

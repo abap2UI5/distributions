@@ -91,7 +91,6 @@ CLASS ltcl_test IMPLEMENTATION.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( mi_installed ).
     " the exit double goes, the lookup decides again - the same reset
     " z2ui5_cl_ui5_user_exit's own tests use
-
     CLEAR temp1.
     z2ui5_cl_ui5_user_exit=>set_instance( temp1 ).
 
@@ -104,7 +103,6 @@ CLASS ltcl_test IMPLEMENTATION.
     CREATE OBJECT lo_monitor TYPE ltcl_monitor_noop.
 
     z2ui5_cl_ui5_srv_monitor=>set_monitor( lo_monitor ).
-
 
     temp1 = boolc( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = lo_monitor ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
@@ -124,22 +122,17 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp2 TYPE REF TO z2ui5_if_ui5_monitor.
     DATA temp4 TYPE xsdboolean.
     li_first  = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
-
     li_second = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
-
 
     temp3 = boolc( li_first = li_second ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
 
     " an unbound reference restores the lookup: the installed double is gone
     " again, whatever the system answers in its place
-
     CREATE OBJECT lo_double TYPE ltcl_monitor_noop.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( lo_double ).
-
     CLEAR temp2.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp2 ).
-
     temp4 = boolc( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = lo_double ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp4 ).
 
@@ -154,7 +147,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp4 TYPE REF TO z2ui5_if_ui5_monitor.
     CREATE OBJECT temp3 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp3 ).
-
     CLEAR temp4.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp4 ).
 
@@ -175,12 +167,10 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp7 TYPE xsdboolean.
     CREATE OBJECT temp5 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp5 ).
-
     CLEAR temp6.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp6 ).
 
     ltcl_exit_switch=>gv_active = abap_true.
-
     li_on = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
 
     ltcl_exit_switch=>gv_active = abap_false.
@@ -188,7 +178,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " and on again: the same answer as before, from the latch or the lookup
     ltcl_exit_switch=>gv_active = abap_true.
-
     temp7 = boolc( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = li_on ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
 
@@ -202,7 +191,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp8 TYPE REF TO z2ui5_if_ui5_monitor.
     CREATE OBJECT temp7 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp7 ).
-
     CLEAR temp8.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp8 ).
     ltcl_exit_switch=>gv_active = abap_true.
@@ -227,10 +215,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp8 TYPE xsdboolean.
     CREATE OBJECT temp9 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp9 ).
-
     CREATE OBJECT lo_monitor TYPE ltcl_monitor_noop.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( lo_monitor ).
-
 
     temp8 = boolc( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = lo_monitor ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
@@ -256,18 +242,13 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp9 TYPE xsdboolean.
     CREATE OBJECT temp10 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp10 ).
-
     CLEAR temp11.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp11 ).
     ltcl_exit_switch=>gv_active = abap_true.
 
-
     li_first = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
-
     lv_known = z2ui5_cl_ui5_srv_monitor=>gv_known.
-
     li_second = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
-
 
     temp9 = boolc( li_first = li_second ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9 ).
@@ -286,7 +267,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp13 TYPE REF TO z2ui5_if_ui5_monitor.
     CREATE OBJECT temp12 TYPE ltcl_monitor_noop.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp12 ).
-
     CLEAR temp13.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp13 ).
 
@@ -314,7 +294,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA li_monitor TYPE REF TO z2ui5_if_ui5_monitor.
     CREATE OBJECT temp14 TYPE ltcl_exit_switch.
     z2ui5_cl_ui5_user_exit=>set_instance( temp14 ).
-
     CLEAR temp15.
     z2ui5_cl_ui5_srv_monitor=>set_monitor( temp15 ).
     ltcl_exit_switch=>gv_active = abap_true.
@@ -327,7 +306,6 @@ CLASS ltcl_test IMPLEMENTATION.
                                             act = z2ui5_cl_ui5_srv_monitor=>gv_known ).
         RETURN.
     ENDTRY.
-
 
     li_monitor = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true

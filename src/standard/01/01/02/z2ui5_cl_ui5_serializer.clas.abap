@@ -111,11 +111,8 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
     DATA lo_draft TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lx_first TYPE REF TO cx_root.
     lo_cont = narrow( container ).
-
     lo_model = model_for( lo_cont ).
-
     CREATE OBJECT lo_draft TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-
 
 
     TRY.

@@ -95,7 +95,6 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
     DATA lv_hours TYPE i.
     DATA lv_n_hours_ago TYPE timestampl.
     CLEAR temp54.
-
     ls_config = temp54.
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
 
@@ -104,11 +103,9 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
     " set_instance( ) may redefine that method, and an overflow here is a 500
     " on every first start, so the product is taken in a range that cannot
     " overflow whatever the exit did
-
     lv_hours = nmax( val1 = 1
                            val2 = nmin( val1 = ls_config-draft_exp_time_in_hours
                                         val2 = c_max_exp_time_in_hours ) ).
-
     lv_n_hours_ago = z2ui5_cl_ui5_util_context=>time_subtract_seconds(
                                time    = z2ui5_cl_ui5_util_context=>time_get_timestampl( )
                                seconds = c_seconds_per_hour * lv_hours ).
@@ -129,9 +126,7 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
         EXPORTING val = `Internal error - cannot persist a draft without an id`.
     ENDIF.
 
-
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
-
 
     CLEAR temp55.
     temp55-id = draft-id.
@@ -141,7 +136,6 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
     temp55-uname = lv_uname.
     temp55-timestampl = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
     temp55-data = model_xml.
-
     ls_db = temp55.
 
     " INSERT first; only a key that already exists asks who owns it. On an
@@ -158,10 +152,8 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
     " transpiled runtime included (a UNIQUE constraint failure is 4 there).
     INSERT z2ui5_t_01 FROM ls_db.
     IF sy-subrc <> 0.
-
       SELECT SINGLE uname FROM z2ui5_t_01 INTO lv_owner
-        WHERE id = ls_db-id
-        .
+        WHERE id = ls_db-id.
       IF sy-subrc = 0 AND lv_owner <> lv_uname.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`.
@@ -183,15 +175,13 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
 
       " sy-subrc is checked after ENDIF, the pragma silences check_subrc here
       SELECT SINGLE * FROM z2ui5_t_01 INTO result
-        WHERE id = id
-         ##SUBRC_OK.
+        WHERE id = id ##SUBRC_OK.
 
     ELSE.
 
       SELECT SINGLE id id_prev id_prev_app id_prev_app_stack uname
         FROM z2ui5_t_01 INTO CORRESPONDING FIELDS OF result
-        WHERE id = id
-         ##SUBRC_OK.
+        WHERE id = id ##SUBRC_OK.
 
     ENDIF.
 
@@ -199,7 +189,6 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING val = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`.
     ENDIF.
-
 
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
     " Owner binding: a draft belongs to the user that created it and may only
@@ -245,14 +234,11 @@ DATA END OF ls_row.
     DATA temp1 TYPE xsdboolean.
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
 
-
     SELECT SINGLE id uname FROM z2ui5_t_01 INTO ls_row
-      WHERE id = id
-      .
+      WHERE id = id.
 
     " existence is owner-scoped (see read( )): a draft owned by another user
     " counts as non-existent here.
-
     temp1 = boolc( sy-subrc = 0 AND ls_row-uname = lv_uname ).
     result = temp1.
 
@@ -264,8 +250,7 @@ DATA END OF ls_row.
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
     " owner-scoped like read/check_exists
     SELECT COUNT( * ) FROM z2ui5_t_01 INTO result
-      WHERE uname = lv_uname
-      .
+      WHERE uname = lv_uname.
 
   ENDMETHOD.
 
@@ -281,7 +266,6 @@ DATA END OF ls_row.
     IF keep <= 0.
       RETURN.
     ENDIF.
-
     lv_keep = nmax( val1 = c_min_keep_per_chain
                           val2 = nmin( val1 = keep
                                        val2 = c_max_keep_per_chain ) ).
@@ -291,19 +275,15 @@ DATA END OF ls_row.
     " load them, and the first draft after a hop has the caller's hop
     " draft as its id_prev too, so the walk never crosses into the app it
     " came from
-
     lt_stop = t_protect.
     INSERT draft-id_prev_app INTO TABLE lt_stop.
     INSERT draft-id_prev_app_stack INTO TABLE lt_stop.
     " what the walk passed is kept as well - a chain that a leave closed
     " into a circle (the caller resumes under its hop-time id) must not
     " lead back to a draft inside the window
-
     CLEAR temp56.
     INSERT draft-id INTO TABLE temp56.
-
     lt_seen = temp56.
-
 
     lv_id = draft-id_prev.
     DO lv_keep - 1 TIMES.
@@ -331,7 +311,6 @@ DATA END OF ls_row.
       RETURN.
     ENDIF.
 
-
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
 
     " a draft another one goes back to stays: a caller on an app stack, the
@@ -340,11 +319,9 @@ DATA END OF ls_row.
     " still name it). No index on the two columns (see cleanup( )): the
     " table this reads is the one prune_chain( ) keeps small
     " any one of them is enough, hence SINGLE without the key
-
     SELECT SINGLE id FROM z2ui5_t_01 INTO lv_ref
       WHERE uname = lv_uname
-        AND ( id_prev_app = lv_id OR id_prev_app_stack = lv_id )
-       ##NEEDED.                       "#EC CI_NOORDER
+        AND ( id_prev_app = lv_id OR id_prev_app_stack = lv_id ) ##NEEDED.                       "#EC CI_NOORDER
     IF sy-subrc = 0.
       RETURN.
     ENDIF.
@@ -367,17 +344,13 @@ DATA END OF ls_row.
       RETURN.
     ENDIF.
     " a handful of ids each - a sequential read is the cheap one here
-
     READ TABLE t_stop WITH KEY table_line = id TRANSPORTING NO FIELDS.
     temp58 = sy-subrc.
-
     temp2 = boolc( temp58 = 0 ).
     result = temp2. "#EC CI_SORTSEQ
     IF result = abap_false.
-
       READ TABLE t_seen WITH KEY table_line = id TRANSPORTING NO FIELDS.
       temp59 = sy-subrc.
-
       temp3 = boolc( temp59 = 0 ).
       result = temp3. "#EC CI_SORTSEQ
     ENDIF.
@@ -389,7 +362,6 @@ DATA END OF ls_row.
     DATA lv_uname TYPE z2ui5_cl_ui5_util_context=>ty_s_sy-uname.
     DATA lv_now TYPE timestampl.
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
-
     lv_now = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
 
     " owner-scoped like every read: another user's draft keeps its age

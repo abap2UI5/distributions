@@ -28,7 +28,6 @@ CLASS ltcl_unit_test IMPLEMENTATION.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = `this is an error text`.
 
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_equals( exp = `this is an error text`
                                             act = lx->get_text( ) ).
@@ -41,7 +40,6 @@ CLASS ltcl_unit_test IMPLEMENTATION.
 
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_bound( lx ).
         " never an empty text - it would end up as a blank 500 body
@@ -64,15 +62,11 @@ CLASS ltcl_unit_test IMPLEMENTATION.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val      = `current error`
                     previous = lx_prev.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
-
         lv_text = lx->get_text( ).
-
         temp1 = boolc( lv_text CS `current error` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act =
           temp1 ).
-
         temp2 = boolc( lv_text CS `previous error` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act =
           temp2 ).
@@ -86,16 +80,13 @@ CLASS ltcl_unit_test IMPLEMENTATION.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
 
     TRY.
-
         lv_val = 1 / 0 ##NEEDED.
-
       CATCH cx_root INTO lx_root.
     ENDTRY.
 
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = lx_root.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_not_initial( lx->get_text( ) ).
         cl_abap_unit_assert=>assert_bound( lx->ms_error-x_root ).
@@ -111,18 +102,15 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = `test`.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         " lazy on purpose: the uuid's only reader is the 500-body renderer,
         " so a raise that never reaches the top-level catch pays no dynamic
         " uuid call - it is filled on first render
         cl_abap_unit_assert=>assert_initial( lx->ms_error-uuid ).
-
         lv_text = z2ui5_cx_ui5_util_error=>get_text_full( lx ).
         cl_abap_unit_assert=>assert_not_initial( lx->ms_error-uuid ).
         cl_abap_unit_assert=>assert_equals( exp = 32
                                             act = strlen( lx->ms_error-uuid ) ).
-
         temp3 = boolc( lv_text CS lx->ms_error-uuid ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
     ENDTRY.
@@ -148,7 +136,6 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = ls_probe.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_equals( exp = `UNKNOWN_ERROR`
                                             act = lx->get_text( ) ).
@@ -164,14 +151,10 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA lv_text TYPE string.
     DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
     CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `inner`.
-
     CREATE OBJECT lx_middle TYPE z2ui5_cx_ui5_util_error EXPORTING val = `middle` previous = lx_inner.
-
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `outer` previous = lx_middle.
 
-
     lv_text = lx_outer->get_text( ).
-
     lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
     " exact match - each cause exactly once, no duplicated deeper causes
     cl_abap_unit_assert=>assert_equals( exp = |outer{ lv_nl }middle{ lv_nl }inner|
@@ -189,15 +172,12 @@ CLASS ltcl_unit_test IMPLEMENTATION.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
     CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `root cause`.
-
     CREATE OBJECT lx_middle TYPE z2ui5_cx_ui5_util_error EXPORTING val = `middle layer` previous = lx_inner.
 
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = lx_middle.
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
-
         lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
         cl_abap_unit_assert=>assert_equals( exp = |middle layer{ lv_nl }root cause|
                                             act = lx->get_text( ) ).
@@ -213,7 +193,6 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA lx_inner TYPE REF TO z2ui5_cx_ui5_util_error.
     DATA lx_outer TYPE REF TO z2ui5_cx_ui5_util_error.
     CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `same text`.
-
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `same text` previous = lx_inner.
 
     cl_abap_unit_assert=>assert_equals( exp = `same text`
@@ -234,9 +213,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA temp9 TYPE xsdboolean.
     DATA temp10 TYPE xsdboolean.
     CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `root cause`.
-
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `outer problem` previous = lx_inner.
-
 
     lv_text = z2ui5_cx_ui5_util_error=>get_text_full( lx_outer ).
 
@@ -244,25 +221,18 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " the class name of every entry and the system context. The `--- error ---`
     " header is a contract with the frontend: bundle/webapp/core/ErrorView.js
     " lifts exactly that section into the error popup
-
     temp4 = boolc( lv_text CS `--- error ---` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
-
     temp5 = boolc( lv_text CS `outer problem` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
-
     temp6 = boolc( lv_text CS `root cause` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6 ).
-
     temp7 = boolc( lv_text CS `exception chain` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
-
     temp8 = boolc( lv_text CS `[1] Z2UI5_CX_UI5_UTIL_ERROR` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
-
     temp9 = boolc( lv_text CS `[2] Z2UI5_CX_UI5_UTIL_ERROR` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9 ).
-
     temp10 = boolc( lv_text CS `context` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10 ).
 
@@ -278,19 +248,14 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " the top-level catch sees whatever was raised - a plain SAP exception
     " must be rendered as fully as a framework one
     TRY.
-
         lv_val = 1 / 0 ##NEEDED.
-
       CATCH cx_root INTO lx_root.
     ENDTRY.
 
-
     lv_text = z2ui5_cx_ui5_util_error=>get_text_full( lx_root ).
-
 
     temp11 = boolc( lv_text CS `[1] CX_SY_ZERODIVIDE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp11 ).
-
     temp12 = boolc( lv_text CS `exception chain` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp12 ).
 
@@ -319,7 +284,6 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DO 30 TIMES.
       CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = |level { sy-index }| previous = lx.
     ENDDO.
-
 
     temp13 = boolc( z2ui5_cx_ui5_util_error=>get_text_full( lx ) CS `chain truncated` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
@@ -352,9 +316,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
       CATCH cx_root INTO lx_prev ##NO_HANDLER.
     ENDTRY.
 
-
     CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = lx_val previous = lx_prev.
-
 
     temp14 = boolc( lx->previous = lx_prev ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp14 ).
@@ -362,9 +324,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
                                          act = lx->get_text_own( ) ).
 
     " and with val as the previous (the default), no second rendering
-
     CREATE OBJECT lx_same TYPE z2ui5_cx_ui5_util_error EXPORTING val = lx_val.
-
     temp15 = boolc( lx_same->previous = lx_val ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp15 ).
     cl_abap_unit_assert=>assert_initial( lx_same->get_text_own( ) ).

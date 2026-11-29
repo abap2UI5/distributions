@@ -76,7 +76,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     DATA temp28 LIKE sy-subrc.
 
     IF ct_box_type IS INITIAL.
-
       CLEAR temp26.
       INSERT `show` INTO TABLE temp26.
       INSERT `alert` INTO TABLE temp26.
@@ -94,11 +93,9 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " shapes, their severity and their titles. Only when NOTHING in there is
     " a message does the generic renderer below get a turn, so whatever
     " holds a message always takes the message path
-
     lv_is_msg = abap_false.
     IF z2ui5_cl_ui5_util_context=>rtti_check_clike( text ) = abap_false.
       result = box_format_msg( text ).
-
       temp1 = boolc( result-skip = abap_false ).
       lv_is_msg = temp1.
     ENDIF.
@@ -118,7 +115,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
       " and the type arrives however an app spelled it, so it is lowercased
       " right here - `Information` gets the same show-mapping and default
       " title as `information` (box_format_msg lower-cases its own)
-
       lv_type = to_lower( type ).
 
       IF result-skip = abap_true.
@@ -158,7 +154,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " that is no MessageBox display method would be rejected there and the box
     " would not appear at all - a requested box is never dropped silently, it
     " falls back to a plain show( )
-
     READ TABLE ct_box_type WITH KEY table_line = result-type TRANSPORTING NO FIELDS.
     temp28 = sy-subrc.
     IF NOT temp28 = 0. "#EC CI_SORTSEQ
@@ -190,8 +185,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
 
     " an error that names itself as a message and still has no text gets
     " the standard one - before the entries without a text are dropped
-
-
     LOOP AT lt_msg REFERENCE INTO lr_text WHERE text IS INITIAL. "#EC CI_SORTSEQ
       lr_text->text = text_default( lr_text->* ).
     ENDLOOP.
@@ -202,7 +195,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " here is what lets `skip` mean "nothing in here is a message" and lets
     " the caller fall back to ui5_data_box_format( )
     DELETE lt_msg WHERE text IS INITIAL.
-
 
     lv_lines = lines( lt_msg ).
 
@@ -216,16 +208,10 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " error is an error box (the first message's type would open [W, E] as
     " a warning). Error over warning over
     " success and information, which rank the same - the first of them wins
-
     lv_type = ``.
-
     lv_rank = -1.
-
-
     LOOP AT lt_msg REFERENCE INTO lr_type.
-
       lv_type_row = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( lr_type->type ).
-
       IF lv_type_row = z2ui5_cl_ui5_util_context=>cs_ui5_msg_type-e.
         temp31 = 2.
       ELSEIF lv_type_row = z2ui5_cl_ui5_util_context=>cs_ui5_msg_type-w.
@@ -233,7 +219,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
       ELSE.
         temp31 = 0.
       ENDIF.
-
       lv_rank_row = temp31.
       IF lv_rank_row > lv_rank.
         lv_rank = lv_rank_row.
@@ -244,8 +229,6 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     result-type  = to_lower( lv_type ).
 
     IF lv_lines = 1.
-
-
       temp33 = sy-tabix.
       READ TABLE lt_msg INDEX 1 ASSIGNING <temp32>.
       sy-tabix = temp33.
@@ -259,14 +242,10 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " several messages: a counting headline plus every text as a bullet. No
     " blank around it - the box shows the text as written
     result-text = |{ lv_lines } Messages found:|.
-
     " the texts are data inside markup, escaped like every sibling renderer
     " escapes its values: unescaped, `Enter a value for <MATNR>` would lose its
     " token to the frontend sanitizer, which drops an unknown element
-
-
     LOOP AT lt_msg REFERENCE INTO lr_msg.
-
       temp35 = |<li>{ z2ui5_cl_ui5_util_context=>c_escape_html( lr_msg->text ) }</li>|.
       INSERT temp35 INTO TABLE lt_detail_items.
     ENDLOOP.

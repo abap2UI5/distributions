@@ -206,8 +206,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         result = z2ui5_cl_ui5_ajs=>create_empty( ).
         result->touch_array( `/` ).
         " REFERENCE INTO - an argument can be a whole view XML
-
-
         LOOP AT t_arg REFERENCE INTO lr_arg.
           result->push( iv_path = `/`
                         iv_val  = lr_arg->* ).
@@ -216,7 +214,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
           result->push( iv_path = `/`
                         iv_val  = opt ).
         ENDIF.
-
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -253,7 +250,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     DATA temp10 TYPE z2ui5_if_ui5_types=>ty_s_system_action.
 
     slot_reset( slot ).
-
     CLEAR temp10.
     temp10-slot = slot.
     temp10-method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
@@ -295,13 +291,9 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " model switch and page transition. An option the caller left alone
         " is absent, never sent as an empty value - so a frontend that knows
         " no transition reads a display exactly as before.
-
         temp11 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
         li_opt = temp11.
-
         CLEAR temp12.
-
         temp13-name = `id`.
         temp13-val = id.
         INSERT temp13 INTO TABLE temp12.
@@ -336,7 +328,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                       name = `navBack`
                       val  = nav_back ).
 
-
         CLEAR temp14.
         temp14-slot = slot.
         temp14-method = z2ui5_if_ui5_types=>cs_slot_action-display.
@@ -344,7 +335,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         temp14-options = li_opt.
         INSERT temp14
                INTO TABLE mo_action->ms_next-t_action_front.
-
 
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -369,8 +359,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     TRY.
         result = z2ui5_cl_ui5_ajs=>create_empty( ).
         " REFERENCE INTO - a row carries the whole view XML
-
-
         LOOP AT mo_action->ms_next-t_action_front REFERENCE INTO lr_action.
           IF lr_action->method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
             result->set_boolean( iv_path = |/{ lr_action->slot }/DESTROY|
@@ -386,7 +374,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                          iv_val  = lr_action->options ).
           ENDIF.
         ENDLOOP.
-
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -410,9 +397,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     TRY.
         " only what is actually set travels - an absent option reads exactly
         " like the empty value it would otherwise carry
-
         temp16 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
         li_opt = temp16.
         set_opt_bool( json = li_opt
                       name = `setAppStateActive`
@@ -420,9 +405,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         set_opt_bool( json = li_opt
                       name = `checkNavAppCall`
                       val  = ls_nav-check_nav_app_call ).
-
         CLEAR temp17.
-
         temp18-name = `setPushState`.
         temp18-val = ls_nav-set_push_state.
         INSERT temp18 INTO TABLE temp17.
@@ -451,7 +434,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
           result = li_opt.
         ENDIF.
 
-
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -470,9 +452,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         DATA lx_json TYPE REF TO z2ui5_cx_ui5_ajs_error.
 
     TRY.
-
         temp19 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
         li_opt = temp19.
 
         " Only what the app actually set travels. sap.m.MessageToast owns a
@@ -493,16 +473,13 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
 
         " sap.m.MessageToast is a global object, so the toast rides the
         " generic whitelisted global call
-
         CLEAR temp20.
         INSERT z2ui5_if_ui5_types=>cs_global_target-message_toast INTO TABLE temp20.
         INSERT `show` INTO TABLE temp20.
-
         temp1 = text.
         INSERT temp1 INTO TABLE temp20.
         queue_app( t_arg = temp20
                    opt   = li_opt ).
-
 
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -532,9 +509,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         temp22 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
         li_opt = temp22.
 
         " only what the app actually set travels - every MessageBox method
@@ -547,9 +522,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " option object of a CONTROL_GLOBAL MESSAGE_BOX call - which is the
         " very object built here, so both ways meet in showBox( ). The icon
         " is a parameter: an app decides it
-
         CLEAR temp23.
-
         temp24-name = `title`.
         temp24-val = ls_msg-title.
         INSERT temp24 INTO TABLE temp23.
@@ -582,14 +555,12 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
 
         " sap.m.MessageBox is a global too - and its display methods are the
         " box types, so the type IS the method of the global call
-
         CLEAR temp25.
         INSERT z2ui5_if_ui5_types=>cs_global_target-message_box INTO TABLE temp25.
         INSERT ls_msg-type INTO TABLE temp25.
         INSERT ls_msg-text INTO TABLE temp25.
         queue_app( t_arg = temp25
                    opt   = li_opt ).
-
 
       CATCH z2ui5_cx_ui5_ajs_error INTO lx_json.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -636,7 +607,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     " CX_SY_CONVERSION_OVERFLOW out of a method whose only CATCH is the
     " ajson one (check_int_digits)
     IF z2ui5_cl_ui5_util_context=>check_int_digits( val ) = abap_true.
-
       temp27 = condense( val ).
       json->set_integer( iv_path = |/{ name }|
                          iv_val  = temp27 ).

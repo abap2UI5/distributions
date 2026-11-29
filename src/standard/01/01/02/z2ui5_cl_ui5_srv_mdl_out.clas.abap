@@ -353,18 +353,15 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
       TRY.
-
           lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
 
       ASSIGN lr_ref->* TO <val>.
-
       CREATE DATA lr_copy LIKE <val>.
       ASSIGN lr_copy->* TO <copy>.
       <copy> = <val>.
-
       CLEAR temp111.
       temp111-name = lr_attri->name.
       temp111-o_data = lr_copy.
@@ -392,14 +389,12 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       " main_snapshot leaves it out, and asking the snapshot about it first
       " would read as "bound anew" and push the whole model on every roundtrip
       TRY.
-
           lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
 
       " bound by this main( ): the client holds no value for it yet
-
       READ TABLE snapshot REFERENCE INTO lr_snap WITH TABLE KEY name = lr_attri->name.
       IF sy-subrc <> 0.
         result = abap_true.
@@ -438,20 +433,14 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         " same either way; the path leaf (name_client) is upper case by
         " construction (attribute names come from RTTI), so the mapping is
         " a no-op on it
-
         temp113 ?= z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
-
         li_ajson_result = temp113.
         " the scratch instance for a filtered attribute - created when the
         " first such attribute asks for it
 
-
         " the fast path (json_fast_set): a bound table of flat rows is
         " written as text directly and spliced into the stringified tree
         " afterwards - its tokens and their JSON live here
-
-
-
 
         LOOP AT mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
              WHERE bind = abap_true
@@ -459,12 +448,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                    AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
           TRY.
-
               lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
             CATCH cx_root.
               CONTINUE.
           ENDTRY.
-
 
           ASSIGN lr_ref->* TO <val>.
 
@@ -510,7 +497,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
           " the two token roads - the fast path, then the namespaced one
           IF check_json_token_path( lr_attri ) = abap_true.
-
             json_fast_set( EXPORTING ir_ref    = lr_ref
                                      ir_attri  = lr_attri
                                      io_result = li_ajson_result
@@ -550,7 +536,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         json_fast_splice( EXPORTING is_fast = ls_fast
                           CHANGING  cv_json = result ).
 
-
       CATCH cx_root INTO x.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -566,9 +551,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       ci_default = z2ui5_cl_ui5_ajs=>create_empty(
                        ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
     ENDIF.
-
     ajson = ci_default.
-
 
     ASSIGN ir_ref->* TO <val>.
     ajson->set( iv_ignore_empty = abap_false
@@ -619,7 +602,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     DATA lv_json TYPE string.
 
     ev_taken = abap_false.
-
     lv_json = attri_json_fast( ir_ref ).
     IF lv_json IS INITIAL.
       RETURN.
@@ -646,12 +628,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     IF cs_fast-uuid IS INITIAL.
       cs_fast-uuid = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     ENDIF.
-
     CLEAR temp115.
     temp115-token = |z2ui5-fast-{ cs_fast-uuid }-{ lines( cs_fast-t_token ) + 1 }|.
     temp115-json = iv_json.
     temp115-path = iv_path.
-
     ls_token = temp115.
     INSERT ls_token INTO TABLE cs_fast-t_token.
     io_result->set( iv_path = iv_path
@@ -672,13 +652,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     ASSIGN ir_ref->* TO <val>.
     " the scratch is the result's twin - the same mapping, the same
     " options - so every node is the one the result would have held
-
     temp116 ?= z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
-
     li_scratch = temp116.
     li_scratch->set( iv_ignore_empty = abap_false
                      iv_path         = `/`
@@ -722,11 +699,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     CASE is_node-type.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
         INSERT `[` INTO TABLE ct_buffer.
-
         lv_path = is_node-path && is_node-name && `/`.
-
         lv_first = abap_true.
-
         LOOP AT it_tree INTO ls_item USING KEY array_index WHERE path = lv_path.
           IF lv_first = abap_false.
             INSERT `,` INTO TABLE ct_buffer.
@@ -744,7 +718,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                         CHANGING  ct_buffer = ct_buffer ).
         INSERT `}` INTO TABLE ct_buffer.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-string.
-
         temp117 = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( is_node-value ) }"|.
         INSERT temp117 INTO TABLE ct_buffer.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-null.
@@ -769,8 +742,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         DATA temp121 LIKE LINE OF ct_buffer.
     lt_member = json_ns_object_members( it_tree = it_tree
                                               iv_path = iv_path ).
-
-
     LOOP AT lt_member REFERENCE INTO lr_member.
       " the members are sorted by key and sub, so a namespace's members
       " follow each other and its object closes at the first other key
@@ -783,16 +754,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       ENDIF.
       lv_first = abap_false.
       IF lr_member->sub IS INITIAL.
-
         temp119 = |"{ lr_member->key }":|.
         INSERT temp119 INTO TABLE ct_buffer.
       ELSEIF lr_member->key = lv_group.
-
         temp120 = |"{ lr_member->sub }":|.
         INSERT temp120 INTO TABLE ct_buffer.
       ELSE.
         lv_group = lr_member->key.
-
         temp121 = |"{ lr_member->key }":\{"{ lr_member->sub }":|.
         INSERT temp121 INTO TABLE ct_buffer.
       ENDIF.
@@ -813,7 +781,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     DATA ls_node LIKE LINE OF it_tree.
       DATA ls_member TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_ns_member.
     LOOP AT it_tree INTO ls_node WHERE path = iv_path. "#EC CI_SORTSEQ
-
       ls_member = ns_member( ls_node-name ).
       ls_member-node = ls_node.
       INSERT ls_member INTO TABLE result.
@@ -852,7 +819,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     IF lt_ns IS INITIAL.
       RETURN.
     ENDIF.
-
     LOOP AT lt_ns INTO lv_ns.
       DELETE ct_member WHERE key = lv_ns AND sub IS INITIAL. "#EC CI_SORTSEQ
     ENDLOOP.
@@ -888,14 +854,11 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       SPLIT lr_fast->path AT `/` INTO TABLE lt_segment.
       DELETE lt_segment WHERE table_line IS INITIAL.
       " the parents only - the last segment is the token's own node
-
       lv_last = lines( lt_segment ).
       DELETE lt_segment INDEX lv_last.
       CLEAR lv_path.
-
       LOOP AT lt_segment INTO lv_segment.
         lv_path = |{ lv_path }/{ lv_segment }|.
-
         lv_type = io_result->get_node_type( lv_path ).
         IF lv_type <> z2ui5_if_ui5_ajs_types=>node_type-object
             AND lv_type <> z2ui5_if_ui5_ajs_types=>node_type-array.
@@ -944,31 +907,19 @@ DATA lt_used TYPE temp1.
       RETURN.
     ENDIF.
 
-
-
-
-
-
-
     lv_start = |"z2ui5-fast-{ is_fast-uuid }-|.
-
     lv_start_len = strlen( lv_start ).
-
     lv_pos = 0.
-
     lv_found = 0.
 
     DO.
-
       lv_off = find( val = cv_json
                            sub = lv_start
                            off = lv_pos ).
       IF lv_off < 0.
         EXIT.
       ENDIF.
-
       lv_num_off = lv_off + lv_start_len.
-
       lv_end = find( val = cv_json
                            sub = `"`
                            off = lv_num_off ).
@@ -1000,7 +951,6 @@ DATA lt_used TYPE temp1.
       ENDIF.
       " never empty: a token is a member's value, so the document has at
       " least `{"NAME":` before the first one and `,"NAME":` between two
-
       temp2 = substring( val = cv_json off = lv_pos len = lv_off - lv_pos ).
       INSERT temp2 INTO TABLE lt_piece.
       INSERT <fast>-json INTO TABLE lt_piece.
@@ -1012,7 +962,6 @@ DATA lt_used TYPE temp1.
     " twice, is a document with a table missing, and that must be loud.
     " Not counted: the tokens json_fast_check marked lost - a later
     " attribute replaced them, as it replaces the general road's value
-
     lv_expected = 0.
     LOOP AT is_fast-t_token TRANSPORTING NO FIELDS WHERE lost = abap_false. "#EC CI_SORTSEQ
       lv_expected = lv_expected + 1.
@@ -1025,7 +974,6 @@ DATA lt_used TYPE temp1.
     ENDIF.
 
     " what follows the last token - at least the closing brace
-
     temp3 = substring( val = cv_json off = lv_pos ).
     INSERT temp3 INTO TABLE lt_piece.
     cv_json = concat_lines_of( lt_piece ).
@@ -1052,7 +1000,6 @@ DATA lt_used TYPE temp1.
     " of its namespace, as json_ns_text writes it on the general road - so
     " a row template can bind it relatively. Every other row keeps the
     " text it always had
-
     lt_member = json_ns_members( lt_comp ).
 
     IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
@@ -1066,7 +1013,6 @@ DATA lt_used TYPE temp1.
     " decided by RTTI first: ASSIGN to a typed field symbol dumps on a
     " system when the kinds differ (abap-check, section 5)
     ASSIGN ir_ref->* TO <tab>.
-
     LOOP AT <tab> ASSIGNING <row>.
       INSERT json_row( is_row    = <row>
                        it_member = lt_member ) INTO TABLE lt_row.
@@ -1091,7 +1037,6 @@ DATA lt_used TYPE temp1.
       WHEN `S`.
         result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
       WHEN `D`.
-
         IF iv_cell IS INITIAL.
           temp124 = `""`.
         ELSE.
@@ -1099,7 +1044,6 @@ DATA lt_used TYPE temp1.
         ENDIF.
         result = temp124.
       WHEN `T`.
-
         IF iv_cell IS INITIAL.
           temp125 = `""`.
         ELSE.
@@ -1107,7 +1051,6 @@ DATA lt_used TYPE temp1.
         ENDIF.
         result = temp125.
       WHEN `B`.
-
         IF iv_cell IS NOT INITIAL.
           temp126 = `true`.
         ELSE.
@@ -1149,9 +1092,7 @@ DATA lt_used TYPE temp1.
     IF strlen( iv_text ) <= 15.
       RETURN.
     ENDIF.
-
     lv_digits = to_upper( iv_text ).
-
     lv_exp = find( val = lv_digits
                          sub = `E` ).
     IF lv_exp >= 0.
@@ -1170,7 +1111,6 @@ DATA lt_used TYPE temp1.
                             sub = `0` ).
     lv_digits = shift_right( val = lv_digits
                              sub = `0` ).
-
     temp1 = boolc( strlen( lv_digits ) > 15 ).
     result = temp1.
 
@@ -1234,15 +1174,12 @@ DATA lt_used TYPE temp1.
         " a structure - and not the target of a reference, which ajson
         " writes in its place: references are not followed, like
         " rtti_check_wide_numbers does not follow them
-
         lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
         IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
             AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
           RETURN.
         ENDIF.
-
         lt_member = io_json->members( iv_path ).
-
         LOOP AT lt_member INTO lv_member.
           " a member named with a namespace (`/ABC/FIELD`) is no path ajson
           " can address - left as it is
@@ -1252,7 +1189,6 @@ DATA lt_used TYPE temp1.
                                     sub = `/` ) >= 0.
             CONTINUE.
           ENDIF.
-
 GET REFERENCE OF <comp> INTO temp127.
 json_quote_lossy( io_json = io_json
                             iv_path = |{ iv_path }/{ lv_member }|
@@ -1266,9 +1202,7 @@ json_quote_lossy( io_json = io_json
         ENDIF.
         " ajson numbers the items in the order the table is read, from 1
         ASSIGN ir_ref->* TO <tab>.
-
         LOOP AT <tab> ASSIGNING <row>.
-
 GET REFERENCE OF <row> INTO temp128.
 json_quote_lossy( io_json = io_json
                             iv_path = |{ iv_path }/{ sy-tabix }|
@@ -1285,7 +1219,6 @@ json_quote_lossy( io_json = io_json
     DATA lr_comp LIKE REF TO temp129.
       DATA ls_member TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_ns_member.
     LOOP AT it_comp REFERENCE INTO lr_comp.
-
       ls_member = ns_member( lr_comp->name ).
       ls_member-json_kind = lr_comp->json_kind.
       INSERT ls_member INTO TABLE result.
@@ -1318,31 +1251,28 @@ json_quote_lossy( io_json = io_json
             val = |MODEL_FAST_PATH_COMPONENT_LOST - internal error while serializing a bound table: column | &&
                   |'{ lr_member->name }' is missing from its own row. This is a framework defect, not an app error - please report it|.
       ENDIF.
-
       lv_text = json_cell( iv_cell = <cell>
                                  iv_kind = lr_member->json_kind ).
       " the members are sorted by key and sub, so a namespace's columns
       " follow each other and its object closes at the first other key
       IF lv_group IS NOT INITIAL AND lr_member->key <> lv_group.
-
-        temp131 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner sep = `,` ) }\}|.
+        temp131 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+sep = `,` ) }\}|.
         INSERT temp131 INTO TABLE lt_member.
         CLEAR: lv_group, lt_inner.
       ENDIF.
       IF lr_member->sub IS INITIAL.
-
         temp132 = |"{ lr_member->key }":{ lv_text }|.
         INSERT temp132 INTO TABLE lt_member.
       ELSE.
         lv_group = lr_member->key.
-
         temp133 = |"{ lr_member->sub }":{ lv_text }|.
         INSERT temp133 INTO TABLE lt_inner.
       ENDIF.
     ENDLOOP.
     IF lv_group IS NOT INITIAL.
-
-      temp134 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner sep = `,` ) }\}|.
+      temp134 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+sep = `,` ) }\}|.
       INSERT temp134 INTO TABLE lt_member.
     ENDIF.
     result = `{` && concat_lines_of( table = lt_member
@@ -1361,7 +1291,6 @@ json_quote_lossy( io_json = io_json
     DATA temp135 TYPE string.
     DATA lv_json TYPE string.
     temp135 = iv_json.
-
     lv_json = condense( temp135 ).
     IF lv_json IS INITIAL.
       io_result->set_null( iv_path ).
@@ -1389,19 +1318,15 @@ json_quote_lossy( io_json = io_json
 
     " the total as the app holds it now - read from its attribute when it
     " passed one, the value of the last render otherwise
-
     lv_total = ir_attri->window_total.
     IF ir_attri->window_total_name IS NOT INITIAL.
       TRY.
-
           lr_total = mo_model->attri_get_val_ref( ir_attri->window_total_name ).
-
           ASSIGN lr_total->* TO <total>.
           lv_total = <total>.
         CATCH cx_root ##NO_HANDLER.
       ENDTRY.
     ENDIF.
-
 
     lv_meta = |/{ z2ui5_if_ui5_types=>cv_window_model_key }{ ir_attri->name_client }|.
     io_result->set( iv_path = |{ lv_meta }/TOTAL|

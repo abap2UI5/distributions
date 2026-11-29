@@ -231,9 +231,7 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
             " one call into the exit's POST config: the monitor switch, the
             " draft cleanup and the error response read the same answer
             " (z2ui5_cl_ui5_user_exit=>config_http_post)
-
             CLEAR temp72.
-
             ls_config_post = temp72.
             z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
 
@@ -271,7 +269,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
               " Nothing but the framework's own frontend sends HEAD to this
               " node, so the generic-client reading of HEAD has no consumer
               " to serve.
-
               lv_terminate = mo_server->get_header_field( `sap-terminate` ).
               IF to_lower( lv_terminate ) = `session`.
                 mo_server->set_session_stateful( 0 ).
@@ -285,7 +282,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
           WHEN OTHERS.
             ms_res = _dispatch( ms_req ).
         ENDCASE.
-
 
       CATCH cx_root INTO lx_fatal.
         ms_res = _error_response( val    = lx_fatal
@@ -313,9 +309,7 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
 
     " prefer Origin, fall back to Referer - the same order as the rule
     " below, so the second header is read only when the first is absent
-
     lv_origin = mo_server->get_header_field( `origin` ).
-
     IF lv_origin IS INITIAL.
       lv_referer = mo_server->get_header_field( `referer` ).
     ENDIF.
@@ -336,18 +330,15 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " (z2ui5_if_ui5_exit=>ty_s_http_config_post-check_trust_forwarded_host).
     " The header is client-suppliable, so an installation without such a
     " proxy stops trusting it via that switch
-
     IF is_config-check_trust_forwarded_host = abap_true.
       temp73 = mo_server->get_header_field( `x-forwarded-host` ).
     ELSE.
       CLEAR temp73.
     ENDIF.
-
     lv_host = temp73.
     IF lv_host IS INITIAL.
       lv_host = mo_server->get_header_field( `host` ).
     ELSE.
-
       SPLIT lv_host AT `,` INTO lv_host lv_rest_hosts ##NEEDED.
     ENDIF.
 
@@ -369,13 +360,11 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
 
     " prefer Origin (sent on every cross-origin POST and on same-origin
     " fetch), fall back to Referer when Origin is absent
-
     IF origin IS NOT INITIAL.
       temp74 = origin.
     ELSE.
       temp74 = referer.
     ENDIF.
-
     lv_source = temp74.
 
     " lenient: nothing to compare -> allow (do not lock out proxies/old
@@ -383,7 +372,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     IF lv_source IS INITIAL OR host IS INITIAL.
       RETURN.
     ENDIF.
-
 
     temp1 = boolc( z2ui5_cl_ui5_util_context=>url_get_authority( lv_source ) <> z2ui5_cl_ui5_util_context=>url_get_authority( host ) ).
     result = temp1.
@@ -400,7 +388,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
       " the dynamic ASSIGN cast, and REF TO if_http_response is not
       " IDENTICAL to REF TO object - a real stack raises an uncatchable
       " casting error there, the MOVE below widens legally instead
-
       " IS ASSIGNED, not sy-subrc (#1937 - see
       " z2ui5_cl_ui5_util_context=>unassign_data): a successful dynamic
       " ASSIGN does not reset sy-subrc on every release, and a stale 4 here
@@ -479,10 +466,8 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     DATA lv_contextid TYPE string.
     temp2 = boolc( ms_req-method = `GET` AND z2ui5_cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
     lv_bundle = temp2.
-
     lv_etag_get = ``.
     IF ms_req-method = `GET` AND ( ms_res-status_code = 200 OR ms_res-status_code = 304 ).
-
       IF lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true.
         temp75 = z2ui5_cl_ui5_http_get=>_cci_etag( ms_req-t_params ).
       ELSEIF lv_bundle = abap_true.
@@ -515,7 +500,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " (or one that raises, which costs its headers) dropped it from every
     " response, the 500 bodies with exception text included. It is never
     " wrong for any of these bodies; the exit's headers below still follow.
-
     IF ms_res-status_code >= 400.
       temp76 = `text/plain; charset=UTF-8`.
     ELSEIF lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_css_request( ms_req-t_params ) = abap_true.
@@ -527,7 +511,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     ELSE.
       temp76 = `application/json; charset=UTF-8`.
     ENDIF.
-
     lv_content_type = temp76.
     mo_server->set_header_field( n = `content-type`
                                  v = lv_content_type ).
@@ -596,7 +579,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
                            reason = ms_res-status_reason ).
 
     " transform cookie into header-based contextid handling
-
     IF ms_res-s_stateful-switched = abap_true.
       mo_server->set_session_stateful( ms_res-s_stateful-active ).
       IF mo_server->get_header_field( `sap-contextid-accept` ) = `header`.
@@ -632,7 +614,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
         " a raising exit costs its headers, not the response
     ENDTRY.
 
-
     LOOP AT lt_header INTO ls_header.
       " a policy the exit sends as a header (the enforcing one or the
       " -Report-Only one) has to allow the shell's inline script by its hash
@@ -656,7 +637,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " Only the sticky-handler bookkeeping at the end has its own catch, which
     " must never turn an already successful response into a 500
     IF so_sticky_handler IS NOT BOUND.
-
       CREATE OBJECT lo_post TYPE z2ui5_cl_ui5_handler EXPORTING VAL = is_req-body.
     ELSE.
       lo_post = so_sticky_handler.
@@ -668,7 +648,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " z2ui5_cl_ui5_handler->mv_session_sticky); the app switches the session
     " on again with set_session_stateful( ), which a stale flag would turn
     " into a no-op
-
     temp3 = boolc( so_sticky_handler IS BOUND ).
     lo_post->mv_session_sticky = temp3.
 
@@ -690,7 +669,6 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " "CX_STATIC_CHECK not caught or declared" for the extended check (the
     " static type could be one), while CLEANUP runs on the way out to the
     " handler in _dispatch( ) and lets the original exception pass untouched
-
     lo_action_before = lo_post->mo_action.
     TRY.
         result = result.
@@ -739,7 +717,6 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
 
         result = _dispatch( is_req ).
 
-
       CATCH cx_root INTO lx.
         result = _error_response( val    = lx
                                   method = is_req-method ).
@@ -782,7 +759,6 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
             result-status_reason = `Method Not Allowed`.
         ENDCASE.
 
-
       CATCH cx_root INTO lx.
         result = _error_response( val    = lx
                                   method = is_req-method ).
@@ -819,9 +795,7 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
     " The request's POST config, which the exit has usually answered
     " already (the CSRF gate) - then this is no call into customer code at
     " all. An exit that raised was not remembered and is asked again here.
-
     CLEAR temp77.
-
     ls_config_post = temp77.
     TRY.
         z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
@@ -837,7 +811,6 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
     " source position, kernel id and exception attributes), not just the
     " outermost message: a MOVE_CAST or a failed dynamic call says nothing
     " without the cause below it
-
     IF ls_config_post-check_hide_error_details = abap_true.
       lv_body = `Internal Server Error`.
     ELSE.

@@ -54,12 +54,10 @@ CLASS ltcl_box_format IMPLEMENTATION.
     DATA temp2 LIKE LINE OF temp1.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     CLEAR temp1.
-
     temp2-text = `boom`.
     temp2-type = `E`.
     INSERT temp2 INTO TABLE temp1.
     lt_msg = temp1.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lt_msg ).
 
@@ -86,7 +84,6 @@ CLASS ltcl_box_format IMPLEMENTATION.
     DATA temp5 TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
     DATA temp6 LIKE LINE OF temp5.
     CLEAR temp3.
-
     temp4-text = `first`.
     temp4-type = `W`.
     INSERT temp4 INTO TABLE temp3.
@@ -94,7 +91,6 @@ CLASS ltcl_box_format IMPLEMENTATION.
     temp4-type = `E`.
     INSERT temp4 INTO TABLE temp3.
     lt_msg = temp3.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lt_msg ).
 
@@ -108,9 +104,7 @@ CLASS ltcl_box_format IMPLEMENTATION.
 
     " a warning outranks success and information wherever it stands, and
     " between those two the first one decides
-
     CLEAR temp5.
-
     temp6-text = `a`.
     temp6-type = `S`.
     INSERT temp6 INTO TABLE temp5.
@@ -143,7 +137,6 @@ CLASS ltcl_box_format IMPLEMENTATION.
     DATA temp8 LIKE LINE OF temp7.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     CLEAR temp7.
-
     temp8-text = `Enter a value for <MATNR>`.
     temp8-type = `E`.
     INSERT temp8 INTO TABLE temp7.
@@ -151,7 +144,6 @@ CLASS ltcl_box_format IMPLEMENTATION.
     temp8-type = `E`.
     INSERT temp8 INTO TABLE temp7.
     lt_msg = temp7.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lt_msg ).
 
@@ -188,13 +180,11 @@ CLASS ltcl_box_format IMPLEMENTATION.
       CATCH z2ui5_cx_ui5_util_error INTO lx ##NO_HANDLER.
     ENDTRY.
 
-
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lx ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = ls_box-skip ).
     cl_abap_unit_assert=>assert_equals( exp = `Error`
                                         act = ls_box-title ).
-
     temp1 = boolc( ls_box-text CS `Posting failed` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp1 ).
 
@@ -207,7 +197,6 @@ CLASS ltcl_box_format IMPLEMENTATION.
     DATA lo_carrier TYPE REF TO ltcl_msg_carrier.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     CREATE OBJECT lo_carrier TYPE ltcl_msg_carrier.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lo_carrier ).
 
@@ -237,12 +226,10 @@ DATA lt_row TYPE temp1.
     DATA temp10 LIKE LINE OF temp9.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     CLEAR temp9.
-
     temp10-carrid = `LH`.
     temp10-seats = 12.
     INSERT temp10 INTO TABLE temp9.
     lt_row = temp9.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( lt_row ).
 
@@ -267,9 +254,7 @@ DATA lt_row TYPE temp1.
     CLEAR temp11.
     temp11-name = `Ada`.
     temp11-item = `0010`.
-
     ls_row = temp11.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_format_msg( ls_row ).
 
@@ -293,14 +278,12 @@ DATA lt_row TYPE temp1.
     DATA temp13 LIKE LINE OF temp12.
     DATA lt_rows LIKE temp12.
     CLEAR temp12.
-
     temp13-id = `0001`.
     temp13-name = `Ada`.
     INSERT temp13 INTO TABLE temp12.
     temp13-id = `0002`.
     temp13-name = `Alan`.
     INSERT temp13 INTO TABLE temp12.
-
     lt_rows = temp12.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_srv_message=>box_format_msg( lt_rows )-skip ).
@@ -323,7 +306,6 @@ DATA lt_row TYPE temp2.
     DATA temp14 LIKE lt_row.
     DATA temp15 LIKE LINE OF temp14.
     CLEAR temp14.
-
     temp15-type = `E`.
     temp15-name = `Ada`.
     INSERT temp15 INTO TABLE temp14.
@@ -405,14 +387,12 @@ CLASS ltcl_text_default IMPLEMENTATION.
     temp19-no = `042`.
     cl_abap_unit_assert=>assert_initial(
         z2ui5_cl_ui5_srv_message=>text_default( temp19 ) ).
-
     CLEAR temp20.
     temp20-type = `S`.
     temp20-id = `ZFOO`.
     temp20-no = `042`.
     cl_abap_unit_assert=>assert_initial(
         z2ui5_cl_ui5_srv_message=>text_default( temp20 ) ).
-
     CLEAR temp21.
     temp21-id = `ZFOO`.
     temp21-no = `042`.
@@ -432,7 +412,6 @@ CLASS ltcl_text_default IMPLEMENTATION.
     temp22-no = `001`.
     cl_abap_unit_assert=>assert_not_initial(
         z2ui5_cl_ui5_srv_message=>text_default( temp22 ) ).
-
     CLEAR temp23.
     temp23-type = `X`.
     temp23-id = `ZFOO`.
@@ -571,13 +550,10 @@ CLASS ltcl_box_resolve IMPLEMENTATION.
     DATA lt_ret LIKE temp24.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     CLEAR temp24.
-
     temp25-type = `W`.
     temp25-message = `Check the dates`.
     INSERT temp25 INTO TABLE temp24.
-
     lt_ret = temp24.
-
 
     ls_box = z2ui5_cl_ui5_srv_message=>box_resolve( text    = lt_ret
                                                           type    = `error`

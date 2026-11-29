@@ -185,7 +185,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |string   |str    |abc                     |  |0' ).
 
-
     lt_act = mo_cut->parse( '{"string": "abc"}' ).
     cl_abap_unit_assert=>assert_equals(
       act = lt_act
@@ -197,7 +196,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |number   |num    |123                     |  |0' ).
 
-
     lt_act = mo_cut->parse( '{"number": 123}' ).
     cl_abap_unit_assert=>assert_equals(
       act = lt_act
@@ -208,7 +206,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     DATA lt_act TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_tt.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |float    |num    |123.45                  |  |0' ).
-
 
     CREATE OBJECT mo_cut.
     lt_act = mo_cut->parse( '{"float": 123.45}' ).
@@ -222,7 +219,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |boolean  |bool   |true                    |  |0' ).
 
-
     lt_act = mo_cut->parse( '{"boolean": true}' ).
     cl_abap_unit_assert=>assert_equals(
       act = lt_act
@@ -233,7 +229,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     DATA lt_act TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_tt.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |false    |bool   |false                   |  |0' ).
-
 
     lt_act = mo_cut->parse( '{"false": false}' ).
     cl_abap_unit_assert=>assert_equals(
@@ -246,7 +241,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |null     |null   |                        |  |0' ).
 
-
     lt_act = mo_cut->parse( '{"null": null}' ).
     cl_abap_unit_assert=>assert_equals(
       act = lt_act
@@ -257,7 +251,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     DATA lt_act TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_tt.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |date     |str    |2020-03-15              |  |0' ).
-
 
     lt_act = mo_cut->parse( '{"date": "2020-03-15"}' ).
     cl_abap_unit_assert=>assert_equals(
@@ -270,8 +263,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     DATA lv_xstr TYPE xstring.
     mo_nodes->add( '                 |         |object |                        |  |1' ).
     mo_nodes->add( '/                |string   |str    |abc                     |  |0' ).
-
-
 
 
     lv_xstr = '7B22737472696E67223A2022616263227D0A'.
@@ -288,8 +279,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '/                |string   |str    |abc                     |  |0' ).
 
 
-
-
     lv_str = `{"string": "abc"}`.
     lt_act = mo_cut->parse( lv_str ).
     cl_abap_unit_assert=>assert_equals(
@@ -303,8 +292,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( '                 |         |object |                        |  |2' ).
     mo_nodes->add( '/                |string   |str    |abc                     |  |0' ).
     mo_nodes->add( '/                |number   |num    |123                     |  |0' ).
-
-
 
 
     INSERT `{` INTO TABLE lt_json.
@@ -546,8 +533,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( |/                \|one/two/slash    \|num    \|7                       \|  \|0| ).
 
 
-
-
     lv_str = '{ "a\\backslash": 1, "contains/slash": 2,'
           && ' "quoted\"text\"": 4, "line\nfeed": 5, "with\ttab": 6,'
           && ' "one/two/slash": 7 }'.
@@ -577,8 +562,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( |/one\ttwo\tslash/\|g                \|num    \|7                       \|  \|0| ). " tab!
 
 
-
-
     lv_str = '{ "a\\backslash": { "a": 1 }, "contains/slash": { "b": 2 },'
           && ' "quoted\"text\"": { "d": 4 },'
           && ' "line\nfeed": { "e": 5 }, "with\ttab": { "f": 6 },'
@@ -603,8 +586,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( |/                \|g                \|str    \|one/two/slash           \|  \|0| ).
 
 
-
-
     lv_str = '{ "a": "a\\backslash", "b": "contains/slash",'
           && ' "d": "quoted\"text\"", "e": "line\nfeed", "f": "with\ttab",'
           && ' "g": "one/two/slash" }'.
@@ -627,7 +608,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     DATA lv_str TYPE string.
 
     TRY.
-
         lv_fm_name = `CL_ABAP_CONV_IN_CE`.
         CALL METHOD (lv_fm_name)=>uccpi
         EXPORTING
@@ -636,9 +616,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
           char = lv_uchar.
       CATCH cx_sy_dyn_call_illegal_class.
         " no CL_ABAP_CONV_IN_CE in ABAP Cloud: U+1234 is E188B4 in UTF-8
-
-
-
         lv_utf8 = 'E188B4'.
         TRY.
             lv_fm_name = `CL_ABAP_CONV_CODEPAGE`.
@@ -665,8 +642,6 @@ CLASS ltcl_parser_test IMPLEMENTATION.
     mo_nodes->add( |/unicode{ lv_uchar }/       \|c                \|num    \|3                       \|  \|0| ).
     " in value
     mo_nodes->add( |/                \|c                \|str    \|unicode{ lv_uchar }                \|  \|0| ).
-
-
 
 
     lv_str = '{ "unicode\u1234": 3,'
@@ -1637,7 +1612,6 @@ CLASS ltcl_reader_test IMPLEMENTATION.
 
     " negative
 
-
     CREATE OBJECT lo_nodes.
     lo_nodes->add( '  |         |object |                        | |1' ).
     lo_nodes->add( '/ |a        |str    |abc                     | |0' ).
@@ -1946,7 +1920,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
       exp = '111111' ).
 
 
-
     CREATE OBJECT lo_nodes.
     lo_nodes->add( '       |           |str    || ' ).
 
@@ -2130,7 +2103,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
       CHANGING
         c_container = ls_mock ).
 
-
     ls_elem-a = 'One'.
     APPEND ls_elem TO ls_exp-tab.
     ls_elem-a = 'Two'.
@@ -2223,7 +2195,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
       CHANGING
         c_container = lt_mock ).
 
-
     ls_elem-a = 'One'.
     ls_elem-b = 1.
     INSERT ls_elem INTO TABLE lt_exp.
@@ -2261,7 +2232,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
       CHANGING
         c_container = lt_mock ).
 
-
     ls_elem-a = 'One'.
     ls_elem-b = 1.
     INSERT ls_elem INTO TABLE lt_exp.
@@ -2286,7 +2256,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
         DATA lt_hashed TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
 
     CREATE OBJECT lo_cut.
-
 
 
     TRY.
@@ -2375,7 +2344,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
     ENDTRY.
 
     TRY.
-
         CREATE OBJECT lo_nodes.
         lo_nodes->add( '      |     |array  |      | ' ).
         lo_nodes->add( '/     |a    |str    |hello |1' ).
@@ -2393,7 +2361,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
     ENDTRY.
 
     TRY.
-
         CREATE OBJECT lo_nodes.
         lo_nodes->add( '      |     |str  |hello      | ' ).
 
@@ -2410,7 +2377,6 @@ CLASS ltcl_json_to_abap IMPLEMENTATION.
     ENDTRY.
 
     TRY.
-
         CREATE OBJECT lo_nodes.
         lo_nodes->add( '            |           |array  |                          | ' ).
         lo_nodes->add( '/           |1          |str    |One                       |1' ).
@@ -3315,7 +3281,6 @@ DATA END OF ls_dummy.
     lo_nodes_exp->add( '/a/2/   |x     |str    |world| |0' ).
 
 
-
     li_writer->push(
       iv_path = '/a'
       iv_val  = ls_dummy ).
@@ -3380,7 +3345,6 @@ DATA END OF ls_dummy.
       iv_val = 123 ).
 
     " touch another node
-
     TRY.
         li_writer->touch_array( iv_path = '/a/1' ).
         cl_abap_unit_assert=>fail( ).
@@ -4273,7 +4237,6 @@ CLASS ltcl_integrated IMPLEMENTATION.
     ENDDO.
     lv_src = lv_src && ']'.
 
-
     li_reader = z2ui5_cl_ui5_ajs=>parse( lv_src ).
     li_reader->to_abap( IMPORTING ev_container = lt_act ).
 
@@ -4302,7 +4265,6 @@ CLASS ltcl_integrated IMPLEMENTATION.
     ENDDO.
     lv_src = lv_src && ']'.
 
-
     li_reader = z2ui5_cl_ui5_ajs=>parse( lv_src ).
     li_reader->to_abap( IMPORTING ev_container = lt_act ).
 
@@ -4326,9 +4288,6 @@ CLASS ltcl_integrated IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = li_reader->get( '/string' )
       exp = 'abc' ).
-
-
-
 
 
     ls_exp-string = 'abc'.
@@ -4652,7 +4611,6 @@ CLASS ltcl_abap_to_json IMPLEMENTATION.
     lo_nodes->add( '/a/     |b     |object |     ||1' ).
     lo_nodes->add( '/a/b/   |c     |object |     ||0' ).
     lo_src->mt_json_tree = lo_nodes->mt_nodes.
-
 
     lt_nodes = lcl_abap_to_json=>convert( iv_data = lo_src ).
 
@@ -5013,7 +4971,6 @@ CLASS ltcl_abap_to_json IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
       act = lt_nodes
       exp = lo_nodes_exp->mt_nodes ).
-
 
     APPEND 'abc' TO lt_strtab.
     APPEND 'bcd' TO lt_strtab.

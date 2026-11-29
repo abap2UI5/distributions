@@ -78,7 +78,6 @@ CLASS z2ui5_cl_ui5_srt_struct IMPLEMENTATION.
       TRY.
           component_rtti-type       ?= <component>-type->get_rtti( ).
         CATCH cx_root.
-
           lv_method = 'GET_BY_KIND'.
           CALL METHOD cl_abap_elemdescr=>(lv_method)
             EXPORTING

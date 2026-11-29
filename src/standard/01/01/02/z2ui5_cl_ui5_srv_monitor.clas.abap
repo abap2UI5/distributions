@@ -89,7 +89,6 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     " request - and is not latched, so the next request asks again instead
     " of remembering the failure for the rest of a sticky session.
     TRY.
-
         lv_class_name = monitor_class_lookup( ).
       CATCH cx_root.
         RETURN.
@@ -113,7 +112,6 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     DATA temp1 TYPE xsdboolean.
 
     gi_monitor = monitor.
-
     temp1 = boolc( monitor IS BOUND ).
     gv_installed = temp1.
     gv_known = gv_installed.
@@ -152,7 +150,6 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     DATA temp16 TYPE string.
     DATA temp17 TYPE z2ui5_cl_ui5_util_context=>ty_s_class_descr.
     lv_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_monitor ).
-
     lt_classes = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
 
     " only one monitor is called, so the pick must not depend on the order
@@ -161,9 +158,7 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     " one after a transport or a system copy
     SORT lt_classes BY classname.
 
-
     CLEAR temp16.
-
     READ TABLE lt_classes INTO temp17 INDEX 1.
     IF sy-subrc = 0.
       temp16 = temp17-classname.

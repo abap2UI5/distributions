@@ -57,12 +57,10 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
     DATA temp2 TYPE z2ui5_if_ui5_types=>ty_s_queued_action.
     DATA ls_action LIKE temp1.
     CLEAR temp1.
-
     READ TABLE mo_action->ms_next-s_action-t_custom INTO temp2 INDEX 1.
     IF sy-subrc = 0.
       temp1 = temp2.
     ENDIF.
-
     ls_action = temp1.
     IF ls_action-o_json IS BOUND.
       result = ls_action-o_json->stringify( ).

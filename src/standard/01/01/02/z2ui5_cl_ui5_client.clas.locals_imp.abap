@@ -35,11 +35,9 @@ CLASS lcl_node_value IMPLEMENTATION.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-number.
         result = z2ui5_cl_ui5_util_json_fl=>check_number_initial( is_node-value ).
       WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
-
         temp1 = boolc( is_node-value = `false` ).
         result = temp1.
       WHEN OTHERS.
-
         temp2 = boolc( is_node-value IS INITIAL ).
         result = temp2.
     ENDCASE.
@@ -96,13 +94,11 @@ CLASS lcl_empty_filter_keep_rows IMPLEMENTATION.
 
     " everything below mirrors the vendored lcl_empty_filter
     IF iv_visit = z2ui5_if_ui5_ajs_filter=>visit_type-value.
-
       temp3 = boolc( lcl_node_value=>check_initial( is_node ) = abap_false ).
       rv_keep = temp3.
     ELSE.
       " children = 0 on open for initially empty nodes and on close for
       " fully filtered ones
-
       temp4 = boolc( is_node-children > 0 ).
       rv_keep = temp4.
     ENDIF.
@@ -155,20 +151,15 @@ DATA lt_parts TYPE temp2.
         DATA temp138 TYPE string.
         DATA temp139 TYPE string.
     LOOP AT it_paths INTO lv_path.
-
       lv_name = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
       " with a trailing one (`/ROWS/MAX/`), which would make the last
       " segment empty and drop the path without a word: the empty segments
       " go, the last one left is the name
       IF lv_name CS `/`.
-
-
         SPLIT lv_name AT `/` INTO TABLE lt_parts.
         DELETE lt_parts WHERE table_line IS INITIAL.
-
         CLEAR temp138.
-
         READ TABLE lt_parts INTO temp139 INDEX lines( lt_parts ).
         IF sy-subrc = 0.
           temp138 = temp139.
@@ -203,15 +194,12 @@ DATA lt_parts TYPE temp2.
     " a method call and the whole class pool fails to compile with "method
     " TO_UPPER is unknown" (#2664). In a plain assignment the built-in is fine
     " on 7.02, so the variable is all it takes.
-
     lv_name = to_upper( is_node-name ).
-
     READ TABLE mt_names WITH KEY table_line = lv_name TRANSPORTING NO FIELDS.
     temp140 = sy-subrc.
     IF NOT temp140 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
-
 
     temp5 = boolc( lcl_node_value=>check_initial( is_node ) = abap_false ).
     rv_keep = temp5.

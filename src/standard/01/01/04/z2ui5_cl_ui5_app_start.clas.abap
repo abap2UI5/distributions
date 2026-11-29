@@ -250,7 +250,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     DATA temp1 TYPE REF TO z2ui5_cl_ui5_app_hi_world.
 
     reset_button_state( ).
-
     CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_app_hi_world.
     ms_home-classname = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( temp1 ).
 
@@ -332,7 +331,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         " typed, so it is shown even where the exit hides error details -
         " raised into the CATCH below, that switch would replace it by a
         " plain sentence (error_text_for_user)
-
         lv_app_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_test ).
         IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = ms_home-classname
                                                                   intf  = lv_app_intf ) = abap_false.
@@ -341,7 +339,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
           " user is told why, under the same text rules as every other
           " failure here, so an exit that hides error details gets the
           " plain sentence
-
           lx_load = z2ui5_cl_ui5_util_context=>rtti_get_class_load_error( ms_home-classname ).
           IF lx_load IS BOUND.
             check_failed( |Class { ms_home-classname } could not be loaded: | &&
@@ -365,7 +362,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         ms_home-class_editable    = abap_false.
         ms_home-link_enabled      = abap_true.
         ms_home-url               = get_app_url( ms_home-classname ).
-
 
       CATCH cx_root INTO lx.
         check_failed( error_text_for_user( ix           = lx
@@ -447,7 +443,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     DATA lv_end TYPE string.
     DATA temp2 TYPE string_table.
     lv_end = |{ strlen( ms_home-classname ) }|.
-
     CLEAR temp2.
     INSERT c_id_input INTO TABLE temp2.
     INSERT lv_end INTO TABLE temp2.
@@ -464,7 +459,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
     view = z2ui5_cl_ui5_view_builder=>factory( ).
 
-
     page = view->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns`         v = `sap.m`
         )->a( n = `xmlns:mvc`     v = `sap.ui.core.mvc`
@@ -479,7 +473,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " no title on the Page: the title row is built as a Bar in its custom
     " header, which is what render_header_toolbar( ) does - see there
     render_header_toolbar( page ).
-
 
     form = create_layout_form( page ).
     render_quickstart( form ).
@@ -523,7 +516,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " 1.71 that silently swallowed the documentation and repository icons,
     " while newer releases showed all of them.
     " No ToolbarSpacer either: contentRight is right-aligned on its own.
-
     toolbar = bar->ele( `contentRight` ).
 
     " what this system is: the information popup. Sliders rather than a
@@ -757,7 +749,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
       lv_href = href.
     ENDIF.
 
-
     row = render_icon_row( form    = form
                                  label   = label
                                  icon    = icon
@@ -805,7 +796,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     DATA lo_draft TYPE REF TO z2ui5_if_ui5_draft_store.
     popup = z2ui5_cl_ui5_view_builder=>factory( ).
 
-
     dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`       v = `sap.m`
         )->a( n = `xmlns:core`  v = `sap.ui.core`
@@ -814,7 +804,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         )->ele( `Dialog`
             )->a( n = `title`       v = `abap2UI5 - System Information`
             )->a( n = `afterClose`  v = client->_event( c_event_close ) ).
-
 
     content = dialog->ele( `content` ).
 
@@ -829,7 +818,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         )->a( n = `type`      v = `Information`
         )->a( n = `showIcon`  v = `true`
         )->a( n = `class`     v = `sapUiSmallMarginBeginEnd sapUiTinyMarginTop` ).
-
 
     form = create_layout_form( content ).
 
@@ -851,7 +839,6 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     render_text( form  = form
                  label = `abap2UI5 Version`
                  text  = z2ui5_if_app=>version ).
-
     lo_draft = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     render_text( form  = form
                  label = `Draft Entries (own/total)`

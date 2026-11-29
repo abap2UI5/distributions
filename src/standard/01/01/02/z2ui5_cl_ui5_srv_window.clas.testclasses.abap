@@ -28,7 +28,6 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `MORE` INTO TABLE temp1.
     INSERT `100` INTO TABLE temp1.
     INSERT `50` INTO TABLE temp1.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request(
         temp1 ).
 
@@ -59,7 +58,6 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `100` INTO TABLE temp3.
     INSERT `50` INTO TABLE temp3.
     INSERT `[{"PATH":"NAME","DESCENDING":true}]` INTO TABLE temp3.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request(
         temp3 ).
 
@@ -69,9 +67,7 @@ CLASS ltcl_test IMPLEMENTATION.
                                         act = ls_req-skip ).
     cl_abap_unit_assert=>assert_equals( exp = 50
                                         act = ls_req-top ).
-
     CLEAR temp5.
-
     temp6-path = `NAME`.
     temp6-descending = abap_true.
     INSERT temp6 INTO TABLE temp5.
@@ -96,23 +92,18 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `50` INTO TABLE temp7.
     INSERT `[{"PATH":"ID"}]` INTO TABLE temp7.
     INSERT `[[["NAME","Contains","ab"]]]` INTO TABLE temp7.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request(
         temp7 ).
 
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_window_reason-filter
                                         act = ls_req-reason ).
     " the sorters of the binding come along - the whole state of the columns
-
     CLEAR temp9.
-
     temp10-path = `ID`.
     INSERT temp10 INTO TABLE temp9.
     cl_abap_unit_assert=>assert_equals( exp = temp9
                                         act = ls_req-t_sort ).
-
     CLEAR temp11.
-
     temp12-group = 1.
     temp12-path = `NAME`.
     temp12-operator = `Contains`.
@@ -136,7 +127,6 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `10` INTO TABLE temp13.
     INSERT `5` INTO TABLE temp13.
     INSERT `[{"PATH":"NAME"}]` INTO TABLE temp13.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request(
         temp13 ).
 
@@ -160,7 +150,6 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `MORE` INTO TABLE temp15.
     INSERT `1 0` INTO TABLE temp15.
     INSERT `9999999999` INTO TABLE temp15.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request(
         temp15 ).
 
@@ -168,7 +157,6 @@ CLASS ltcl_test IMPLEMENTATION.
                                         act = ls_req-skip ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = ls_req-top ).
-
 
     CLEAR temp17.
     INSERT `/MT_ROWS` INTO TABLE temp17.
@@ -189,7 +177,6 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp19 TYPE string_table.
     DATA ls_req TYPE z2ui5_if_client=>ty_s_window_request.
     CLEAR temp19.
-
     ls_req = z2ui5_cl_ui5_srv_window=>request( temp19 ).
 
     cl_abap_unit_assert=>assert_initial( ls_req-path ).
@@ -207,7 +194,6 @@ CLASS ltcl_test IMPLEMENTATION.
     INSERT `ROWS` INTO TABLE temp20.
     cl_abap_unit_assert=>assert_equals( exp = `ROWS`
                                         act = z2ui5_cl_ui5_srv_window=>event( temp20 ) ).
-
     CLEAR temp22.
     INSERT `/MT_ROWS` INTO TABLE temp22.
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_srv_window=>event( temp22 ) ).
@@ -227,9 +213,7 @@ CLASS ltcl_test IMPLEMENTATION.
     FIELD-SYMBOLS <temp30> LIKE LINE OF lt_sort.
     DATA temp31 LIKE sy-tabix.
     lt_sort = z2ui5_cl_ui5_srv_window=>parse_sort( `[{"PATH":"name","DESCENDING":true},{"PATH":"ID"},{"PATH":""}]` ).
-
     CLEAR temp24.
-
     CLEAR temp25.
     temp25-path = `NAME`.
     temp25-descending = abap_true.
@@ -242,7 +226,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " eleven sorters keep the order they came in - ajson names the array
     " members as text, and `10` sorts before `2` there
-
     lv_json = `[`.
     DO 11 TIMES.
       IF sy-index > 1.
@@ -254,8 +237,6 @@ CLASS ltcl_test IMPLEMENTATION.
     lt_sort = z2ui5_cl_ui5_srv_window=>parse_sort( lv_json ).
     cl_abap_unit_assert=>assert_equals( exp = 11
                                         act = lines( lt_sort ) ).
-
-
     temp27 = sy-tabix.
     READ TABLE lt_sort INDEX 2 ASSIGNING <temp26>.
     sy-tabix = temp27.
@@ -264,8 +245,6 @@ CLASS ltcl_test IMPLEMENTATION.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `C2`
                                         act = <temp26>-path ).
-
-
     temp29 = sy-tabix.
     READ TABLE lt_sort INDEX 10 ASSIGNING <temp28>.
     sy-tabix = temp29.
@@ -274,8 +253,6 @@ CLASS ltcl_test IMPLEMENTATION.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `C10`
                                         act = <temp28>-path ).
-
-
     temp31 = sy-tabix.
     READ TABLE lt_sort INDEX 11 ASSIGNING <temp30>.
     sy-tabix = temp31.
@@ -299,9 +276,7 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp37 LIKE LINE OF temp36.
     lt_filter = z2ui5_cl_ui5_srv_window=>parse_filter(
         `[[["NAME","Contains","ab"],["NAME","EQ","x"]],[["PRICE","BT",1,9.5]]]` ).
-
     CLEAR temp32.
-
     CLEAR temp33.
     temp33-group = 1.
     temp33-path = `NAME`.
@@ -331,9 +306,7 @@ CLASS ltcl_test IMPLEMENTATION.
     lt_filter = z2ui5_cl_ui5_srv_window=>parse_filter(
         `[[["NAME) OR (1 = 1","EQ","x"],["NAME","EQ' OR 'x","y"],["NAME","EQ","z"]],` &&
         `[["","GT",1],["/NS/F","GE",2]]]` ).
-
     CLEAR temp34.
-
     temp35-group = 1.
     temp35-path = `NAME`.
     temp35-operator = `EQ`.
@@ -348,11 +321,8 @@ CLASS ltcl_test IMPLEMENTATION.
         exp = temp34
         act = lt_filter ).
 
-
     lt_sort = z2ui5_cl_ui5_srv_window=>parse_sort( `[{"PATH":"NAME DESCENDING, (SELECT"},{"PATH":"id"}]` ).
-
     CLEAR temp36.
-
     temp37-path = `ID`.
     INSERT temp37 INTO TABLE temp36.
     cl_abap_unit_assert=>assert_equals( exp = temp36

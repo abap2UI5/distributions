@@ -118,24 +118,18 @@ CLASS ltcl_app_tm_pop IMPLEMENTATION.
       DATA temp3 TYPE ltcl_app_tm_pop=>ty_t_fix_val.
       DATA temp4 LIKE LINE OF temp3.
     LOOP AT mt_field INTO lv_field.
-
       CLEAR temp1.
       temp1-name = lv_field.
-
       temp5 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
       temp1-type = temp5.
       INSERT temp1 INTO TABLE lt_comp_row.
-
       CLEAR temp2.
       temp2-name = lv_field.
-
       temp6 ?= cl_abap_typedescr=>describe_by_data( lt_fixval ).
       temp2-type = temp6.
       INSERT temp2 INTO TABLE lt_comp_fix.
     ENDLOOP.
-
     lo_row = cl_abap_structdescr=>create( lt_comp_row ).
-
     lo_fix = cl_abap_structdescr=>create( lt_comp_fix ).
     CREATE DATA ms_data_row TYPE HANDLE lo_row.
     CREATE DATA ms_fixval TYPE HANDLE lo_fix.
@@ -148,9 +142,7 @@ CLASS ltcl_app_tm_pop IMPLEMENTATION.
       <val> = |v-{ lv_field }|.
       ASSIGN COMPONENT lv_field OF STRUCTURE <fixval> TO <tab>.
       cl_abap_unit_assert=>assert_subrc( ).
-
       CLEAR temp3.
-
       temp4-low = `A`.
       temp4-descr = |a of { lv_field }|.
       INSERT temp4 INTO TABLE temp3.
@@ -212,7 +204,7 @@ CLASS ltcl_app_ns IMPLEMENTATION.
     DATA temp13 TYPE REF TO cl_abap_datadescr.
     DATA lo_row TYPE REF TO cl_abap_structdescr.
     DATA lo_tab TYPE REF TO cl_abap_tabledescr.
-    FIELD-SYMBOLS <first> TYPE any.
+    FIELD-SYMBOLS <first> TYPE data.
     DATA temp7 TYPE abap_component_tab.
     DATA temp8 LIKE LINE OF temp7.
     DATA temp14 TYPE REF TO cl_abap_datadescr.
@@ -221,36 +213,28 @@ CLASS ltcl_app_ns IMPLEMENTATION.
     DATA lo_deep TYPE REF TO cl_abap_tabledescr.
     FIELD-SYMBOLS <deep> TYPE STANDARD TABLE.
     CLEAR temp5.
-
     temp6-name = `MATNR`.
-
     temp9 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
     temp6-type = temp9.
     INSERT temp6 INTO TABLE temp5.
     temp6-name = `/CWM/XCWMAT`.
-
     temp10 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
     temp6-type = temp10.
     INSERT temp6 INTO TABLE temp5.
     temp6-name = `/CWM/VALUM`.
-
     temp11 ?= cl_abap_typedescr=>describe_by_data( lv_int ).
     temp6-type = temp11.
     INSERT temp6 INTO TABLE temp5.
     temp6-name = `/VSO/R_TILT`.
-
     temp12 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
     temp6-type = temp12.
     INSERT temp6 INTO TABLE temp5.
     temp6-name = `AA_FIRST`.
-
     temp13 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
     temp6-type = temp13.
     INSERT temp6 INTO TABLE temp5.
     lt_comp = temp5.
-
     lo_row = cl_abap_structdescr=>create( lt_comp ).
-
     lo_tab = cl_abap_tabledescr=>create( lo_row ).
     CREATE DATA mr_row TYPE HANDLE lo_row.
     CREATE DATA mr_tab TYPE HANDLE lo_tab.
@@ -275,22 +259,17 @@ CLASS ltcl_app_ns IMPLEMENTATION.
       <cell> = |A{ sy-index }|.
     ENDDO.
     ASSIGN mr_row->* TO <cell>.
-
     READ TABLE <tab> INDEX 1 ASSIGNING <first>.
     <cell> = <first>.
 
     " the deep rows: a key, a namespaced column and a namespaced table of
     " the flat rows above
-
     CLEAR temp7.
-
     temp8-name = `ID`.
-
     temp14 ?= cl_abap_typedescr=>describe_by_data( lv_int ).
     temp8-type = temp14.
     INSERT temp8 INTO TABLE temp7.
     temp8-name = `/ABC/NOTE`.
-
     temp15 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
     temp8-type = temp15.
     INSERT temp8 INTO TABLE temp7.
@@ -298,12 +277,9 @@ CLASS ltcl_app_ns IMPLEMENTATION.
     temp8-type = lo_tab.
     INSERT temp8 INTO TABLE temp7.
     lt_comp = temp7.
-
     lo_deep_row = cl_abap_structdescr=>create( lt_comp ).
-
     lo_deep = cl_abap_tabledescr=>create( lo_deep_row ).
     CREATE DATA mr_deep TYPE HANDLE lo_deep.
-
     ASSIGN mr_deep->* TO <deep>.
     INSERT INITIAL LINE INTO TABLE <deep> ASSIGNING <row>.
     ASSIGN COMPONENT `ID` OF STRUCTURE <row> TO <cell>.
@@ -509,7 +485,6 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
     DATA temp16 TYPE REF TO ltcl_app_fast.
     CREATE DATA lr_attri.
-
     CREATE OBJECT temp16 TYPE ltcl_app_fast.
     CREATE OBJECT mo_model EXPORTING attri = lr_attri app = temp16.
     CREATE OBJECT mo_out EXPORTING MODEL = mo_model.
@@ -596,9 +571,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA temp15 TYPE xsdboolean.
     DATA temp16 TYPE xsdboolean.
     lt_rows = rows( ).
-
     GET REFERENCE OF lt_rows INTO lr_rows.
-
 
     lv_act = mo_out->attri_json_fast( lr_rows ).
 
@@ -607,50 +580,35 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                                         act = lv_act ).
     " and a few of the renderings, pinned - the compare above would also
     " pass if both sides changed together
-
     temp2 = boolc( lv_act CS `"V_P":1234567.89` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2 ).
-
     temp3 = boolc( lv_act CS `"V_P":-0.01` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
-
     temp4 = boolc( lv_act CS `"V_P":0.00` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
-
     temp5 = boolc( lv_act CS `"V_BOOL":true` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
-
     temp6 = boolc( lv_act CS `"V_BOOL":false` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6 ).
-
     temp7 = boolc( lv_act CS `"V_D":"2024-02-29"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
-
     temp8 = boolc( lv_act CS `"V_T":"23:59:59"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8 ).
-
     temp9 = boolc( lv_act CS `"V_D":""` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9 ).
-
     temp10 = boolc( lv_act CS `"V_T":""` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10 ).
-
     temp11 = boolc( lv_act CS `"V_N":"00007"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp11 ).
-
     temp12 = boolc( lv_act CS `"V_X":"A0FF"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp12 ).
-
     temp13 = boolc( lv_act CS `"V_C":"ab c"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp13 ).
-
     temp14 = boolc( lv_act CS `"V_INT2":-32768` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp14 ).
     " more digits than a double keeps - quoted; fewer stay a number
-
     temp15 = boolc( lv_act CS `"V_DEC34":"123456789012345678901234567890"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp15 ).
-
     temp16 = boolc( lv_act CS `"V_DEC34":-1234.5678` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp16 ).
 
@@ -675,8 +633,6 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA temp9 LIKE LINE OF lt_rows.
     DATA lr_row LIKE REF TO temp9.
     lt_rows = rows( ).
-
-
     LOOP AT lt_rows REFERENCE INTO lr_row.
       cl_abap_unit_assert=>assert_equals( exp = ajson_text( lr_row->* )
                                           act = mo_out->attri_json_fast( lr_row ) ).
@@ -695,18 +651,13 @@ DATA lv_act TYPE string.
     DATA temp18 TYPE xsdboolean.
     DATA temp19 TYPE xsdboolean.
     lt_rows = rows( ).
-
     GET REFERENCE OF lt_rows INTO temp10.
-
 lv_act = mo_out->attri_json_fast( temp10 ).
-
 
     temp17 = boolc( lv_act CP `[{"A_FIRST":"a",*` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp17 ).
-
     temp18 = boolc( lv_act CS `"ZA_LAST":"z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp18 ).
-
     temp19 = boolc( find( val = lv_act sub = `"V_I":` ) < find( val = lv_act sub = `"V_INT1":` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp19 ).
 
@@ -720,7 +671,6 @@ lv_act = mo_out->attri_json_fast( temp10 ).
     DATA lv_exp TYPE string.
     lv_raw = `a"b\c` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab && z2ui5_cl_ui5_util_context=>cv_char_util_newline
                    && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf && `/ $& \u0041 ` && `{}`.
-
     lv_exp = z2ui5_cl_ui5_ajs=>create_empty( )->set( iv_path = `/V`
                                                         iv_val     = lv_raw )->stringify( ).
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
@@ -749,22 +699,17 @@ lv_act = mo_out->attri_json_fast( temp10 ).
     CLEAR temp11.
     temp11-id = 1.
     INSERT temp11 INTO TABLE lt_nested.
-
     CLEAR temp12.
     temp12-v_i = 1.
     INSERT temp12 INTO TABLE lt_sorted.
     INSERT `x` INTO TABLE lt_scalar.
 
-
     GET REFERENCE OF lt_nested INTO temp13.
 cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( temp13 ) ).
-
     GET REFERENCE OF lt_sorted INTO temp14.
 cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( temp14 ) ).
-
     GET REFERENCE OF lt_scalar INTO temp15.
 cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( temp15 ) ).
-
     GET REFERENCE OF lv_scalar INTO temp16.
 cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( temp16 ) ).
 
@@ -793,27 +738,20 @@ DATA temp22 LIKE sy-tabix.
     INSERT temp17 INTO TABLE lt_rows.
     INSERT INITIAL LINE INTO TABLE lt_rows.
 
-
     GET REFERENCE OF lt_rows INTO temp18.
-
 lv_act = mo_out->attri_json_fast( temp18 ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_act ).
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = lv_act ).
-
     temp20 = boolc( lv_act CS `{"A_OWN":7,"B_DAY":"2024-02-29","B_ID":1,"B_OK":true,"B_TEXT":"in \"clu\" de","Z_OWN":"z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp20 ).
     " and the structure itself
-
     READ TABLE lt_rows INDEX 1 ASSIGNING <temp20>.
 IF sy-subrc <> 0.
   ASSERT 1 = 0.
 ENDIF.
-
 GET REFERENCE OF <temp20> INTO temp19.
-
-
 temp22 = sy-tabix.
 READ TABLE lt_rows INDEX 1 ASSIGNING <temp21>.
 sy-tabix = temp22.
@@ -843,15 +781,12 @@ DATA lv_act TYPE string.
     INSERT temp20 INTO TABLE lt_rows.
     INSERT INITIAL LINE INTO TABLE lt_rows.
 
-
     GET REFERENCE OF lt_rows INTO temp21.
-
 lv_act = mo_out->attri_json_fast( temp21 ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_act ).
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = lv_act ).
-
     temp22 = boolc( lv_act CS `"B_TEXT":"deep","M_OWN":"12:00:00","Z_OWN":"z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp22 ).
 
@@ -880,21 +815,16 @@ DATA lv_act TYPE string.
            INTO TABLE lt_rows.
     INSERT INITIAL LINE INTO TABLE lt_rows.
 
-
     GET REFERENCE OF lt_rows INTO temp23.
-
 lv_act = mo_out->attri_json_fast( temp23 ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_act ).
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = lv_act ).
-
     temp24 = boolc( lv_act CS `"B_ID_NEW":11,"B_ID_OLD":10,` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp24 ).
-
     temp25 = boolc( lv_act CS `"B_TEXT_NEW":"after","B_TEXT_OLD":"before","KEY":1}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp25 ).
-
     temp26 = boolc( lv_act CS `S_OLD` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp26 ).
 
@@ -911,7 +841,6 @@ lv_act = mo_out->attri_json_fast( temp23 ).
     temp24-key = 1.
     temp24-id_d = 2.
     INSERT temp24 INTO TABLE lt_rows.
-
 
     GET REFERENCE OF lt_rows INTO temp25.
 cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( temp25 ) ).
@@ -941,40 +870,32 @@ DATA lv_act TYPE string.
     CLEAR temp26.
     temp26-id = 1.
     INSERT temp26 INTO TABLE lt_rows.
-
     CLEAR temp27.
     temp27-id = 2.
     temp27-ts = '20240229230000'.
     temp27-tsl = '20240229230000'.
     INSERT temp27 INTO TABLE lt_rows.
-
     CLEAR temp28.
     temp28-id = 3.
     temp28-ts = '19991231120000'.
     temp28-tsl = '20240229230000.5'.
     INSERT temp28 INTO TABLE lt_rows.
-
     CLEAR temp29.
     temp29-id = 4.
     temp29-ts = '20240229235959'.
     temp29-tsl = '20240229235959.1234567'.
     INSERT temp29 INTO TABLE lt_rows.
 
-
     GET REFERENCE OF lt_rows INTO temp30.
-
 lv_act = mo_out->attri_json_fast( temp30 ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_act ).
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = lv_act ).
-
     temp31 = boolc( lv_act CS `{"ID":1,"TS":"0000-00-00T00:00:00Z","TSL":"0000-00-00T00:00:00.0Z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp31 ).
-
     temp32 = boolc( lv_act CS `{"ID":2,"TS":"2024-02-29T23:00:00Z","TSL":"2024-02-29T23:00:00.0Z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp32 ).
-
     temp33 = boolc( lv_act CS `{"ID":3,"TS":"1999-12-31T12:00:00Z","TSL":"2024-02-29T23:00:00.5Z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp33 ).
 
@@ -991,14 +912,11 @@ lv_act = mo_out->attri_json_fast( temp30 ).
     CLEAR temp31.
     temp31-id = 1.
     INSERT temp31 INTO TABLE lt_rows.
-
     CLEAR temp32.
     temp32-id = 2.
     temp32-ts = '20240229230000'.
     temp32-tsl = '20240229230000.5'.
     INSERT temp32 INTO TABLE lt_rows.
-
-
 
     LOOP AT lt_rows REFERENCE INTO lr_row.
       cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( lr_row ) ).
@@ -1024,11 +942,8 @@ lv_act = mo_out->attri_json_fast( temp30 ).
     DATA temp39 TYPE xsdboolean.
     DATA temp38 LIKE REF TO lo_app->mt_log.
     temp34 ?= mo_model->mo_app.
-
     lo_app = temp34.
-
     CLEAR temp35.
-
     CLEAR temp36.
     temp36-id = 1.
     temp36-id_r = 10.
@@ -1043,32 +958,25 @@ lv_act = mo_out->attri_json_fast( temp30 ).
     INSERT temp36 INTO TABLE temp35.
     lo_app->mt_log = temp35.
     mo_model->main_attri_refresh( ).
-
-
     LOOP AT mo_model->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE name = `MT_LOG`.
       lr_attri->bind        = abap_true.
       lr_attri->name_client = |/{ lr_attri->name }|.
     ENDLOOP.
 
-
     li_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_exp->set( iv_ignore_empty = abap_false
                  iv_path         = `/MT_LOG`
                  iv_val          = lo_app->mt_log ).
-
-
 
     CREATE OBJECT temp23 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_act = temp23->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
                                         act = lv_act ).
-
     temp39 = boolc( lv_act CS `{"MT_LOG":[{"CHANGED_AT":"2024-02-29T23:00:00.5Z","CREATED_AT":"2024-02-29T23:00:00Z","DAY_R":"2024-01-01",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39 ).
     " through the fast path, not the tree: the row type is taken
-
     GET REFERENCE OF lo_app->mt_log INTO temp38.
 cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
 
@@ -1091,11 +999,8 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA temp43 TYPE xsdboolean.
     DATA temp44 TYPE xsdboolean.
     temp39 ?= mo_model->mo_app.
-
     lo_app = temp39.
-
     CLEAR temp40.
-
     CLEAR temp41.
     temp41-id = 1.
     temp41-name = `one`.
@@ -1115,14 +1020,11 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     lo_app->ms_head-name = `head`.
     lo_app->mv_title = `title`.
     mo_model->main_attri_refresh( ).
-
-
     LOOP AT mo_model->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE name = `MT_ROWS` OR name = `MS_HEAD` OR name = `MV_TITLE`.
       lr_attri->bind        = abap_true.
       lr_attri->name_client = |/{ lr_attri->name }|.
     ENDLOOP.
-
 
     li_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_exp->set( iv_ignore_empty = abap_false
@@ -1135,17 +1037,13 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
                  iv_path         = `/MV_TITLE`
                  iv_val          = lo_app->mv_title ).
 
-
-
     CREATE OBJECT temp24 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     lv_act = temp24->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
                                         act = lv_act ).
-
     temp43 = boolc( lv_act CS `"MT_ROWS":[{"DAY":"2024-01-01","ID":1,"NAME":"one","OK":true,"PRICE":1.50},` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43 ).
-
     temp44 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp44 ).
 
@@ -1166,25 +1064,19 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA li_exp TYPE REF TO z2ui5_cl_ui5_ajs.
     DATA temp47 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     temp43 ?= mo_model->mo_app.
-
     lo_app = temp43.
-
     CLEAR temp44.
-
     temp45-id = 1.
     temp45-name = `$& $1 $$ z2ui5-fast-x-1`.
     INSERT temp45 INTO TABLE temp44.
     lo_app->mt_rows  = temp44.
     lo_app->mv_title = `"z2ui5-fast-` && `00000000000000000000000000000000-1"`.
     mo_model->main_attri_refresh( ).
-
-
     LOOP AT mo_model->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE name = `MT_ROWS` OR name = `MV_TITLE`.
       lr_attri->bind        = abap_true.
       lr_attri->name_client = |/{ lr_attri->name }|.
     ENDLOOP.
-
 
     li_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_exp->set( iv_ignore_empty = abap_false
@@ -1193,7 +1085,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     li_exp->set( iv_ignore_empty = abap_false
                  iv_path         = `/MV_TITLE`
                  iv_val          = lo_app->mv_title ).
-
 
     CREATE OBJECT temp47 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = mo_model.
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
@@ -1213,22 +1104,18 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA temp50 TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_fast.
     DATA lv_json TYPE string.
     ls_fast-uuid = `U1`.
-
     CLEAR temp48.
     temp48-token = `z2ui5-fast-U1-1`.
     temp48-json = `[{"A":"$& $1 \"z2ui5-fast-U1-2\""}]`.
     INSERT temp48 INTO TABLE ls_fast-t_token.
-
     CLEAR temp49.
     temp49-token = `z2ui5-fast-U1-2`.
     temp49-json = `[]`.
     INSERT temp49 INTO TABLE ls_fast-t_token.
-
     CLEAR temp50.
     temp50-token = `z2ui5-fast-U1-3`.
     temp50-json = `{"B":1}`.
     INSERT temp50 INTO TABLE ls_fast-t_token.
-
     lv_json = `{"C":"z2ui5-fast-U1-3","D":"z2ui5-fast-U1-1","E":"x","F":"z2ui5-fast-U1-2"}`.
 
     z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
@@ -1268,26 +1155,21 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         DATA lx_twice TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp46 TYPE xsdboolean.
     ls_fast-uuid = `U1`.
-
     CLEAR temp51.
     temp51-token = `z2ui5-fast-U1-1`.
     temp51-json = `[]`.
     INSERT temp51 INTO TABLE ls_fast-t_token.
-
     CLEAR temp52.
     temp52-token = `z2ui5-fast-U1-2`.
     temp52-json = `[]`.
     INSERT temp52 INTO TABLE ls_fast-t_token.
-
 
     lv_json = `{"A":"z2ui5-fast-U1-2"}`.
     TRY.
         z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
                                                   CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a lost token must be refused` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_lost.
-
         temp45 = boolc( lx_lost->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp45 ).
     ENDTRY.
@@ -1297,9 +1179,7 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
                                                   CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a token written twice must be refused` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx_twice.
-
         temp46 = boolc( lx_twice->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp46 ).
     ENDTRY.
@@ -1317,18 +1197,15 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA temp47 TYPE xsdboolean.
     ls_fast-uuid = `U1`.
-
     CLEAR temp53.
     temp53-token = `z2ui5-fast-U1-1`.
     temp53-json = `[1]`.
     temp53-lost = abap_true.
     INSERT temp53 INTO TABLE ls_fast-t_token.
-
     CLEAR temp54.
     temp54-token = `z2ui5-fast-U1-2`.
     temp54-json = `[2]`.
     INSERT temp54 INTO TABLE ls_fast-t_token.
-
     lv_json = `{"A":"z2ui5-fast-U1-2"}`.
 
     z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
@@ -1344,9 +1221,7 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
                                                   CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a lost token in the document must be refused` ).
-
       CATCH z2ui5_cx_ui5_util_error INTO lx.
-
         temp47 = boolc( lx->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp47 ).
     ENDTRY.
@@ -1368,12 +1243,10 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     CREATE OBJECT lo_bind TYPE z2ui5_cl_ui5_srv_bind EXPORTING APP = io_cont.
     ASSIGN io_app->ms_data_row->* TO <row>.
     ASSIGN io_app->ms_fixval->* TO <fixval>.
-
     LOOP AT io_app->mt_field INTO lv_field.
       ASSIGN COMPONENT lv_field OF STRUCTURE <row> TO <val>.
       cl_abap_unit_assert=>assert_subrc( ).
       GET REFERENCE OF <val> INTO lr_val.
-
       CLEAR temp55.
       temp55-path_only = abap_true.
       INSERT lo_bind->main( val    = lr_val
@@ -1381,7 +1254,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
       ASSIGN COMPONENT lv_field OF STRUCTURE <fixval> TO <struc>.
       cl_abap_unit_assert=>assert_subrc( ).
       GET REFERENCE OF <struc> INTO lr_val.
-
       CLEAR temp56.
       temp56-path_only = abap_true.
       INSERT lo_bind->main( val    = lr_val
@@ -1399,15 +1271,10 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
       DATA lr_ref TYPE REF TO data.
       FIELD-SYMBOLS <val> TYPE data.
     li_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = io_cont->mt_attri app = io_cont->mo_app.
-
-
     LOOP AT io_cont->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE bind = abap_true.
-
       lr_ref = lo_model->attri_get_val_ref( lr_attri->name ).
-
       ASSIGN lr_ref->* TO <val>.
       li_exp->set( iv_ignore_empty = abap_false
                    iv_path         = lr_attri->name_client
@@ -1443,7 +1310,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     FIELD-SYMBOLS <temp61> LIKE LINE OF lt_path.
     DATA temp62 LIKE sy-tabix.
     CREATE OBJECT lo_app TYPE ltcl_app_tm_pop.
-
     CLEAR temp58.
     INSERT `MANDT` INTO TABLE temp58.
     INSERT `MATNR` INTO TABLE temp58.
@@ -1455,43 +1321,31 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     INSERT `/SAPMP/KADU` INTO TABLE temp58.
     lo_app->mt_field = temp58.
     DO 30 TIMES.
-
       temp60 = |F{ sy-index }|.
       INSERT temp60 INTO TABLE lo_app->mt_field.
     ENDDO.
     lo_app->build( ).
-
     CREATE OBJECT lo_cont TYPE z2ui5_cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
-
 
     lt_path = tm_pop_bind( io_app  = lo_app
                                  io_cont = lo_cont ).
 
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp25 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_act = temp25->main_json_stringify( ).
 
     " the document the general road writes, and no token left in it
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
                                         act = lv_act ).
-
     temp48 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp48 ).
 
     " every binding path is one UI5 resolves - no empty segment, at which
     " sap.ui.model.json.JSONModel stops walking - and finds the field's
     " value and its fixed values in the document
-
     li_doc = z2ui5_cl_ui5_ajs=>parse( lv_act ).
-
     LOOP AT lo_app->mt_field INTO lv_field.
-
-
-
       temp27 = sy-tabix.
       READ TABLE lt_path INDEX 2 * sy-tabix - 1 ASSIGNING <temp26>.
       sy-tabix = temp27.
@@ -1499,9 +1353,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         ASSERT 1 = 0.
       ENDIF.
       lv_val_path = <temp26>.
-
-
-
       temp29 = sy-tabix.
       READ TABLE lt_path INDEX 2 * sy-tabix ASSIGNING <temp28>.
       sy-tabix = temp29.
@@ -1509,7 +1360,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
         ASSERT 1 = 0.
       ENDIF.
       lv_fix_path = <temp28>.
-
       temp49 = boolc( lv_val_path CS `//` OR lv_fix_path CS `//` ).
       cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp49
                                          msg = |empty path segment for { lv_field }| ).
@@ -1520,8 +1370,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
                                           act = li_doc->get_string( |{ lv_fix_path }/1/DESCR| )
                                           msg = |fixed values of { lv_field }| ).
     ENDLOOP.
-
-
     temp62 = sy-tabix.
     READ TABLE lt_path INDEX 10 ASSIGNING <temp61>.
     sy-tabix = temp62.
@@ -1550,19 +1398,15 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA temp50 TYPE xsdboolean.
     DATA temp51 TYPE xsdboolean.
     CREATE OBJECT lo_app TYPE ltcl_app_tm_pop.
-
     CLEAR temp63.
     INSERT `MATNR` INTO TABLE temp63.
     INSERT `/CWM/XCWMAT` INTO TABLE temp63.
     lo_app->mt_field = temp63.
     lo_app->build( ).
-
     CREATE OBJECT lo_cont TYPE z2ui5_cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
     tm_pop_bind( io_app  = lo_app
                  io_cont = lo_cont ).
-
-
     LOOP AT lo_cont->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE bind = abap_true.
       lr_attri->name_client = replace( val  = lr_attri->name_client
@@ -1570,19 +1414,14 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
                                        with = `//CWM/` ).
     ENDLOOP.
 
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp30 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_act = temp30->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
                                         act = lv_act ).
-
     temp50 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp50 ).
-
     temp51 = boolc( lv_act CS `"MATNR":[{"DESCR":"a of MATNR"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp51 ).
 
@@ -1603,32 +1442,25 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA temp52 TYPE xsdboolean.
     DATA temp53 TYPE xsdboolean.
     CREATE OBJECT lo_app TYPE ltcl_app_tm_pop.
-
     CLEAR temp66.
     INSERT `/CWM/XCWMAT` INTO TABLE temp66.
     INSERT `CWM` INTO TABLE temp66.
     INSERT `MATNR` INTO TABLE temp66.
     lo_app->mt_field = temp66.
     lo_app->build( ).
-
     CREATE OBJECT lo_cont TYPE z2ui5_cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
     tm_pop_bind( io_app  = lo_app
                  io_cont = lo_cont ).
 
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp31 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_act = temp31->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
                                         act = lv_act ).
-
     temp52 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp52 ).
-
     temp53 = boolc( lv_act CS `"CWM":[{"DESCR":"a of CWM"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp53 ).
 
@@ -1643,14 +1475,11 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     eo_app->build( ).
     CREATE OBJECT eo_cont.
     eo_cont->mo_app = eo_app.
-
     CREATE OBJECT lo_bind TYPE z2ui5_cl_ui5_srv_bind EXPORTING APP = eo_cont.
-
     CLEAR temp68.
     temp68-path_only = abap_true.
     INSERT lo_bind->main( val    = eo_app->mr_tab
                           config = temp68 ) INTO TABLE et_path.
-
     CLEAR temp69.
     temp69-path_only = abap_true.
     INSERT lo_bind->main( val    = eo_app->mr_deep
@@ -1675,21 +1504,16 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
 
     lv_exp = `[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` &&
                    `{"AA_FIRST":"A2","CWM":{"VALUM":20,"XCWMAT":"X2"},"MATNR":"M2","VSO":{"R_TILT":"T2"}}]`.
-
     CREATE OBJECT temp70 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = temp70->attri_json_fast( lo_app->mr_tab ) ).
 
     " the general road writes the same text for the same table
-
     li_tree = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
-
     ASSIGN lo_app->mr_tab->* TO <tab>.
     li_tree->set( iv_ignore_empty = abap_false
                   iv_path         = `/`
@@ -1698,12 +1522,8 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
                                         act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the model carries it, a relative row path resolves in it
-
-
     CREATE OBJECT temp32 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     li_doc = z2ui5_cl_ui5_ajs=>parse( temp32->main_json_stringify( ) ).
-
-
     temp72 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp71>.
     sy-tabix = temp72.
@@ -1749,33 +1569,22 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
     " a deep row is no fast path case
-
     CREATE OBJECT temp73 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_initial( temp73->attri_json_fast( lo_app->mr_deep ) ).
 
-
-
     CREATE OBJECT temp33 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_act = temp33->main_json_stringify( ).
-
     temp54 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp54 ).
-
     temp55 = boolc( lv_act CS `"/` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp55 ).
-
     temp56 = boolc( lv_act CS `[{"ABC":{"ITEMS":[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp56 ).
-
     temp57 = boolc( lv_act CS `],"NOTE":"note"},"ID":1}]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp57 ).
-
     li_doc = z2ui5_cl_ui5_ajs=>parse( lv_act ).
-
-
     temp75 = sy-tabix.
     READ TABLE lt_path INDEX 2 ASSIGNING <temp74>.
     sy-tabix = temp75.
@@ -1798,7 +1607,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     DATA temp77 LIKE LINE OF temp76.
     DATA temp78 LIKE REF TO lt_rows.
     lt_rows = rows( ).
-
     li_tree = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_tree->set( iv_ignore_empty = abap_false
                   iv_path         = `/`
@@ -1806,10 +1614,7 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
     cl_abap_unit_assert=>assert_equals( exp = li_tree->stringify( )
                                         act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
-
-
     CLEAR temp76.
-
     temp77-id = 1.
     INSERT temp77 INTO TABLE temp76.
     temp77-id = 2.
@@ -1823,7 +1628,6 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp38 ) ).
                                         act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the plain table on the fast path is the text ajson writes
-
     GET REFERENCE OF lt_rows INTO temp78.
 cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = mo_out->attri_json_fast( temp78 ) ).
@@ -1837,7 +1641,7 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     " drops an initial string; a namespace left without a member is gone)
     DATA lo_app TYPE REF TO ltcl_app_ns.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row> TYPE any.
+    FIELD-SYMBOLS <row> TYPE data.
     DATA temp58 TYPE xsdboolean.
     FIELD-SYMBOLS <cell> TYPE any.
     DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
@@ -1849,41 +1653,30 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA temp59 TYPE xsdboolean.
     CREATE OBJECT lo_app TYPE ltcl_app_ns.
     lo_app->build( ).
-
     ASSIGN lo_app->mr_tab->* TO <tab>.
     DELETE <tab> FROM 2.
     " the row first: the transpiled runtime assigns the ROW for a component
     " of a table expression (ASSIGN COMPONENT ... OF STRUCTURE <tab>[ 1 ])
-
     READ TABLE <tab> INDEX 1 ASSIGNING <row>.
-
     temp58 = boolc( <row> IS ASSIGNED ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp58 ).
-
     ASSIGN COMPONENT `/CWM/XCWMAT` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
     CLEAR <cell>.
     ASSIGN COMPONENT `/VSO/R_TILT` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
     CLEAR <cell>.
-
     CREATE OBJECT lo_cont TYPE z2ui5_cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
-
     CREATE OBJECT lo_client TYPE z2ui5_cl_ui5_srv_bind EXPORTING APP = lo_cont.
-
     CLEAR temp79.
     temp79-path_only = abap_true.
     CREATE OBJECT temp79-custom_filter TYPE ltcl_shp_filter.
     lo_client->main( val    = lo_app->mr_tab
                      config = temp79 ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp34 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     lv_act = temp34->main_json_stringify( ).
-
     temp59 = boolc( lv_act CS `[{"AA_FIRST":"A1","CWM":{"VALUM":10},"MATNR":"M1"}]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
         act = temp59
@@ -1907,8 +1700,8 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA temp86 LIKE sy-tabix.
     DATA temp87 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row_1> TYPE any.
-    FIELD-SYMBOLS <row_2> TYPE any.
+    FIELD-SYMBOLS <row_1> TYPE data.
+    FIELD-SYMBOLS <row_2> TYPE data.
     FIELD-SYMBOLS <temp88> LIKE LINE OF lo_model->mt_skipped.
     DATA temp89 LIKE sy-tabix.
     FIELD-SYMBOLS <temp90> LIKE LINE OF lo_model->mt_skipped.
@@ -1916,16 +1709,11 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
     " what Lib.buildDeltaFromPaths sends for an edit at /<table>/1/CWM/XCWMAT:
     " the row's member CWM whole, read from the client's model
-
     temp80 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
     li_front = temp80.
-
-
     temp82 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp81>.
     sy-tabix = temp82.
@@ -1934,8 +1722,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp81> }/__delta/1/CWM/XCWMAT|
                    iv_val  = `edited` ).
-
-
     temp84 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp83>.
     sy-tabix = temp84.
@@ -1944,8 +1730,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp83> }/__delta/1/CWM/VALUM|
                    iv_val  = `abc` ).
-
-
     temp86 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp85>.
     sy-tabix = temp86.
@@ -1954,15 +1738,11 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp85> }/__delta/1/MATNR|
                    iv_val  = `M-edited` ).
-
     CREATE OBJECT temp87 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
     temp87->main_json_to_attri( li_front ).
 
-
     ASSIGN lo_app->mr_tab->* TO <tab>.
-
     READ TABLE <tab> INDEX 1 ASSIGNING <row_1>.
-
     READ TABLE <tab> INDEX 2 ASSIGNING <row_2>.
     cl_abap_unit_assert=>assert_equals( exp = `edited`
                                         act = ltcl_app_ns=>cell( is_row  = <row_2>
@@ -1981,8 +1761,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                                                            iv_name = `/CWM/VALUM` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
-
-
     temp89 = sy-tabix.
     READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp88>.
     sy-tabix = temp89.
@@ -1991,8 +1769,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `/CWM/VALUM`
                                         act = <temp88>-field ).
-
-
     temp91 = sy-tabix.
     READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp90>.
     sy-tabix = temp91.
@@ -2027,31 +1803,22 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA temp98 LIKE sy-tabix.
     DATA temp99 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row_1> TYPE any.
-    FIELD-SYMBOLS <row_2> TYPE any.
+    FIELD-SYMBOLS <row_1> TYPE data.
+    FIELD-SYMBOLS <row_2> TYPE data.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp35 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     li_out = z2ui5_cl_ui5_ajs=>parse( temp35->main_json_stringify( ) ).
-
     temp92 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
     li_front = temp92.
-
-
     temp94 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp93>.
     sy-tabix = temp94.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-
-
     temp37 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp36>.
     sy-tabix = temp37.
@@ -2060,8 +1827,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = <temp93>
                    iv_val  = li_out->slice( <temp36> ) ).
-
-
     temp96 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp95>.
     sy-tabix = temp96.
@@ -2070,8 +1835,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp95> }/1/CWM/XCWMAT|
                    iv_val  = `whole` ).
-
-
     temp98 = sy-tabix.
     READ TABLE lt_path INDEX 1 ASSIGNING <temp97>.
     sy-tabix = temp98.
@@ -2080,15 +1843,11 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp97> }/2/VSO/R_TILT|
                    iv_val  = `tilt` ).
-
     CREATE OBJECT temp99 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
     temp99->main_json_to_attri( li_front ).
 
-
     ASSIGN lo_app->mr_tab->* TO <tab>.
-
     READ TABLE <tab> INDEX 1 ASSIGNING <row_1>.
-
     READ TABLE <tab> INDEX 2 ASSIGNING <row_2>.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <tab> ) ).
@@ -2135,33 +1894,24 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA temp107 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     FIELD-SYMBOLS <deep> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <items> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <deep_row> TYPE any.
+    FIELD-SYMBOLS <deep_row> TYPE data.
     DATA temp60 TYPE xsdboolean.
-    FIELD-SYMBOLS <item_1> TYPE any.
-    FIELD-SYMBOLS <item_2> TYPE any.
+    FIELD-SYMBOLS <item_1> TYPE data.
+    FIELD-SYMBOLS <item_2> TYPE data.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp38 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     li_out = z2ui5_cl_ui5_ajs=>parse( temp38->main_json_stringify( ) ).
-
     temp100 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-
     li_front = temp100.
-
-
     temp102 = sy-tabix.
     READ TABLE lt_path INDEX 2 ASSIGNING <temp101>.
     sy-tabix = temp102.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-
-
     temp40 = sy-tabix.
     READ TABLE lt_path INDEX 2 ASSIGNING <temp39>.
     sy-tabix = temp40.
@@ -2170,8 +1920,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp101> }/__delta/0/ABC|
                    iv_val  = li_out->slice( |{ <temp39> }/1/ABC| ) ).
-
-
     temp104 = sy-tabix.
     READ TABLE lt_path INDEX 2 ASSIGNING <temp103>.
     sy-tabix = temp104.
@@ -2180,8 +1928,6 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp103> }/__delta/0/ABC/ITEMS/2/CWM/XCWMAT|
                    iv_val  = `deep` ).
-
-
     temp106 = sy-tabix.
     READ TABLE lt_path INDEX 2 ASSIGNING <temp105>.
     sy-tabix = temp106.
@@ -2190,16 +1936,11 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     ENDIF.
     li_front->set( iv_path = |{ <temp105> }/__delta/0/ABC/NOTE|
                    iv_val  = `note2` ).
-
     CREATE OBJECT temp107 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
     temp107->main_json_to_attri( li_front ).
 
-
-
     ASSIGN lo_app->mr_deep->* TO <deep>.
-
     READ TABLE <deep> INDEX 1 ASSIGNING <deep_row>.
-
     temp60 = boolc( <deep_row> IS ASSIGNED ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp60 ).
     cl_abap_unit_assert=>assert_equals( exp = `note2`
@@ -2209,9 +1950,7 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     cl_abap_unit_assert=>assert_subrc( ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <items> ) ).
-
     READ TABLE <items> INDEX 1 ASSIGNING <item_1>.
-
     READ TABLE <items> INDEX 2 ASSIGNING <item_2>.
     cl_abap_unit_assert=>assert_equals( exp = `deep`
                                         act = ltcl_app_ns=>cell( is_row  = <item_2>
@@ -2233,7 +1972,7 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lo_app TYPE REF TO ltcl_app_ns.
     DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row> TYPE any.
+    FIELD-SYMBOLS <row> TYPE data.
     DATA temp61 TYPE xsdboolean.
     FIELD-SYMBOLS <cell> TYPE any.
     DATA lo_bind TYPE REF TO z2ui5_cl_ui5_srv_bind.
@@ -2247,35 +1986,24 @@ DATA lv_path TYPE string.
     DATA temp42 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
     CREATE OBJECT lo_app TYPE ltcl_app_ns.
     lo_app->build( ).
-
     CREATE OBJECT lo_cont TYPE z2ui5_cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
-
     ASSIGN lo_app->mr_tab->* TO <tab>.
-
     READ TABLE <tab> INDEX 2 ASSIGNING <row>.
-
     temp61 = boolc( <row> IS ASSIGNED ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp61 ).
-
     ASSIGN COMPONENT `/CWM/XCWMAT` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
-
     CREATE OBJECT lo_bind TYPE z2ui5_cl_ui5_srv_bind EXPORTING APP = lo_cont.
-
 GET REFERENCE OF <cell> INTO temp108.
-
 CLEAR temp41.
 temp41-tab = lo_app->mr_tab.
 temp41-tab_index = 2.
 temp41-path_only = abap_true.
-
 lv_path = lo_bind->main( val    = temp108
                                    config = temp41 ).
-
     CLEAR temp109.
     temp109-path_only = abap_true.
-
     lv_tab = lo_bind->main( val    = lo_app->mr_tab
                                   config = temp109 ).
     " UI5 counts the rows from 0
@@ -2283,10 +2011,7 @@ lv_path = lo_bind->main( val    = temp108
                                         act = lv_path ).
 
     " and the model holds the cell there - ajson counts from 1
-
     CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-
-
     CREATE OBJECT temp42 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     li_doc = z2ui5_cl_ui5_ajs=>parse( temp42->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X2`

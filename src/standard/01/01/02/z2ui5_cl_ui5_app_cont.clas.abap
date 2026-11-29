@@ -281,9 +281,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA temp35 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp36 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
     temp34 = id.
-
     lv_id = temp34.
-
 
     READ TABLE mt_buffer REFERENCE INTO lr_buf WITH TABLE KEY id = lv_id.
     IF sy-subrc = 0.
@@ -291,17 +289,13 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     ls_db = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_draft( id ).
     result = all_xml_parse( ls_db-data ).
     " the ids before anybody changed them - factory_by_frontend mints the
     " next ones right after
-
     ls_draft = result->ms_draft.
-
     CREATE OBJECT temp35 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
     temp35->main_attri_db_load( ).
-
 
     CLEAR temp36.
     temp36-id = lv_id.
@@ -348,7 +342,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " LIVE app instance the stack is navigating to, not against the one the
     " draft deserialized into.
     result->mo_app = app.
-
     CREATE OBJECT temp37 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
     temp37->main_attri_db_load( ).
 
@@ -367,7 +360,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " parsing the draft again. A plain INSERT would fail on the unique key
     " with sy-subrc 4, silently, and the stale container would stay
     DELETE TABLE mt_buffer WITH TABLE KEY id = app->id_draft.
-
     CLEAR temp38.
     temp38-id = app->id_draft.
     temp38-app = result.
@@ -381,7 +373,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     IF mo_app IS NOT BOUND.
       RETURN.
     ENDIF.
-
 
     temp39 ?= mo_app.
     temp39->id_draft = ms_draft-id.
@@ -398,7 +389,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       app_refresh_draft_id( ).
     ENDIF.
 
-
     li_store = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     li_store->create( draft     = ms_draft
                       model_xml = all_xml_stringify( ) ).
@@ -409,9 +399,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " bookmark of any of them must last until the expiry. A failure here
     " costs nothing but the draft's earlier end: the save above is done
     " and committed, and cleanup( ) still takes the draft by age
-
     CLEAR temp40.
-
     ls_config = temp40.
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
     IF ls_config-draft_keep_per_chain <= 0 OR mv_app_state_active = abap_true.
@@ -431,7 +419,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA temp41 TYPE string.
     DATA lv_id LIKE temp41.
     temp41 = id.
-
     lv_id = temp41.
     READ TABLE mt_buffer INTO result WITH TABLE KEY id = lv_id.
     IF sy-subrc <> 0.
@@ -456,9 +443,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " exactly what db_save( ) would write, under the loaded ids: the two
     " fields db_save( ) sets before it serializes, and the ids the draft
     " carried - every other byte is the app's state after main( )
-
     ls_draft = ms_draft.
-
     lv_initialized = mv_check_initialized.
     ms_draft = is_loaded-s_draft.
     mv_check_initialized = abap_true.
@@ -481,9 +466,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA lv_id LIKE temp42.
     DATA temp43 LIKE sy-subrc.
     temp42 = id.
-
     lv_id = temp42.
-
     READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
     temp43 = sy-subrc.
     IF lv_id IS INITIAL OR temp43 = 0. "#EC CI_SORTSEQ
@@ -501,7 +484,6 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     DATA temp44 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     lo_model = create_model( ).
-
     CREATE OBJECT temp44 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
     temp44->main_json_to_attri( model     = io_model
                                                                    iv_prefix = iv_path ).
