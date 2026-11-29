@@ -54,6 +54,7 @@
 // Needs: node >= 22, git, and `npm ci` here.
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,6 +143,14 @@ export function deriveNames(input) {
   }
   throw new Error(`'${input}' is neither a customer name (letter, then letters/digits/_, max. 10) nor a namespace with both slashes (/kro/, max. 10)`);
 }
+
+// the folder a delivery is staged in, below work/: one per name and variant,
+// and never one that contains the original name. abaplint's renamer of HTTP
+// services renames a file by replacing the old name in its WHOLE path (its
+// own todo says so), so for /z2ui5/ the folder stage-z2ui5-cloud became
+// stage-#z2ui5#ui5-cloud - the HTTP service was written outside the output
+// and #z2ui5#-cloud failed. A hex digest has no "z" in it
+export const stageDir = (N, variant) => `stage-${createHash("sha256").update(N.label).digest("hex").slice(0, 12)}-${variant}`;
 
 // zabap2ui5-standard, #kro#-cloud
 export const branchOf = (N, variant) => `${N.branchStem}-${variant}`;
@@ -733,7 +742,7 @@ function deliver(o) {
     if (why) fail(why);
   }
   console.log(`abap2UI5 ${variant} as ${N.label}  (${OLD}_ -> ${N.prefix}, branch ${branch})`);
-  const checkout = stage(variant, join(here, "work", `stage-${fileStem(N.label).replace(/#/g, "")}-${variant}`));
+  const checkout = stage(variant, join(here, "work", stageDir(N, variant)));
   const src = renameFramework(N, variant, checkout, abaplint);
   if (variant === "cloud") renameCloudService(N, join(src, "03"));
   else renameStandardService(N, checkout, join(src, "03"));
