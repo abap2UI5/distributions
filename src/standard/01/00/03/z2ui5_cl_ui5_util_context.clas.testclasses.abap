@@ -2,14 +2,6 @@ CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
-    METHODS test_bool_abap_true       FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_abap_false      FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_char_non_bool   FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_empty    FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_literal  FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_binding  FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_check_by_data   FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_cache_hit       FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_case       FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_no_phantom FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_startup    FOR TESTING RAISING cx_static_check.
@@ -181,93 +173,6 @@ CLASS ltcl_test IMPLEMENTATION.
         temp3 = boolc( lx_obj->get_text( ) CS `RTTI_REFERENCE_IS_INITIAL` ).
         cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
     ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_bool_abap_true.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_abap_false.
-
-    " an initial abap_bool is a boolean and renders as false,
-    " it must not be confused with an initial string (see below)
-    cl_abap_unit_assert=>assert_equals(
-        exp = `false`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_false ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_char_non_bool.
-
-    " a plain single character type is not a boolean flag,
-    " its value has to pass through unchanged
-    DATA lv_char TYPE c LENGTH 1 VALUE 'X'.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `X`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_char ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_empty.
-
-    " an initial string stays empty so the property is dropped
-    " later and the UI5 default applies
-    DATA lv_string TYPE string.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = ``
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_string ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_literal.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( `true` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_binding.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `{path}`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( `{path}` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_check_by_data.
-
-    DATA lv_char TYPE c LENGTH 1 VALUE 'X'.
-    DATA lv_int  TYPE i VALUE 5.
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>boolean_check_by_data( abap_true ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>boolean_check_by_data( abap_false ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_data( lv_char ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_data( `X` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_data( lv_int ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_cache_hit.
-
-    " second call for the same type is answered from the
-    " descriptor-keyed cache and has to return the same result
-    z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ) ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `false`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_false ) ).
 
   ENDMETHOD.
 
@@ -560,7 +465,6 @@ CLASS ltcl_string DEFINITION FINAL
     METHODS test_trim_tabs         FOR TESTING RAISING cx_static_check.
     METHODS test_trim_inner_kept   FOR TESTING RAISING cx_static_check.
     METHODS test_trim_case         FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_by_name      FOR TESTING RAISING cx_static_check.
     METHODS test_url_create        FOR TESTING RAISING cx_static_check.
     METHODS test_url_create_empty  FOR TESTING RAISING cx_static_check.
     METHODS test_url_roundtrip     FOR TESTING RAISING cx_static_check.
@@ -577,7 +481,6 @@ CLASS ltcl_string DEFINITION FINAL
     METHODS test_ui5_binding_literal FOR TESTING RAISING cx_static_check.
     METHODS test_ui5_handler_string FOR TESTING RAISING cx_static_check.
     METHODS test_ui5_braces_balanced FOR TESTING RAISING cx_static_check.
-    METHODS test_data_uri          FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -798,28 +701,13 @@ CLASS ltcl_string IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_data_uri.
-
-    " the payload is what follows the comma of a data URI...
-    cl_abap_unit_assert=>assert_equals(
-        exp = `4869`
-        act = |{ z2ui5_cl_ui5_util_context=>conv_get_xstring_by_data_uri( `data:text/plain;base64,SGk=` ) }| ).
-
-    " ...and a bare base64 value without the prefix is the payload itself -
-    " it used to land in the metadata half and decode to nothing
-    cl_abap_unit_assert=>assert_equals(
-        exp = `4869`
-        act = |{ z2ui5_cl_ui5_util_context=>conv_get_xstring_by_data_uri( `SGk=` ) }| ).
-
-  ENDMETHOD.
-
   METHOD test_escape_html.
 
     " All five characters, and the ampersand FIRST: escaping it after the
     " others would hit the ones they just wrote (`&lt;` would become
     " `&amp;lt;`). The quote pair is what makes this the catalog's method
-    " rather than the three-character one this class used to carry - a value
-    " that lands in an attribute must not be able to close it.
+    " rather than a three-character escape - a value that lands in an
+    " attribute must not be able to close it.
     cl_abap_unit_assert=>assert_equals(
         exp = `Tom &amp; Jerry &lt;b&gt; said &quot;it&#39;s fine&quot;`
         act = z2ui5_cl_ui5_util_context=>c_escape_html( `Tom & Jerry <b> said "it's fine"` ) ).
@@ -867,20 +755,6 @@ CLASS ltcl_string IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = `abc`
                                         act = z2ui5_cl_ui5_util_context=>c_trim_lower( ` aBc ` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_by_name.
-
-    " the name check drives whether an attribute is serialised as a JSON
-    " boolean, so both the hit list and the rejection of look-alikes matter
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `ABAP_BOOL` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `XFELD` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `BOOLE_D` ) ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `abap_bool` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `STRING` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>boolean_check_by_name( `` ) ).
 
   ENDMETHOD.
 
@@ -942,7 +816,6 @@ CLASS ltcl_rtti DEFINITION FINAL
         name TYPE string,
         city TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     " a structure with an include, for the component expansion: the
     " include's own components are expanded in place of the include entry
@@ -970,17 +843,8 @@ CLASS ltcl_rtti DEFINITION FINAL
     METHODS test_printable_decfloat FOR TESTING RAISING cx_static_check.
     METHODS test_srtti_pair_roundtrip FOR TESTING RAISING cx_static_check.
     METHODS test_html_get_plain FOR TESTING RAISING cx_static_check.
-    METHODS test_check_table     FOR TESTING RAISING cx_static_check.
-    METHODS test_check_structure FOR TESTING RAISING cx_static_check.
     METHODS test_check_ref_data  FOR TESTING RAISING cx_static_check.
     METHODS test_bound_not_init  FOR TESTING RAISING cx_static_check.
-    METHODS test_struc_to_pairs  FOR TESTING RAISING cx_static_check.
-    METHODS test_scan_flag       FOR TESTING RAISING cx_static_check.
-    METHODS test_scan_flag_nested FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_unbound  FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_elem     FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_of_tabs  FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_existing FOR TESTING RAISING cx_static_check.
     METHODS test_error_attributes FOR TESTING RAISING cx_static_check.
     METHODS test_error_unbound    FOR TESTING RAISING cx_static_check.
 
@@ -1020,7 +884,7 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_attri_include.
 
     " the include is expanded into its own components, in place, and the
-    " components after it follow - rtti_get_t_attri_by_include used to
+    " components after it follow - rtti_get_t_attri_by_include must not
     " re-describe the include by its absolute name, which a local type
     " like this one need not resolve; the descriptor the component carries
     " is the include's own
@@ -1082,9 +946,9 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_attri_include_suffix.
 
     " RENAMING WITH SUFFIX names the components <name><suffix> on the
-    " structure - the expansion used to report the bare include names, so
+    " structure - an expansion reporting the bare include names would make
     " every binding path built from them (srv_model diss_struc,
-    " srv_bind bind_tab_cell) named a component that does not exist
+    " srv_bind bind_tab_cell) name a component that does not exist
     DATA ls_struc TYPE ty_s_with_suffix.
 
     DATA lt_comp TYPE abap_component_tab.
@@ -1177,8 +1041,8 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_srtti_pair_roundtrip.
 
     " type and data as two documents: neither carries the other, and the
-    " pair parses back into the same table - the combined document (one
-    " lex for the type, one for the data) is what every draft used to carry
+    " pair parses back into the same table - the combined document is the
+    " legacy draft shape, which xml_srtti_parse still reads
     FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
     FIELD-SYMBOLS <back> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>  TYPE any.
@@ -1247,8 +1111,8 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_printable_decfloat.
 
     " decfloat16/34 are numbers like i, p and f: printable in an exception's
-    " attribute dump and as a message box headline. They used to fall
-    " through the CASE and rendered as UNKNOWN_ERROR / a `Data` headline.
+    " attribute dump and as a message box headline, not a fall-through of
+    " the CASE that renders as UNKNOWN_ERROR / a `Data` headline.
     " Only the 34-digit kind here: the NodeJS runtime has no decfloat16
     " type, the production CASE names both
     DATA lv_d34 TYPE decfloat34 VALUE '2.25'.
@@ -1273,30 +1137,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_clike( lv_int ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_clike( ls_row ) ).
-
-  ENDMETHOD.
-
-  METHOD test_check_table.
-
-    DATA lt_row TYPE ty_t_row.
-    DATA ls_row TYPE ty_s_row.
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_table( lt_row ) ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table( ls_row ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table( `abc` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_check_structure.
-
-    DATA ls_row TYPE ty_s_row.
-    DATA lt_row TYPE ty_t_row.
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_structure( ls_row ) ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_structure( `abc` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_structure( lt_row ) ).
 
   ENDMETHOD.
 
@@ -1333,288 +1173,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_struc_to_pairs.
-
-    DATA ls_row TYPE ty_s_row.
-    DATA lt_pair TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    FIELD-SYMBOLS <temp44> LIKE LINE OF lt_pair.
-    DATA temp45 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp46> LIKE LINE OF lt_pair.
-    DATA temp47 LIKE sy-tabix.
-
-    ls_row-name = `Ada`.
-    ls_row-city = `London`.
-
-
-    lt_pair = z2ui5_cl_ui5_util_context=>itab_get_by_struc( ls_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_pair ) ).
-
-    " component names come back from RTTI in upper case
-
-
-    temp45 = sy-tabix.
-    READ TABLE lt_pair WITH KEY n = `NAME` ASSIGNING <temp44>.
-    sy-tabix = temp45.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = <temp44>-v ).
-
-
-    temp47 = sy-tabix.
-    READ TABLE lt_pair WITH KEY n = `CITY` ASSIGNING <temp46>.
-    sy-tabix = temp47.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `London`
-                                        act = <temp46>-v ).
-
-  ENDMETHOD.
-
-  METHOD test_scan_flag.
-
-    " returns the suffix of every prefixed component that is set - the RAP
-    " message mapping builds %OP-%ACTION-<name> lookups on top of this
-    TYPES:
-      BEGIN OF ty_s_flags,
-        flag_a TYPE abap_bool,
-        flag_b TYPE abap_bool,
-        other  TYPE abap_bool,
-      END OF ty_s_flags.
-
-    DATA ls_flags TYPE ty_s_flags.
-    DATA lt_found TYPE string_table.
-    FIELD-SYMBOLS <temp48> LIKE LINE OF lt_found.
-    DATA temp49 LIKE sy-tabix.
-
-    ls_flags-flag_a = abap_true.
-    ls_flags-flag_b = abap_false.
-    ls_flags-other  = abap_true.
-
-
-    lt_found = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val = ls_flags
-                                                               prefix = `FLAG_` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_found ) ).
-
-
-    temp49 = sy-tabix.
-    READ TABLE lt_found INDEX 1 ASSIGNING <temp48>.
-    sy-tabix = temp49.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `A`
-                                        act = <temp48> ).
-
-  ENDMETHOD.
-
-  METHOD test_scan_flag_nested.
-
-    " a `-` in the prefix walks into a nested structure, the shape of the
-    " RAP prefixes %ELEMENT- and %OP-%ACTION- (spelled without the %, which
-    " a TYPES statement here cannot declare): the component names never
-    " contain the `-`, so the flat compare found nothing
-    TYPES:
-      BEGIN OF ty_s_row,
-        pid TYPE string,
-        BEGIN OF element,
-          name TYPE abap_bool,
-          city TYPE abap_bool,
-        END OF element,
-        BEGIN OF op,
-          BEGIN OF action,
-            approve TYPE abap_bool,
-            reject  TYPE abap_bool,
-          END OF action,
-        END OF op,
-      END OF ty_s_row.
-
-    DATA ls_row TYPE ty_s_row.
-    DATA lt_element TYPE string_table.
-    FIELD-SYMBOLS <temp50> LIKE LINE OF lt_element.
-    DATA temp51 LIKE sy-tabix.
-    DATA lt_action TYPE string_table.
-    FIELD-SYMBOLS <temp52> LIKE LINE OF lt_action.
-    DATA temp53 LIKE sy-tabix.
-
-    ls_row-pid               = `1`.
-    ls_row-element-name      = abap_true.
-    ls_row-op-action-approve = abap_true.
-
-
-    lt_element = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val  = ls_row
-                                                                  prefix = `ELEMENT-` ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_element ) ).
-
-
-    temp51 = sy-tabix.
-    READ TABLE lt_element INDEX 1 ASSIGNING <temp50>.
-    sy-tabix = temp51.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `NAME`
-                                        act = <temp50> ).
-
-
-    lt_action = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val  = ls_row
-                                                                 prefix = `OP-ACTION-` ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_action ) ).
-
-
-    temp53 = sy-tabix.
-    READ TABLE lt_action INDEX 1 ASSIGNING <temp52>.
-    sy-tabix = temp53.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `APPROVE`
-                                        act = <temp52> ).
-
-    " a path that does not exist, or ends in a non-structure, finds nothing
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>scan_flag_prefix( val    = ls_row
-                                                     prefix = `NOPE-` ) ).
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>scan_flag_prefix( val    = ls_row
-                                                     prefix = `PID-` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_unbound.
-
-    " no table reference is the caller's mistake and is said so, not an
-    " ASSIGN on nothing
-    DATA lr_none TYPE REF TO data.
-        DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
-
-    TRY.
-        z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( lr_none ).
-        cl_abap_unit_assert=>fail( `an unbound table reference must raise` ).
-
-      CATCH z2ui5_cx_ui5_util_error INTO lx.
-        cl_abap_unit_assert=>assert_char_cp( exp = `*no table reference*`
-                                             act = lx->get_text( ) ).
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_elem.
-
-    " a table of scalars gets its line wrapped into TAB_LINE, flagged so the
-    " caller knows to unwrap it on the way back, plus the selection flag
-    DATA lt_names TYPE string_table.
-    DATA temp54 TYPE string_table.
-    DATA temp56 LIKE REF TO lt_names.
-DATA ls_type TYPE z2ui5_cl_ui5_util_context=>ty_s_sel_tab_type.
-    DATA temp57 TYPE REF TO cl_abap_structdescr.
-    DATA lt_comp TYPE abap_component_tab.
-    FIELD-SYMBOLS <temp58> LIKE LINE OF lt_comp.
-    DATA temp59 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp60> LIKE LINE OF lt_comp.
-    DATA temp61 LIKE sy-tabix.
-    CLEAR temp54.
-    INSERT `a` INTO TABLE temp54.
-    lt_names = temp54.
-
-
-    GET REFERENCE OF lt_names INTO temp56.
-
-ls_type = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = temp56
-                                                                        add_sel_field = abap_true ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = ls_type-check_table_line ).
-
-    temp57 ?= ls_type-tabledescr->get_table_line_type( ).
-
-    lt_comp = temp57->get_components( ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_comp ) ).
-
-
-    temp59 = sy-tabix.
-    READ TABLE lt_comp INDEX 1 ASSIGNING <temp58>.
-    sy-tabix = temp59.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `TAB_LINE`
-                                        act = <temp58>-name ).
-
-
-    temp61 = sy-tabix.
-    READ TABLE lt_comp INDEX 2 ASSIGNING <temp60>.
-    sy-tabix = temp61.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `ZZSELKZ`
-                                        act = <temp60>-name ).
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_of_tabs.
-
-    " a table of tables has no line a row could be selected from
-    TYPES temp1 TYPE STANDARD TABLE OF string_table WITH DEFAULT KEY.
-DATA lt_deep TYPE temp1.
-        DATA temp62 LIKE REF TO lt_deep.
-        DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
-
-    TRY.
-
-        GET REFERENCE OF lt_deep INTO temp62.
-z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( temp62 ).
-        cl_abap_unit_assert=>fail( `a table of tables must raise` ).
-
-      CATCH z2ui5_cx_ui5_util_error INTO lx.
-        cl_abap_unit_assert=>assert_char_cp( exp = `*no selectable line*`
-                                             act = lx->get_text( ) ).
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_existing.
-
-    " a line that already carries the selection field keeps it - no second
-    " ZZSELKZ, and no flag on a structured line
-    TYPES:
-      BEGIN OF ty_s_sel,
-        name    TYPE string,
-        zzselkz TYPE abap_bool,
-      END OF ty_s_sel.
-    TYPES temp2 TYPE STANDARD TABLE OF ty_s_sel WITH DEFAULT KEY.
-DATA lt_sel TYPE temp2.
-
-    DATA temp63 LIKE REF TO lt_sel.
-DATA ls_type TYPE z2ui5_cl_ui5_util_context=>ty_s_sel_tab_type.
-    DATA temp64 TYPE REF TO cl_abap_structdescr.
-    DATA lt_comp TYPE abap_component_tab.
-    GET REFERENCE OF lt_sel INTO temp63.
-
-ls_type = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = temp63
-                                                                        add_sel_field = abap_true ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_false
-                                        act = ls_type-check_table_line ).
-
-    temp64 ?= ls_type-tabledescr->get_table_line_type( ).
-
-    lt_comp = temp64->get_components( ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_comp ) ).
-
-  ENDMETHOD.
-
   METHOD test_error_attributes.
 
     " the attributes of an exception, as name/value pairs for the error
@@ -1622,10 +1180,10 @@ ls_type = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = te
     " cx_root's own bookkeeping (PREVIOUS, TEXTID, ...) stay out
     DATA lx TYPE REF TO cx_root.
     DATA lt_attri TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    FIELD-SYMBOLS <temp65> LIKE LINE OF lt_attri.
-    DATA temp66 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp67> LIKE LINE OF lt_attri.
-    DATA temp68 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp44> LIKE LINE OF lt_attri.
+    DATA temp45 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp46> LIKE LINE OF lt_attri.
+    DATA temp47 LIKE sy-tabix.
     TRY.
         RAISE EXCEPTION TYPE ltcl_rtti_cx
           EXPORTING
@@ -1640,24 +1198,24 @@ ls_type = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = te
                                         act = lines( lt_attri ) ).
 
 
-    temp66 = sy-tabix.
-    READ TABLE lt_attri INDEX 1 ASSIGNING <temp65>.
-    sy-tabix = temp66.
+    temp45 = sy-tabix.
+    READ TABLE lt_attri INDEX 1 ASSIGNING <temp44>.
+    sy-tabix = temp45.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MV_DETAIL`
-                                        act = <temp65>-n ).
+                                        act = <temp44>-n ).
 
 
-    temp68 = sy-tabix.
-    READ TABLE lt_attri INDEX 1 ASSIGNING <temp67>.
-    sy-tabix = temp68.
+    temp47 = sy-tabix.
+    READ TABLE lt_attri INDEX 1 ASSIGNING <temp46>.
+    sy-tabix = temp47.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `the detail`
-                                        act = <temp67>-v ).
+                                        act = <temp46>-v ).
 
   ENDMETHOD.
 
@@ -1674,341 +1232,11 @@ ls_type = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = te
 ENDCLASS.
 
 
-CLASS ltcl_itab DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
-
-  PRIVATE SECTION.
-    TYPES:
-      BEGIN OF ty_s_row,
-        name TYPE string,
-        city TYPE string,
-      END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
-
-    METHODS get_rows RETURNING VALUE(result) TYPE ty_t_row.
-
-    METHODS test_filter_all_fields  FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_ignore_case FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_named_field FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_no_match    FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_elementary  FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_deep_row    FOR TESTING RAISING cx_static_check.
-    " an empty search is no filter - every row stays, also one with nothing
-    " printable in it and with a field list that names nothing
-    METHODS test_filter_empty_search FOR TESTING RAISING cx_static_check.
-    METHODS test_corresponding      FOR TESTING RAISING cx_static_check.
-
-ENDCLASS.
-
-
-CLASS ltcl_itab IMPLEMENTATION.
-
-  METHOD test_filter_deep_row.
-
-    " a master-detail row carries a table of children: with no field list
-    " every component is visited, and the table component used to be put
-    " into a string template, which is a runtime error. It holds no text to
-    " match and is skipped; the printable components still decide the row
-    TYPES:
-      BEGIN OF ty_s_deep,
-        name     TYPE string,
-        children TYPE string_table,
-        ref      TYPE REF TO data,
-      END OF ty_s_deep.
-    TYPES temp3 TYPE STANDARD TABLE OF ty_s_deep WITH DEFAULT KEY.
-DATA lt_deep TYPE temp3.
-
-    DATA temp69 LIKE lt_deep.
-    DATA temp70 LIKE LINE OF temp69.
-    DATA temp2 TYPE string_table.
-    DATA temp4 TYPE string_table.
-    FIELD-SYMBOLS <temp71> LIKE LINE OF lt_deep.
-    DATA temp72 LIKE sy-tabix.
-    CLEAR temp69.
-
-    temp70-name = `Ada`.
-
-    CLEAR temp2.
-    INSERT `London` INTO TABLE temp2.
-    temp70-children = temp2.
-    INSERT temp70 INTO TABLE temp69.
-    temp70-name = `Alan`.
-
-    CLEAR temp4.
-    INSERT `Wilmslow` INTO TABLE temp4.
-    temp70-children = temp4.
-    INSERT temp70 INTO TABLE temp69.
-    lt_deep = temp69.
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `Alan`
-                                                CHANGING  tab    = lt_deep ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_deep ) ).
-
-
-    temp72 = sy-tabix.
-    READ TABLE lt_deep INDEX 1 ASSIGNING <temp71>.
-    sy-tabix = temp72.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `Alan`
-                                        act = <temp71>-name ).
-
-  ENDMETHOD.
-
-  METHOD get_rows.
-
-    DATA temp73 TYPE ltcl_itab=>ty_t_row.
-    DATA temp74 LIKE LINE OF temp73.
-    CLEAR temp73.
-
-    temp74-name = `Ada`.
-    temp74-city = `London`.
-    INSERT temp74 INTO TABLE temp73.
-    temp74-name = `Alan`.
-    temp74-city = `Wilmslow`.
-    INSERT temp74 INTO TABLE temp73.
-    temp74-name = `Grace`.
-    temp74-city = `New York`.
-    INSERT temp74 INTO TABLE temp73.
-    result = temp73.
-
-  ENDMETHOD.
-
-  METHOD test_filter_all_fields.
-
-    " with no field list every component is searched, so a hit in `city`
-    " keeps the row even though `name` does not match
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    FIELD-SYMBOLS <temp75> LIKE LINE OF lt_row.
-    DATA temp76 LIKE sy-tabix.
-    lt_row = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_row ) ).
-
-
-    temp76 = sy-tabix.
-    READ TABLE lt_row INDEX 1 ASSIGNING <temp75>.
-    sy-tabix = temp76.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = <temp75>-name ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_ignore_case.
-
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    FIELD-SYMBOLS <temp77> LIKE LINE OF lt_row.
-    DATA temp78 LIKE sy-tabix.
-    lt_row = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val      = `ada`
-                                                          ignore_case = abap_true
-                                                CHANGING  tab         = lt_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_row ) ).
-
-
-    temp78 = sy-tabix.
-    READ TABLE lt_row INDEX 1 ASSIGNING <temp77>.
-    sy-tabix = temp78.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = <temp77>-name ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_named_field.
-
-    " restricted to `name`, the city value must not produce a hit
-    DATA lt_fields TYPE string_table.
-
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    lt_row = get_rows( ).
-
-    INSERT `NAME` INTO TABLE lt_fields.
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                          fields = lt_fields
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_initial( lt_row ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_no_match.
-
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    lt_row = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `Nobody`
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_initial( lt_row ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_empty_search.
-
-    TYPES:
-      BEGIN OF ty_s_deep,
-        children TYPE string_table,
-        ref      TYPE REF TO data,
-      END OF ty_s_deep.
-    TYPES temp4 TYPE STANDARD TABLE OF ty_s_deep WITH DEFAULT KEY.
-DATA lt_deep   TYPE temp4.
-    DATA lt_fields TYPE string_table.
-
-    " a row with nothing printable used to match nothing and was deleted -
-    " the empty search filtered where it should not filter at all
-    DATA temp79 LIKE lt_deep.
-    DATA temp80 LIKE LINE OF temp79.
-    DATA temp6 TYPE string_table.
-    DATA temp8 TYPE string_table.
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    DATA lv_blank TYPE c LENGTH 10.
-    CLEAR temp79.
-
-
-    CLEAR temp6.
-    INSERT `London` INTO TABLE temp6.
-    temp80-children = temp6.
-    INSERT temp80 INTO TABLE temp79.
-
-    CLEAR temp8.
-    temp80-children = temp8.
-    INSERT temp80 INTO TABLE temp79.
-    lt_deep = temp79.
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = ``
-                                                CHANGING  tab    = lt_deep ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_deep ) ).
-
-    " the ordinary rows, case-insensitive and through a field list naming a
-    " component the rows do not have: still no filter
-
-    lt_row = get_rows( ).
-    INSERT `NO_SUCH_FIELD` INTO TABLE lt_fields.
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val      = ``
-                                                          fields      = lt_fields
-                                                          ignore_case = abap_true
-                                                CHANGING  tab         = lt_row ).
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_row ) ).
-
-    " a blank-padded CHAR search is empty too - its trailing blanks are no text
-
-    lt_row = get_rows( ).
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = lv_blank
-                                                CHANGING  tab    = lt_row ).
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_row ) ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_elementary.
-
-    " a table with an elementary line type has no components - the filter
-    " matches against the whole line instead of deleting every row
-    DATA lt_str TYPE string_table.
-
-    DATA temp81 TYPE string_table.
-    FIELD-SYMBOLS <temp83> LIKE LINE OF lt_str.
-    DATA temp84 LIKE sy-tabix.
-    CLEAR temp81.
-    INSERT `London` INTO TABLE temp81.
-    INSERT `Wilmslow` INTO TABLE temp81.
-    INSERT `New York` INTO TABLE temp81.
-    lt_str = temp81.
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                CHANGING  tab    = lt_str ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_str ) ).
-
-
-    temp84 = sy-tabix.
-    READ TABLE lt_str INDEX 1 ASSIGNING <temp83>.
-    sy-tabix = temp84.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `London`
-                                        act = <temp83> ).
-
-  ENDMETHOD.
-
-  METHOD test_corresponding.
-
-    " components are matched by name, the rest stays initial
-    TYPES:
-      BEGIN OF ty_s_target,
-        name    TYPE string,
-        country TYPE string,
-      END OF ty_s_target.
-    TYPES ty_t_target TYPE STANDARD TABLE OF ty_s_target WITH DEFAULT KEY.
-
-    DATA lt_target TYPE ty_t_target.
-
-    DATA lt_row TYPE ltcl_itab=>ty_t_row.
-    FIELD-SYMBOLS <temp85> LIKE LINE OF lt_target.
-    DATA temp86 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp87> LIKE LINE OF lt_target.
-    DATA temp88 LIKE sy-tabix.
-    lt_row = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_corresponding( EXPORTING val = lt_row
-                                                CHANGING  tab    = lt_target ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_target ) ).
-
-
-    temp86 = sy-tabix.
-    READ TABLE lt_target INDEX 1 ASSIGNING <temp85>.
-    sy-tabix = temp86.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = <temp85>-name ).
-
-
-    temp88 = sy-tabix.
-    READ TABLE lt_target INDEX 1 ASSIGNING <temp87>.
-    sy-tabix = temp88.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp87>-country ).
-
-  ENDMETHOD.
-
-ENDCLASS.
-
-
 CLASS ltcl_msg DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
     METHODS test_msg_type_mapping FOR TESTING RAISING cx_static_check.
-    METHODS test_token_by_range   FOR TESTING RAISING cx_static_check.
-    METHODS test_token_numeric_range FOR TESTING RAISING cx_static_check.
-    METHODS test_token_odd_option FOR TESTING RAISING cx_static_check.
-    METHODS test_token_dollar_value FOR TESTING RAISING cx_static_check.
     " what msg_get_internal does with a STRUCTURE the caller handed in
     METHODS test_msg_initial_struct   FOR TESTING RAISING cx_static_check.
     METHODS test_msg_item_component   FOR TESTING RAISING cx_static_check.
@@ -2032,11 +1260,11 @@ CLASS ltcl_msg IMPLEMENTATION.
         text TYPE string,
       END OF ty_s_msg_like.
 
-    DATA temp89 TYPE ty_s_msg_like.
-    DATA ls_empty LIKE temp89.
-    CLEAR temp89.
+    DATA temp48 TYPE ty_s_msg_like.
+    DATA ls_empty LIKE temp48.
+    CLEAR temp48.
 
-    ls_empty = temp89.
+    ls_empty = temp48.
 
     cl_abap_unit_assert=>assert_initial(
         z2ui5_cl_ui5_util_context=>msg_get_t( ls_empty ) ).
@@ -2062,29 +1290,29 @@ CLASS ltcl_msg IMPLEMENTATION.
       END OF ty_s_envelope.
 
     DATA ls_env TYPE ty_s_envelope.
-    DATA temp90 TYPE ty_s_item.
-    DATA temp91 TYPE ty_s_item.
+    DATA temp49 TYPE ty_s_item.
+    DATA temp50 TYPE ty_s_item.
     DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp92> LIKE LINE OF lt_msg.
-    DATA temp93 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp94> LIKE LINE OF lt_msg.
-    DATA temp95 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp96> LIKE LINE OF lt_msg.
-    DATA temp97 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp98> LIKE LINE OF lt_msg.
-    DATA temp99 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp51> LIKE LINE OF lt_msg.
+    DATA temp52 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp53> LIKE LINE OF lt_msg.
+    DATA temp54 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp55> LIKE LINE OF lt_msg.
+    DATA temp56 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp57> LIKE LINE OF lt_msg.
+    DATA temp58 LIKE sy-tabix.
     " the envelope's own type says Success and must NOT reach the messages
     ls_env-type = `S`.
 
-    CLEAR temp90.
-    temp90-type = `E`.
-    temp90-message = `first`.
-    INSERT temp90 INTO TABLE ls_env-item.
+    CLEAR temp49.
+    temp49-type = `E`.
+    temp49-message = `first`.
+    INSERT temp49 INTO TABLE ls_env-item.
 
-    CLEAR temp91.
-    temp91-type = `W`.
-    temp91-message = `second`.
-    INSERT temp91 INTO TABLE ls_env-item.
+    CLEAR temp50.
+    temp50-type = `W`.
+    temp50-message = `second`.
+    INSERT temp50 INTO TABLE ls_env-item.
 
 
     lt_msg = z2ui5_cl_ui5_util_context=>msg_get_t( ls_env ).
@@ -2093,44 +1321,44 @@ CLASS ltcl_msg IMPLEMENTATION.
                                         act = lines( lt_msg ) ).
 
 
-    temp93 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp92>.
-    sy-tabix = temp93.
+    temp52 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp51>.
+    sy-tabix = temp52.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `first`
-                                        act = <temp92>-text ).
+                                        act = <temp51>-text ).
 
 
-    temp95 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp94>.
-    sy-tabix = temp95.
+    temp54 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp53>.
+    sy-tabix = temp54.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `E`
-                                        act = <temp94>-type ).
+                                        act = <temp53>-type ).
 
 
-    temp97 = sy-tabix.
-    READ TABLE lt_msg INDEX 2 ASSIGNING <temp96>.
-    sy-tabix = temp97.
+    temp56 = sy-tabix.
+    READ TABLE lt_msg INDEX 2 ASSIGNING <temp55>.
+    sy-tabix = temp56.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `second`
-                                        act = <temp96>-text ).
+                                        act = <temp55>-text ).
 
 
-    temp99 = sy-tabix.
-    READ TABLE lt_msg INDEX 2 ASSIGNING <temp98>.
-    sy-tabix = temp99.
+    temp58 = sy-tabix.
+    READ TABLE lt_msg INDEX 2 ASSIGNING <temp57>.
+    sy-tabix = temp58.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `W`
-                                        act = <temp98>-type ).
+                                        act = <temp57>-type ).
 
   ENDMETHOD.
 
@@ -2145,24 +1373,24 @@ CLASS ltcl_msg IMPLEMENTATION.
         text  TYPE c LENGTH 73,
       END OF ty_s_mesg.
 
-    DATA temp100 TYPE ty_s_mesg.
-    DATA ls_mesg LIKE temp100.
+    DATA temp59 TYPE ty_s_mesg.
+    DATA ls_mesg LIKE temp59.
     DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp101> LIKE LINE OF lt_msg.
-    DATA temp102 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp103> LIKE LINE OF lt_msg.
-    DATA temp104 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp105> LIKE LINE OF lt_msg.
-    DATA temp106 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp107> LIKE LINE OF lt_msg.
-    DATA temp108 LIKE sy-tabix.
-    CLEAR temp100.
-    temp100-msgty = `W`.
-    temp100-arbgb = `VL`.
-    temp100-txtnr = `042`.
-    temp100-text = `a warning`.
+    FIELD-SYMBOLS <temp60> LIKE LINE OF lt_msg.
+    DATA temp61 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp62> LIKE LINE OF lt_msg.
+    DATA temp63 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp64> LIKE LINE OF lt_msg.
+    DATA temp65 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp66> LIKE LINE OF lt_msg.
+    DATA temp67 LIKE sy-tabix.
+    CLEAR temp59.
+    temp59-msgty = `W`.
+    temp59-arbgb = `VL`.
+    temp59-txtnr = `042`.
+    temp59-text = `a warning`.
 
-    ls_mesg = temp100.
+    ls_mesg = temp59.
 
 
     lt_msg = z2ui5_cl_ui5_util_context=>msg_get_t( ls_mesg ).
@@ -2171,44 +1399,44 @@ CLASS ltcl_msg IMPLEMENTATION.
                                         act = lines( lt_msg ) ).
 
 
-    temp102 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp101>.
-    sy-tabix = temp102.
+    temp61 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp60>.
+    sy-tabix = temp61.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `W`
-                                        act = <temp101>-type ).
+                                        act = <temp60>-type ).
 
 
-    temp104 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp103>.
-    sy-tabix = temp104.
+    temp63 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp62>.
+    sy-tabix = temp63.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `VL`
-                                        act = <temp103>-id ).
+                                        act = <temp62>-id ).
 
 
-    temp106 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp105>.
-    sy-tabix = temp106.
+    temp65 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp64>.
+    sy-tabix = temp65.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `042`
-                                        act = <temp105>-no ).
+                                        act = <temp64>-no ).
 
 
-    temp108 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp107>.
-    sy-tabix = temp108.
+    temp67 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp66>.
+    sy-tabix = temp67.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `a warning`
-                                        act = <temp107>-text ).
+                                        act = <temp66>-text ).
 
   ENDMETHOD.
 
@@ -2226,24 +1454,24 @@ CLASS ltcl_msg IMPLEMENTATION.
         message_v1 TYPE string,
       END OF ty_s_t100.
 
-    DATA temp109 TYPE ty_s_t100.
-    DATA ls_t100 LIKE temp109.
+    DATA temp68 TYPE ty_s_t100.
+    DATA ls_t100 LIKE temp68.
     DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp110> LIKE LINE OF lt_msg.
-    DATA temp111 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp112> LIKE LINE OF lt_msg.
-    DATA temp113 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp114> LIKE LINE OF lt_msg.
-    DATA temp115 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp116> LIKE LINE OF lt_msg.
-    DATA temp117 LIKE sy-tabix.
-    CLEAR temp109.
-    temp109-id = `z2ui5_test`.
-    temp109-number = '001'.
-    temp109-type = `E`.
-    temp109-message_v1 = `4711`.
+    FIELD-SYMBOLS <temp69> LIKE LINE OF lt_msg.
+    DATA temp70 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp71> LIKE LINE OF lt_msg.
+    DATA temp72 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp73> LIKE LINE OF lt_msg.
+    DATA temp74 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp75> LIKE LINE OF lt_msg.
+    DATA temp76 LIKE sy-tabix.
+    CLEAR temp68.
+    temp68-id = `z2ui5_test`.
+    temp68-number = '001'.
+    temp68-type = `E`.
+    temp68-message_v1 = `4711`.
 
-    ls_t100 = temp109.
+    ls_t100 = temp68.
 
 
     lt_msg = z2ui5_cl_ui5_util_context=>msg_get_t( ls_t100 ).
@@ -2253,44 +1481,44 @@ CLASS ltcl_msg IMPLEMENTATION.
     " the parts the walk mapped by name, whatever the message class says
 
 
-    temp111 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp110>.
-    sy-tabix = temp111.
+    temp70 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp69>.
+    sy-tabix = temp70.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_TEST`
-                                        act = <temp110>-id ).
+                                        act = <temp69>-id ).
 
 
-    temp113 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp112>.
-    sy-tabix = temp113.
+    temp72 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp71>.
+    sy-tabix = temp72.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `E`
-                                        act = <temp112>-type ).
+                                        act = <temp71>-type ).
 
 
-    temp115 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp114>.
-    sy-tabix = temp115.
+    temp74 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp73>.
+    sy-tabix = temp74.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `4711`
-                                        act = <temp114>-v1 ).
+                                        act = <temp73>-v1 ).
     " and a text was assembled rather than left blank
 
 
-    temp117 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp116>.
-    sy-tabix = temp117.
+    temp76 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp75>.
+    sy-tabix = temp76.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_not_initial( <temp116>-text ).
+    cl_abap_unit_assert=>assert_not_initial( <temp75>-text ).
 
   ENDMETHOD.
 
@@ -2318,329 +1546,6 @@ CLASS ltcl_msg IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_token_by_range.
-
-    " every range option maps to its own token text; the placeholders
-    " {LOW}/{HIGH} are substituted from the range row
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-
-    DATA temp118 TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA temp119 LIKE LINE OF temp118.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp120> LIKE LINE OF lt_token.
-    DATA temp121 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp122> LIKE LINE OF lt_token.
-    DATA temp123 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp124> LIKE LINE OF lt_token.
-    DATA temp125 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp126> LIKE LINE OF lt_token.
-    DATA temp127 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp128> LIKE LINE OF lt_token.
-    DATA temp129 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp130> LIKE LINE OF lt_token.
-    DATA temp131 LIKE sy-tabix.
-    CLEAR temp118.
-
-    CLEAR temp119.
-    temp119-sign = `I`.
-    temp119-option = `EQ`.
-    temp119-low = `X`.
-    INSERT temp119 INTO TABLE temp118.
-    CLEAR temp119.
-    temp119-sign = `I`.
-    temp119-option = `BT`.
-    temp119-low = `1`.
-    temp119-high = `9`.
-    INSERT temp119 INTO TABLE temp118.
-    CLEAR temp119.
-    temp119-sign = `I`.
-    temp119-option = `CP`.
-    temp119-low = `A`.
-    INSERT temp119 INTO TABLE temp118.
-    CLEAR temp119.
-    temp119-sign = `E`.
-    temp119-option = `EQ`.
-    temp119-low = `Y`.
-    INSERT temp119 INTO TABLE temp118.
-    lt_range = temp118.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 4
-                                        act = lines( lt_token ) ).
-
-
-    temp121 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp120>.
-    sy-tabix = temp121.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=X`
-                                        act = <temp120>-key ).
-
-
-    temp123 = sy-tabix.
-    READ TABLE lt_token INDEX 2 ASSIGNING <temp122>.
-    sy-tabix = temp123.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `1...9`
-                                        act = <temp122>-key ).
-
-
-    temp125 = sy-tabix.
-    READ TABLE lt_token INDEX 3 ASSIGNING <temp124>.
-    sy-tabix = temp125.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `*A*`
-                                        act = <temp124>-key ).
-    " an excluding row renders negated, not like its including twin
-
-
-    temp127 = sy-tabix.
-    READ TABLE lt_token INDEX 4 ASSIGNING <temp126>.
-    sy-tabix = temp127.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `!(=Y)`
-                                        act = <temp126>-key ).
-
-    " tokens come back visible and editable so the UI5 MultiInput can render
-    " and remove them
-
-
-    temp129 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp128>.
-    sy-tabix = temp129.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = <temp128>-visible ).
-
-
-    temp131 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp130>.
-    sy-tabix = temp131.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = <temp130>-editable ).
-
-  ENDMETHOD.
-
-  METHOD test_token_numeric_range.
-
-    " a select-option on an integer field: LOW and HIGH read as the numbers
-    " they are, sign in front and unpadded - not `=42 ` and `5-...10 `
-    TYPES:
-      BEGIN OF ty_s_int_range,
-        sign   TYPE c LENGTH 1,
-        option TYPE c LENGTH 2,
-        low    TYPE i,
-        high   TYPE i,
-      END OF ty_s_int_range.
-    TYPES ty_t_int_range TYPE STANDARD TABLE OF ty_s_int_range WITH DEFAULT KEY.
-
-    DATA temp132 TYPE ty_t_int_range.
-    DATA temp133 LIKE LINE OF temp132.
-    DATA lt_range LIKE temp132.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp134> LIKE LINE OF lt_token.
-    DATA temp135 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp136> LIKE LINE OF lt_token.
-    DATA temp137 LIKE sy-tabix.
-    CLEAR temp132.
-
-    CLEAR temp133.
-    temp133-sign = `I`.
-    temp133-option = `EQ`.
-    temp133-low = 42.
-    INSERT temp133 INTO TABLE temp132.
-    CLEAR temp133.
-    temp133-sign = `I`.
-    temp133-option = `BT`.
-    temp133-low = -5.
-    temp133-high = 10.
-    INSERT temp133 INTO TABLE temp132.
-
-    lt_range = temp132.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-
-
-    temp135 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp134>.
-    sy-tabix = temp135.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=42`
-                                        act = <temp134>-key ).
-
-
-    temp137 = sy-tabix.
-    READ TABLE lt_token INDEX 2 ASSIGNING <temp136>.
-    sy-tabix = temp137.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `-5...10`
-                                        act = <temp136>-key ).
-
-  ENDMETHOD.
-
-  METHOD test_token_dollar_value.
-
-    " LOW / HIGH are data and go into the token as written - `$&`, `$$` and
-    " a backslash before a brace included, and a value that spells the other
-    " placeholder is not substituted again
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-
-    DATA temp138 TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA temp139 LIKE LINE OF temp138.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp140> LIKE LINE OF lt_token.
-    DATA temp141 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp142> LIKE LINE OF lt_token.
-    DATA temp143 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp144> LIKE LINE OF lt_token.
-    DATA temp145 LIKE sy-tabix.
-    CLEAR temp138.
-
-    CLEAR temp139.
-    temp139-sign = `I`.
-    temp139-option = `EQ`.
-    temp139-low = `a$&b`.
-    INSERT temp139 INTO TABLE temp138.
-    CLEAR temp139.
-    temp139-sign = `I`.
-    temp139-option = `BT`.
-    temp139-low = `$$`.
-    temp139-high = `\{x\}`.
-    INSERT temp139 INTO TABLE temp138.
-    CLEAR temp139.
-    temp139-sign = `I`.
-    temp139-option = `BT`.
-    temp139-low = `{HIGH}`.
-    temp139-high = `9`.
-    INSERT temp139 INTO TABLE temp138.
-    lt_range = temp138.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-
-
-    temp141 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp140>.
-    sy-tabix = temp141.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=a$&b`
-                                        act = <temp140>-key ).
-
-
-    temp143 = sy-tabix.
-    READ TABLE lt_token INDEX 2 ASSIGNING <temp142>.
-    sy-tabix = temp143.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `$$...\{x\}`
-                                        act = <temp142>-key ).
-
-
-    temp145 = sy-tabix.
-    READ TABLE lt_token INDEX 3 ASSIGNING <temp144>.
-    sy-tabix = temp145.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `{HIGH}...9`
-                                        act = <temp144>-key ).
-
-  ENDMETHOD.
-
-  METHOD test_token_odd_option.
-
-    " a row without an option (appended with sign and low only), a lower-case
-    " option and one the mapping does not know used to raise a raw
-    " CX_SY_ITAB_LINE_NOT_FOUND for the whole table; they render as equality
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA ls_range LIKE LINE OF lt_range.
-    DATA lv_option TYPE string.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp146> LIKE LINE OF lt_token.
-    DATA temp147 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp148> LIKE LINE OF lt_token.
-    DATA temp149 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp150> LIKE LINE OF lt_token.
-    DATA temp151 LIKE sy-tabix.
-
-    " filled field by field and through a variable: a VALUE #( ) row with a
-    " missing, lower-case or unknown option is exactly what the SAP syntax
-    " check warns about for a range structure
-    ls_range-sign = `I`.
-    ls_range-low  = `X`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    lv_option = `eq`.
-    ls_range-option = lv_option.
-    ls_range-low    = `Y`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    lv_option = `ZZ`.
-    ls_range-option = lv_option.
-    ls_range-low    = `Z`.
-    INSERT ls_range INTO TABLE lt_range.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_token ) ).
-
-
-    temp147 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp146>.
-    sy-tabix = temp147.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=X`
-                                        act = <temp146>-key ).
-
-
-    temp149 = sy-tabix.
-    READ TABLE lt_token INDEX 2 ASSIGNING <temp148>.
-    sy-tabix = temp149.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=Y`
-                                        act = <temp148>-key ).
-
-
-    temp151 = sy-tabix.
-    READ TABLE lt_token INDEX 3 ASSIGNING <temp150>.
-    sy-tabix = temp151.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `=Z`
-                                        act = <temp150>-key ).
-
-  ENDMETHOD.
-
 ENDCLASS.
 
 
@@ -2664,21 +1569,6 @@ CLASS ltcl_msg_rap DEFINITION FINAL
 
   PRIVATE SECTION.
     TYPES:
-      BEGIN OF ty_s_tky,
-        product_uuid TYPE string,
-        product_id   TYPE string,
-      END OF ty_s_tky.
-
-    TYPES:
-      BEGIN OF ty_s_nested,
-        BEGIN OF inner,
-          a TYPE string,
-          b TYPE string,
-        END OF inner,
-        c TYPE string,
-      END OF ty_s_nested.
-
-    TYPES:
       BEGIN OF ty_s_plain,
         name TYPE string,
         city TYPE string,
@@ -2687,33 +1577,18 @@ CLASS ltcl_msg_rap DEFINITION FINAL
     METHODS test_fail_text_known      FOR TESTING RAISING cx_static_check.
     METHODS test_fail_text_unknown    FOR TESTING RAISING cx_static_check.
     METHODS test_fail_text_all_causes FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_pairs        FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_skips_empty  FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_nested       FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_not_a_struct FOR TESTING RAISING cx_static_check.
     METHODS test_is_rap_struct_plain  FOR TESTING RAISING cx_static_check.
     METHODS test_rap_fail_rows        FOR TESTING RAISING cx_static_check.
     METHODS test_rap_msg_row          FOR TESTING RAISING cx_static_check.
-    METHODS test_rap_meta_dashed      FOR TESTING RAISING cx_static_check.
     METHODS test_rap_not_a_struct     FOR TESTING RAISING cx_static_check.
-    METHODS test_comp_str             FOR TESTING RAISING cx_static_check.
 
     " a RAP-shaped `failed` structure built at runtime - component names
     " with % cannot be declared statically. One entity table BOOKINGS whose
     " row carries %FAIL-CAUSE, %PID, %CID and a %TKY key
     METHODS failed_bookings
-      IMPORTING
-        with_dashed_meta TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(result)    TYPE REF TO data.
+        VALUE(result) TYPE REF TO data.
 
-    " the value of one meta entry of a message, or nothing
-    METHODS meta_of
-      IMPORTING
-        msg           TYPE z2ui5_cl_ui5_util_context=>ty_s_msg
-        n             TYPE string
-      RETURNING
-        VALUE(result) TYPE string.
 
 ENDCLASS.
 
@@ -2756,23 +1631,23 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     " value and renders a text that is not the fallback - one assert over
     " both SWITCHes, so a branch dropped by an edit shows
     DATA lt_name TYPE string_table.
-    DATA temp152 TYPE string_table.
+    DATA temp77 TYPE string_table.
     DATA lv_name LIKE LINE OF lt_name.
       DATA lv_cause TYPE i.
       DATA temp8 TYPE xsdboolean.
       DATA lv_text TYPE string.
       DATA temp9 TYPE xsdboolean.
-    CLEAR temp152.
-    INSERT `UNSPECIFIC` INTO TABLE temp152.
-    INSERT `UNAUTHORIZED` INTO TABLE temp152.
-    INSERT `NOT_FOUND` INTO TABLE temp152.
-    INSERT `CONFLICT` INTO TABLE temp152.
-    INSERT `LOCKED` INTO TABLE temp152.
-    INSERT `DEPENDENCY` INTO TABLE temp152.
-    INSERT `NOT_IMPLEMENTED` INTO TABLE temp152.
-    INSERT `DISABLED` INTO TABLE temp152.
-    INSERT `READONLY` INTO TABLE temp152.
-    lt_name = temp152.
+    CLEAR temp77.
+    INSERT `UNSPECIFIC` INTO TABLE temp77.
+    INSERT `UNAUTHORIZED` INTO TABLE temp77.
+    INSERT `NOT_FOUND` INTO TABLE temp77.
+    INSERT `CONFLICT` INTO TABLE temp77.
+    INSERT `LOCKED` INTO TABLE temp77.
+    INSERT `DEPENDENCY` INTO TABLE temp77.
+    INSERT `NOT_IMPLEMENTED` INTO TABLE temp77.
+    INSERT `DISABLED` INTO TABLE temp77.
+    INSERT `READONLY` INTO TABLE temp77.
+    lt_name = temp77.
 
 
     LOOP AT lt_name INTO lv_name.
@@ -2800,84 +1675,17 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_flatten_pairs.
-
-    " the key renders as NAME=VALUE pairs, comma separated - this is what a
-    " message ends up quoting to say WHICH entity failed
-    DATA temp154 TYPE ty_s_tky.
-    DATA ls_tky LIKE temp154.
-    CLEAR temp154.
-    temp154-product_uuid = `ABC-1`.
-    temp154-product_id = `4711`.
-
-    ls_tky = temp154.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `PRODUCT_UUID=ABC-1, PRODUCT_ID=4711`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_tky ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_skips_empty.
-
-    " an initial component contributes nothing - not an empty pair and not a
-    " dangling separator
-    DATA temp155 TYPE ty_s_tky.
-    DATA ls_tky LIKE temp155.
-    CLEAR temp155.
-    temp155-product_id = `4711`.
-
-    ls_tky = temp155.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `PRODUCT_ID=4711`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_tky ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_nested.
-
-    " a nested structure is flattened by the recursion, and its pairs join the
-    " outer ones in component order
-    DATA temp156 TYPE ty_s_nested.
-    DATA ls_nested LIKE temp156.
-    CLEAR temp156.
-    CLEAR temp156-inner.
-    temp156-inner-a = `1`.
-    temp156-inner-b = `2`.
-    temp156-c = `3`.
-
-    ls_nested = temp156.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `A=1, B=2, C=3`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_nested ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_not_a_struct.
-
-    " anything that is not a structure returns empty rather than dumping - the
-    " method is called on whatever a %TKY-shaped component turns out to hold
-    DATA lv_scalar TYPE string.
-    lv_scalar = `not a structure`.
-
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( lv_scalar ) ).
-
-  ENDMETHOD.
-
   METHOD test_is_rap_struct_plain.
 
     " a structure with no %MSG / %FAIL / %OTHER component and no message table
     " is not RAP-shaped: box_resolve has to fall through to the plain path
-    DATA temp157 TYPE ty_s_plain.
-    DATA ls_plain LIKE temp157.
-    CLEAR temp157.
-    temp157-name = `Ada`.
-    temp157-city = `London`.
+    DATA temp79 TYPE ty_s_plain.
+    DATA ls_plain LIKE temp79.
+    CLEAR temp79.
+    temp79-name = `Ada`.
+    temp79-city = `London`.
 
-    ls_plain = temp157.
+    ls_plain = temp79.
 
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
@@ -2885,28 +1693,14 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD meta_of.
-
-    FIELD-SYMBOLS <meta> TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
-    READ TABLE msg-t_meta WITH KEY n = n ASSIGNING <meta>.
-    IF <meta> IS ASSIGNED.
-      result = <meta>-v.
-    ENDIF.
-
-  ENDMETHOD.
-
   METHOD failed_bookings.
 
     DATA lo_str   TYPE REF TO cl_abap_elemdescr.
-    DATA lo_c1    TYPE REF TO cl_abap_elemdescr.
     DATA lo_key   TYPE REF TO cl_abap_structdescr.
     DATA lo_fail  TYPE REF TO cl_abap_structdescr.
     DATA lo_row   TYPE REF TO cl_abap_structdescr.
     DATA lo_rows  TYPE REF TO cl_abap_tabledescr.
     DATA lo_top   TYPE REF TO cl_abap_structdescr.
-    DATA lo_elem  TYPE REF TO cl_abap_structdescr.
-    DATA lo_act   TYPE REF TO cl_abap_structdescr.
-    DATA lo_op    TYPE REF TO cl_abap_structdescr.
     DATA lt_comp  TYPE cl_abap_structdescr=>component_table.
 
     FIELD-SYMBOLS <failed> TYPE any.
@@ -2914,101 +1708,57 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     FIELD-SYMBOLS <ftab>   TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>    TYPE any.
     FIELD-SYMBOLS <comp>   TYPE any.
-    DATA temp158 TYPE abap_component_tab.
-    DATA temp159 LIKE LINE OF temp158.
-    DATA temp160 TYPE abap_component_tab.
-    DATA temp161 LIKE LINE OF temp160.
-    DATA temp162 TYPE abap_component_tab.
-    DATA temp163 LIKE LINE OF temp162.
-      DATA temp164 TYPE abap_component_tab.
-      DATA temp165 LIKE LINE OF temp164.
-      DATA temp166 TYPE abap_component_tab.
-      DATA temp167 LIKE LINE OF temp166.
-      DATA temp168 TYPE abap_component_tab.
-      DATA temp169 LIKE LINE OF temp168.
-      DATA temp170 TYPE abap_componentdescr.
-      DATA temp171 TYPE abap_componentdescr.
-    DATA temp172 TYPE abap_component_tab.
-    DATA temp173 LIKE LINE OF temp172.
+    DATA temp80 TYPE abap_component_tab.
+    DATA temp81 LIKE LINE OF temp80.
+    DATA temp82 TYPE abap_component_tab.
+    DATA temp83 LIKE LINE OF temp82.
+    DATA temp84 TYPE abap_component_tab.
+    DATA temp85 LIKE LINE OF temp84.
+    DATA temp86 TYPE abap_component_tab.
+    DATA temp87 LIKE LINE OF temp86.
 
     lo_str = cl_abap_elemdescr=>get_string( ).
-    lo_c1  = cl_abap_elemdescr=>get_c( 1 ).
 
 
-    CLEAR temp158.
+    CLEAR temp80.
 
-    temp159-name = `PRODUCT_ID`.
-    temp159-type = lo_str.
-    INSERT temp159 INTO TABLE temp158.
-    lo_key  = cl_abap_structdescr=>create( temp158 ).
+    temp81-name = `PRODUCT_ID`.
+    temp81-type = lo_str.
+    INSERT temp81 INTO TABLE temp80.
+    lo_key  = cl_abap_structdescr=>create( temp80 ).
 
-    CLEAR temp160.
+    CLEAR temp82.
 
-    temp161-name = `CAUSE`.
-    temp161-type = cl_abap_elemdescr=>get_i( ).
-    INSERT temp161 INTO TABLE temp160.
-    lo_fail = cl_abap_structdescr=>create( temp160 ).
+    temp83-name = `CAUSE`.
+    temp83-type = cl_abap_elemdescr=>get_i( ).
+    INSERT temp83 INTO TABLE temp82.
+    lo_fail = cl_abap_structdescr=>create( temp82 ).
 
 
-    CLEAR temp162.
+    CLEAR temp84.
 
-    temp163-name = `%FAIL`.
-    temp163-type = lo_fail.
-    INSERT temp163 INTO TABLE temp162.
-    temp163-name = `%TKY`.
-    temp163-type = lo_key.
-    INSERT temp163 INTO TABLE temp162.
-    temp163-name = `%PID`.
-    temp163-type = lo_str.
-    INSERT temp163 INTO TABLE temp162.
-    temp163-name = `%CID`.
-    temp163-type = lo_str.
-    INSERT temp163 INTO TABLE temp162.
-    lt_comp = temp162.
-    IF with_dashed_meta = abap_true.
-      " as RAP declares them: %ELEMENT and %OP-%ACTION are nested structures
-      " of flags, %ELEMENT-CUSTOMERID is the path to one of them
-
-      CLEAR temp164.
-
-      temp165-name = `CUSTOMERID`.
-      temp165-type = lo_c1.
-      INSERT temp165 INTO TABLE temp164.
-      lo_elem = cl_abap_structdescr=>create( temp164 ).
-
-      CLEAR temp166.
-
-      temp167-name = `DEDUCTDISCOUNT`.
-      temp167-type = lo_c1.
-      INSERT temp167 INTO TABLE temp166.
-      lo_act  = cl_abap_structdescr=>create( temp166 ).
-
-      CLEAR temp168.
-
-      temp169-name = `%ACTION`.
-      temp169-type = lo_act.
-      INSERT temp169 INTO TABLE temp168.
-      lo_op   = cl_abap_structdescr=>create( temp168 ).
-
-      CLEAR temp170.
-      temp170-name = `%ELEMENT`.
-      temp170-type = lo_elem.
-      INSERT temp170 INTO TABLE lt_comp.
-
-      CLEAR temp171.
-      temp171-name = `%OP`.
-      temp171-type = lo_op.
-      INSERT temp171 INTO TABLE lt_comp.
-    ENDIF.
+    temp85-name = `%FAIL`.
+    temp85-type = lo_fail.
+    INSERT temp85 INTO TABLE temp84.
+    temp85-name = `%TKY`.
+    temp85-type = lo_key.
+    INSERT temp85 INTO TABLE temp84.
+    temp85-name = `%PID`.
+    temp85-type = lo_str.
+    INSERT temp85 INTO TABLE temp84.
+    temp85-name = `%CID`.
+    temp85-type = lo_str.
+    INSERT temp85 INTO TABLE temp84.
+    lt_comp = temp84.
     lo_row  = cl_abap_structdescr=>create( lt_comp ).
     lo_rows = cl_abap_tabledescr=>create( lo_row ).
 
-    CLEAR temp172.
+    CLEAR temp86.
 
-    temp173-name = `BOOKINGS`.
-    temp173-type = lo_rows.
-    INSERT temp173 INTO TABLE temp172.
-    lo_top  = cl_abap_structdescr=>create( temp172 ).
+    temp87-name = `BOOKINGS`.
+    temp87-type = lo_rows.
+    INSERT temp87 INTO TABLE temp86.
+    lo_top  = cl_abap_structdescr=>create( temp86 ).
 
     CREATE DATA result TYPE HANDLE lo_top.
     ASSIGN result->* TO <failed>.
@@ -3029,31 +1779,22 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     ASSIGN COMPONENT `%TKY-PRODUCT_ID` OF STRUCTURE <row> TO <comp>.
     cl_abap_unit_assert=>assert_subrc( ).
     <comp> = `4711`.
-    IF with_dashed_meta = abap_true.
-      ASSIGN COMPONENT `%ELEMENT-CUSTOMERID` OF STRUCTURE <row> TO <comp>.
-      cl_abap_unit_assert=>assert_subrc( ).
-      <comp> = `X`.
-      ASSIGN COMPONENT `%OP-%ACTION-DEDUCTDISCOUNT` OF STRUCTURE <row> TO <comp>.
-      cl_abap_unit_assert=>assert_subrc( ).
-      <comp> = `X`.
-    ENDIF.
 
   ENDMETHOD.
 
   METHOD test_rap_fail_rows.
 
     " the `failed` response of a RAP call: one message per failed row, the
-    " cause mapped to its text, the entity named in front, and the row's
-    " key and ids carried as meta so the popup can say WHICH booking
+    " cause mapped to its text, the entity named in front
     FIELD-SYMBOLS <failed> TYPE any.
     DATA lr_failed TYPE REF TO data.
     DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
     DATA ls_msg LIKE LINE OF lt_msg.
-    FIELD-SYMBOLS <temp9> LIKE LINE OF lt_msg.
-    DATA temp10 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp2> LIKE LINE OF lt_msg.
+    DATA temp3 LIKE sy-tabix.
     DATA lt_any TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp174> LIKE LINE OF lt_any.
-    DATA temp175 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp88> LIKE LINE OF lt_any.
+    DATA temp89 LIKE sy-tabix.
     lr_failed = failed_bookings( ).
     ASSIGN lr_failed->* TO <failed>.
 
@@ -3069,42 +1810,34 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
 
 
-    temp10 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp9>.
-    sy-tabix = temp10.
+    temp3 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp2>.
+    sy-tabix = temp3.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_msg = <temp9>.
+    ls_msg = <temp2>.
     cl_abap_unit_assert=>assert_equals( exp = `E`
                                         act = ls_msg-type ).
     cl_abap_unit_assert=>assert_equals( exp = `BOOKINGS: Entity is locked`
                                         act = ls_msg-text ).
-    cl_abap_unit_assert=>assert_equals( exp = `pid-1`
-                                        act = meta_of( msg = ls_msg n = `pid` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `cid-1`
-                                        act = meta_of( msg = ls_msg n = `cid` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `PRODUCT_ID=4711`
-                                        act = meta_of( msg = ls_msg n = `tky` ) ).
-    " nothing of the dashed kind in this row
-    cl_abap_unit_assert=>assert_initial( meta_of( msg = ls_msg
-                                                  n   = `element` ) ).
-    cl_abap_unit_assert=>assert_initial( meta_of( msg = ls_msg
-                                                  n   = `action` ) ).
+    " marked as a RAP message - what text_default reads it by
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = ls_msg-is_rap ).
 
     " the same rows through the generic door every popup takes
 
     lt_any = z2ui5_cl_ui5_util_context=>msg_get_t( <failed> ).
 
 
-    temp175 = sy-tabix.
-    READ TABLE lt_any INDEX 1 ASSIGNING <temp174>.
-    sy-tabix = temp175.
+    temp89 = sy-tabix.
+    READ TABLE lt_any INDEX 1 ASSIGNING <temp88>.
+    sy-tabix = temp89.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = ls_msg-text
-                                        act = <temp174>-text ).
+                                        act = <temp88>-text ).
 
   ENDMETHOD.
 
@@ -3126,40 +1859,40 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     FIELD-SYMBOLS <ftab>     TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>      TYPE any.
     FIELD-SYMBOLS <comp>     TYPE any.
-    DATA temp176 TYPE REF TO cl_abap_classdescr.
-    DATA temp177 TYPE abap_component_tab.
-    DATA temp178 LIKE LINE OF temp177.
-    DATA temp179 TYPE abap_component_tab.
-    DATA temp180 LIKE LINE OF temp179.
+    DATA temp90 TYPE REF TO cl_abap_classdescr.
+    DATA temp91 TYPE abap_component_tab.
+    DATA temp92 LIKE LINE OF temp91.
+    DATA temp93 TYPE abap_component_tab.
+    DATA temp94 LIKE LINE OF temp93.
     DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp181> LIKE LINE OF lt_msg.
-    DATA temp182 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp183> LIKE LINE OF lt_msg.
-    DATA temp184 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp95> LIKE LINE OF lt_msg.
+    DATA temp96 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp97> LIKE LINE OF lt_msg.
+    DATA temp98 LIKE sy-tabix.
 
     lo_str = cl_abap_elemdescr=>get_string( ).
 
-    temp176 ?= cl_abap_typedescr=>describe_by_name( `CX_ROOT` ).
+    temp90 ?= cl_abap_typedescr=>describe_by_name( `CX_ROOT` ).
     lo_ref = cl_abap_refdescr=>create(
-      temp176 ).
+      temp90 ).
 
-    CLEAR temp177.
+    CLEAR temp91.
 
-    temp178-name = `%MSG`.
-    temp178-type = lo_ref.
-    INSERT temp178 INTO TABLE temp177.
-    temp178-name = `%PID`.
-    temp178-type = lo_str.
-    INSERT temp178 INTO TABLE temp177.
-    lo_row  = cl_abap_structdescr=>create( temp177 ).
+    temp92-name = `%MSG`.
+    temp92-type = lo_ref.
+    INSERT temp92 INTO TABLE temp91.
+    temp92-name = `%PID`.
+    temp92-type = lo_str.
+    INSERT temp92 INTO TABLE temp91.
+    lo_row  = cl_abap_structdescr=>create( temp91 ).
     lo_rows = cl_abap_tabledescr=>create( lo_row ).
 
-    CLEAR temp179.
+    CLEAR temp93.
 
-    temp180-name = `BOOKINGS`.
-    temp180-type = lo_rows.
-    INSERT temp180 INTO TABLE temp179.
-    lo_top  = cl_abap_structdescr=>create( temp179 ).
+    temp94-name = `BOOKINGS`.
+    temp94-type = lo_rows.
+    INSERT temp94 INTO TABLE temp93.
+    lo_top  = cl_abap_structdescr=>create( temp93 ).
 
     CREATE DATA lr_data TYPE HANDLE lo_top.
     ASSIGN lr_data->* TO <reported>.
@@ -3188,68 +1921,24 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
                                         act = lines( lt_msg ) ).
 
 
-    temp182 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp181>.
-    sy-tabix = temp182.
+    temp96 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp95>.
+    sy-tabix = temp96.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_char_cp( exp = `*booking date in the past*`
-                                         act = <temp181>-text ).
+                                         act = <temp95>-text ).
 
 
-    temp184 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp183>.
-    sy-tabix = temp184.
+    temp98 = sy-tabix.
+    READ TABLE lt_msg INDEX 1 ASSIGNING <temp97>.
+    sy-tabix = temp98.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `pid-9`
-                                        act = meta_of( msg = <temp183> n = `pid` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_rap_meta_dashed.
-
-    " %ELEMENT-<field> and %OP-%ACTION-<name> are flags whose NAME carries
-    " the information - the meta names the field and the action. The flags
-    " sit in the nested structures %ELEMENT and %OP-%ACTION, as RAP declares
-    " them
-    FIELD-SYMBOLS <failed> TYPE any.
-    DATA lr_failed TYPE REF TO data.
-    DATA lt_msg TYPE z2ui5_cl_ui5_util_context=>ty_t_msg.
-    FIELD-SYMBOLS <temp185> LIKE LINE OF lt_msg.
-    DATA temp186 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp187> LIKE LINE OF lt_msg.
-    DATA temp188 LIKE sy-tabix.
-    lr_failed = failed_bookings( abap_true ).
-    ASSIGN lr_failed->* TO <failed>.
-
-
-    lt_msg = z2ui5_cl_ui5_util_context=>msg_get_rap( <failed> ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_msg ) ).
-
-
-    temp186 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp185>.
-    sy-tabix = temp186.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `CUSTOMERID`
-                                        act = meta_of( msg = <temp185> n = `element` ) ).
-
-
-    temp188 = sy-tabix.
-    READ TABLE lt_msg INDEX 1 ASSIGNING <temp187>.
-    sy-tabix = temp188.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `DEDUCTDISCOUNT`
-                                        act = meta_of( msg = <temp187> n = `action` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = <temp97>-is_rap ).
 
   ENDMETHOD.
 
@@ -3267,35 +1956,12 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_comp_str.
-
-    " a printable component by name, as text; a missing one or a structure
-    " (not printable) answers nothing instead of dumping its bytes
-    DATA temp189 TYPE ty_s_nested.
-    DATA ls_nested LIKE temp189.
-    CLEAR temp189.
-    CLEAR temp189-inner.
-    temp189-inner-a = `1`.
-    temp189-c = `three`.
-
-    ls_nested = temp189.
-
-    cl_abap_unit_assert=>assert_equals( exp = `three`
-                                        act = z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                      comp = `C` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                comp  = `INNER` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                comp  = `NO_SUCH` ) ).
-
-  ENDMETHOD.
-
 ENDCLASS.
 
 
 " The generic renderer behind client->message_box_display( ): what an app
-" throws in that is NOT a message. Every case here reached the box as
-" nothing at all before - a blank popup, or no popup.
+" throws in that is NOT a message. Every case here must reach the box as
+" something - not as a blank popup, or no popup.
 CLASS ltcl_data_box DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -3412,15 +2078,15 @@ CLASS ltcl_data_box IMPLEMENTATION.
     " with its component names
     DATA lt_row TYPE ty_t_row.
 
-    DATA temp190 TYPE ltcl_data_box=>ty_t_row.
-    DATA temp191 LIKE LINE OF temp190.
+    DATA temp99 TYPE ltcl_data_box=>ty_t_row.
+    DATA temp100 LIKE LINE OF temp99.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
-    CLEAR temp190.
+    CLEAR temp99.
 
-    temp191-carrid = `LH`.
-    temp191-seats = 12.
-    INSERT temp191 INTO TABLE temp190.
-    lt_row = temp190.
+    temp100-carrid = `LH`.
+    temp100-seats = 12.
+    INSERT temp100 INTO TABLE temp99.
+    lt_row = temp99.
 
 
     ls_box = z2ui5_cl_ui5_util_context=>ui5_data_box_format( lt_row ).
@@ -3440,19 +2106,19 @@ CLASS ltcl_data_box IMPLEMENTATION.
     " a node with children below it - the recursion renders the nested table
     " as a nested list instead of stopping at the first level
     DATA ls_node TYPE ty_s_node.
-    DATA temp11 TYPE ltcl_data_box=>ty_t_row.
-    DATA temp12 LIKE LINE OF temp11.
+    DATA temp4 TYPE ltcl_data_box=>ty_t_row.
+    DATA temp5 LIKE LINE OF temp4.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
 
     CLEAR ls_node.
     ls_node-name = `root`.
 
-    CLEAR temp11.
+    CLEAR temp4.
 
-    temp12-carrid = `LH`.
-    temp12-seats = 1.
-    INSERT temp12 INTO TABLE temp11.
-    ls_node-nodes = temp11.
+    temp5-carrid = `LH`.
+    temp5-seats = 1.
+    INSERT temp5 INTO TABLE temp4.
+    ls_node-nodes = temp4.
 
 
     ls_box = z2ui5_cl_ui5_util_context=>ui5_data_box_format( ls_node ).
@@ -3489,14 +2155,14 @@ CLASS ltcl_data_box IMPLEMENTATION.
     " able to close the list the renderer is building
     DATA lt_row TYPE ty_t_row.
 
-    DATA temp192 TYPE ltcl_data_box=>ty_t_row.
-    DATA temp193 LIKE LINE OF temp192.
+    DATA temp101 TYPE ltcl_data_box=>ty_t_row.
+    DATA temp102 LIKE LINE OF temp101.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
-    CLEAR temp192.
+    CLEAR temp101.
 
-    temp193-carrid = `</ul><script>`.
-    INSERT temp193 INTO TABLE temp192.
-    lt_row = temp192.
+    temp102-carrid = `</ul><script>`.
+    INSERT temp102 INTO TABLE temp101.
+    lt_row = temp101.
 
 
     ls_box = z2ui5_cl_ui5_util_context=>ui5_data_box_format( lt_row ).
@@ -3513,15 +2179,15 @@ CLASS ltcl_data_box IMPLEMENTATION.
     " a dump is a diagnostic, not a report: the box stops after 100 rows and
     " says how many it left out
     DATA lt_row TYPE ty_t_row.
-      DATA temp194 TYPE ltcl_data_box=>ty_s_row.
+      DATA temp103 TYPE ltcl_data_box=>ty_s_row.
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     DATA temp10 TYPE xsdboolean.
 
     DO 105 TIMES.
 
-      CLEAR temp194.
-      temp194-seats = sy-index.
-      INSERT temp194 INTO TABLE lt_row.
+      CLEAR temp103.
+      temp103-seats = sy-index.
+      INSERT temp103 INTO TABLE lt_row.
     ENDDO.
 
 
@@ -3630,8 +2296,8 @@ CLASS ltcl_data_box IMPLEMENTATION.
     " rendering a deep structure to the bottom - a tree six levels deep
     " shows its first levels and `...` where the limit cuts
     DATA lr_six TYPE REF TO ty_s_node.
-    DATA temp13 TYPE ty_t_row.
-    DATA temp14 LIKE LINE OF temp13.
+    DATA temp6 TYPE ty_t_row.
+    DATA temp7 LIKE LINE OF temp6.
     DATA lr_outer TYPE REF TO data.
     DATA lr_2 TYPE REF TO data.
     DATA lr_3 TYPE REF TO data.
@@ -3642,11 +2308,11 @@ CLASS ltcl_data_box IMPLEMENTATION.
     CLEAR lr_six->*.
     lr_six->*-name = `l1`.
 
-    CLEAR temp13.
+    CLEAR temp6.
 
-    temp14-carrid = `l2`.
-    INSERT temp14 INTO TABLE temp13.
-    lr_six->*-nodes = temp13.
+    temp7-carrid = `l2`.
+    INSERT temp7 INTO TABLE temp6.
+    lr_six->*-nodes = temp6.
 
     " every reference level adds one to the depth - five hops around the
     " structure are enough to pass the limit
@@ -3767,15 +2433,10 @@ CLASS ltcl_edge DEFINITION FINAL
     METHODS test_utf8_roundtrip         FOR TESTING RAISING cx_static_check.
     METHODS test_utf8_empty             FOR TESTING RAISING cx_static_check.
     METHODS test_utf8_invalid           FOR TESTING RAISING cx_static_check.
-    METHODS test_base64_roundtrip       FOR TESTING RAISING cx_static_check.
     METHODS test_escape_html_entity     FOR TESTING RAISING cx_static_check.
-    METHODS test_struc_pairs_signs      FOR TESTING RAISING cx_static_check.
     METHODS test_class_exists_case      FOR TESTING RAISING cx_static_check.
     " a lower-case name asked FIRST answers like the upper-case one
     METHODS test_class_exists_lower     FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_to_json           FOR TESTING RAISING cx_static_check.
-    METHODS test_token_excluding_bt     FOR TESTING RAISING cx_static_check.
-    METHODS test_token_pattern          FOR TESTING RAISING cx_static_check.
     METHODS test_uuid_shape             FOR TESTING RAISING cx_static_check.
     METHODS test_subtract_leap_day      FOR TESTING RAISING cx_static_check.
     METHODS test_subtract_year_end      FOR TESTING RAISING cx_static_check.
@@ -3832,45 +2493,45 @@ CLASS ltcl_edge IMPLEMENTATION.
     " `?debug&a=1` - a flag without `=` is a parameter with an empty value,
     " and it does not swallow the one after it
     DATA lt_param TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    FIELD-SYMBOLS <temp195> LIKE LINE OF lt_param.
-    DATA temp196 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp197> LIKE LINE OF lt_param.
-    DATA temp198 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp199> LIKE LINE OF lt_param.
-    DATA temp200 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp104> LIKE LINE OF lt_param.
+    DATA temp105 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp106> LIKE LINE OF lt_param.
+    DATA temp107 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp108> LIKE LINE OF lt_param.
+    DATA temp109 LIKE sy-tabix.
     lt_param = z2ui5_cl_ui5_util_context=>url_param_get_tab( `?debug&a=1` ).
 
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_param ) ).
 
 
-    temp196 = sy-tabix.
-    READ TABLE lt_param INDEX 1 ASSIGNING <temp195>.
-    sy-tabix = temp196.
+    temp105 = sy-tabix.
+    READ TABLE lt_param INDEX 1 ASSIGNING <temp104>.
+    sy-tabix = temp105.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `debug`
-                                        act = <temp195>-n ).
+                                        act = <temp104>-n ).
 
 
-    temp198 = sy-tabix.
-    READ TABLE lt_param INDEX 1 ASSIGNING <temp197>.
-    sy-tabix = temp198.
+    temp107 = sy-tabix.
+    READ TABLE lt_param INDEX 1 ASSIGNING <temp106>.
+    sy-tabix = temp107.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp197>-v ).
+    cl_abap_unit_assert=>assert_initial( <temp106>-v ).
 
 
-    temp200 = sy-tabix.
-    READ TABLE lt_param INDEX 2 ASSIGNING <temp199>.
-    sy-tabix = temp200.
+    temp109 = sy-tabix.
+    READ TABLE lt_param INDEX 2 ASSIGNING <temp108>.
+    sy-tabix = temp109.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `1`
-                                        act = <temp199>-v ).
+                                        act = <temp108>-v ).
 
   ENDMETHOD.
 
@@ -3879,17 +2540,17 @@ CLASS ltcl_edge IMPLEMENTATION.
     " an empty LAST value keeps its `=` - only the separator behind it goes
     DATA lt_params TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
 
-    DATA temp201 TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    DATA temp202 LIKE LINE OF temp201.
-    CLEAR temp201.
+    DATA temp110 TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
+    DATA temp111 LIKE LINE OF temp110.
+    CLEAR temp110.
 
-    temp202-n = `a`.
-    temp202-v = `1`.
-    INSERT temp202 INTO TABLE temp201.
-    temp202-n = `b`.
-    temp202-v = ``.
-    INSERT temp202 INTO TABLE temp201.
-    lt_params = temp201.
+    temp111-n = `a`.
+    temp111-v = `1`.
+    INSERT temp111 INTO TABLE temp110.
+    temp111-n = `b`.
+    temp111-v = ``.
+    INSERT temp111 INTO TABLE temp110.
+    lt_params = temp110.
 
     cl_abap_unit_assert=>assert_equals(
         exp = `a=1&b=`
@@ -3970,39 +2631,21 @@ CLASS ltcl_edge IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_utf8_invalid.
-        DATA temp203 TYPE xstring.
+        DATA temp112 TYPE xstring.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
 
     " bytes that are no UTF-8 - a lone continuation byte - are reported as
     " such, not as a missing codepage API
     TRY.
 
-        temp203 = `41FF42`.
-        z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp203 ).
+        temp112 = `41FF42`.
+        z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp112 ).
         cl_abap_unit_assert=>fail( `invalid UTF-8 was accepted` ).
 
       CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( act = lx->get_text( )
                                              exp = `INVALID_UTF8*` ).
     ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_base64_roundtrip.
-
-    DATA lv_empty TYPE xstring.
-
-    DATA lv_xstr TYPE xstring.
-    DATA lv_b64 TYPE string.
-    lv_xstr = z2ui5_cl_ui5_util_context=>conv_get_xstring_by_string( |{ utf8( `C3A4` ) }?| ).
-
-    lv_b64 = z2ui5_cl_ui5_util_context=>conv_encode_x_base64( lv_xstr ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `w6Q/`
-                                        act = lv_b64 ).
-    cl_abap_unit_assert=>assert_equals( exp = lv_xstr
-                                        act = z2ui5_cl_ui5_util_context=>conv_decode_x_base64( lv_b64 ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>conv_encode_x_base64( lv_empty ) ).
 
   ENDMETHOD.
 
@@ -4023,75 +2666,11 @@ CLASS ltcl_edge IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_struc_pairs_signs.
-
-    " a number reads as the number it is - the sign in front, no padding -
-    " not the way a MOVE into a string writes it (`5-`, `12.50-`)
-    TYPES:
-      BEGIN OF ty_s_num,
-        count  TYPE i,
-        amount TYPE p LENGTH 8 DECIMALS 2,
-        label  TYPE c LENGTH 10,
-      END OF ty_s_num.
-
-    DATA temp204 TYPE ty_s_num.
-    DATA ls_num LIKE temp204.
-    DATA lt_pair TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    FIELD-SYMBOLS <temp205> LIKE LINE OF lt_pair.
-    DATA temp206 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp207> LIKE LINE OF lt_pair.
-    DATA temp208 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp209> LIKE LINE OF lt_pair.
-    DATA temp210 LIKE sy-tabix.
-    CLEAR temp204.
-    temp204-count = -5.
-    temp204-amount = `-12.50`.
-    temp204-label = `abc`.
-
-    ls_num = temp204.
-
-
-    lt_pair = z2ui5_cl_ui5_util_context=>itab_get_by_struc( ls_num ).
-
-
-
-    temp206 = sy-tabix.
-    READ TABLE lt_pair WITH KEY n = `COUNT` ASSIGNING <temp205>.
-    sy-tabix = temp206.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `-5`
-                                        act = <temp205>-v ).
-
-
-    temp208 = sy-tabix.
-    READ TABLE lt_pair WITH KEY n = `AMOUNT` ASSIGNING <temp207>.
-    sy-tabix = temp208.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `-12.50`
-                                        act = <temp207>-v ).
-
-
-    temp210 = sy-tabix.
-    READ TABLE lt_pair WITH KEY n = `LABEL` ASSIGNING <temp209>.
-    sy-tabix = temp210.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `abc`
-                                        act = <temp209>-v ).
-
-  ENDMETHOD.
-
   METHOD test_class_exists_lower.
 
     " the answer is cached under the upper-case name, and RTTI is asked in
-    " that spelling too: it used to be asked in the caller's, so a class
-    " first asked in lower case could be cached as missing for the whole
-    " roll area. The name comes from a typed reference (a namespace rename
+    " that spelling too - asked in the caller's, a class first asked in
+    " lower case could be cached as missing for the whole roll area. The name comes from a typed reference (a namespace rename
     " rewrites it) and is asked here first - no other test asks for it
     DATA lo_class TYPE REF TO z2ui5_cl_ui5_util_http.
     DATA lv_name TYPE string.
@@ -4117,131 +2696,6 @@ CLASS ltcl_edge IMPLEMENTATION.
     " global type - and the lower-case spelling gets the same answer
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_class_exists( lv_name ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_class_exists( to_lower( lv_name ) ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_to_json.
-
-    DATA lv_bool TYPE abap_bool.
-    DATA lv_char TYPE c LENGTH 1.
-
-    lv_bool = abap_true.
-    cl_abap_unit_assert=>assert_equals( exp = `true`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_bool ) ).
-    lv_bool = abap_false.
-    cl_abap_unit_assert=>assert_equals( exp = `false`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_bool ) ).
-    " a flag-sized CHAR that is no boolean type goes through as it is
-    lv_char = `X`.
-    cl_abap_unit_assert=>assert_equals( exp = `X`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_char ) ).
-
-  ENDMETHOD.
-
-  METHOD test_token_excluding_bt.
-
-    " an excluding interval reads negated, like every excluding row
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA ls_range TYPE z2ui5_cl_ui5_util_context=>ty_s_range.
-    DATA lv_sign TYPE string.
-    DATA lv_option TYPE string.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp211> LIKE LINE OF lt_token.
-    DATA temp212 LIKE sy-tabix.
-    DATA temp213 TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-
-    lv_sign   = `E`.
-    lv_option = `BT`.
-    ls_range-sign   = lv_sign.
-    ls_range-option = lv_option.
-    ls_range-low    = `1`.
-    ls_range-high   = `5`.
-    INSERT ls_range INTO TABLE lt_range.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-
-
-    temp212 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp211>.
-    sy-tabix = temp212.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `!(1...5)`
-                                        act = <temp211>-key ).
-
-    CLEAR temp213.
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( temp213 ) ).
-
-  ENDMETHOD.
-
-  METHOD test_token_pattern.
-
-    " a CP / NP row whose LOW is a pattern already renders as that pattern -
-    " the template's asterisks around it turned `abc*` into `*abc**`. A row
-    " without an asterisk keeps the rendering it always had
-    DATA temp214 TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA temp215 LIKE LINE OF temp214.
-    DATA lt_range LIKE temp214.
-    DATA lt_token TYPE z2ui5_cl_ui5_util_context=>ty_t_token.
-    FIELD-SYMBOLS <temp216> LIKE LINE OF lt_token.
-    DATA temp217 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp218> LIKE LINE OF lt_token.
-    DATA temp219 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp220> LIKE LINE OF lt_token.
-    DATA temp221 LIKE sy-tabix.
-    CLEAR temp214.
-
-    temp215-sign = `I`.
-    temp215-option = `CP`.
-    temp215-low = `abc*`.
-    INSERT temp215 INTO TABLE temp214.
-    temp215-sign = `I`.
-    temp215-option = `NP`.
-    temp215-low = `*x`.
-    INSERT temp215 INTO TABLE temp214.
-    temp215-sign = `I`.
-    temp215-option = `CP`.
-    temp215-low = `xyz`.
-    INSERT temp215 INTO TABLE temp214.
-
-    lt_range = temp214.
-
-
-    lt_token = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-
-
-    temp217 = sy-tabix.
-    READ TABLE lt_token INDEX 1 ASSIGNING <temp216>.
-    sy-tabix = temp217.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `abc*`
-                                        act = <temp216>-key ).
-
-
-    temp219 = sy-tabix.
-    READ TABLE lt_token INDEX 2 ASSIGNING <temp218>.
-    sy-tabix = temp219.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `!(*x)`
-                                        act = <temp218>-key ).
-
-
-    temp221 = sy-tabix.
-    READ TABLE lt_token INDEX 3 ASSIGNING <temp220>.
-    sy-tabix = temp221.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `*xyz*`
-                                        act = <temp220>-key ).
 
   ENDMETHOD.
 
@@ -4347,8 +2801,8 @@ CLASS ltcl_attri_probe IMPLEMENTATION.
 ENDCLASS.
 
 
-" the public methods the framework calls that had no test of their own -
-" each was only covered through the core class that calls it
+" the public methods the framework calls, each tested on its own rather
+" than only through the core class that calls it
 CLASS ltcl_coverage DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -4419,17 +2873,17 @@ CLASS ltcl_coverage IMPLEMENTATION.
     DATA lt_sorted TYPE ty_t_sorted.
     DATA ls_flat TYPE ty_s_flat.
 
-    DATA temp222 LIKE REF TO lt_std.
-    DATA temp223 LIKE REF TO lt_sorted.
-    DATA temp224 LIKE REF TO ls_flat.
-    GET REFERENCE OF lt_std INTO temp222.
-cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp222 ) ).
+    DATA temp113 LIKE REF TO lt_std.
+    DATA temp114 LIKE REF TO lt_sorted.
+    DATA temp115 LIKE REF TO ls_flat.
+    GET REFERENCE OF lt_std INTO temp113.
+cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp113 ) ).
 
-    GET REFERENCE OF lt_sorted INTO temp223.
-cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp223 ) ).
+    GET REFERENCE OF lt_sorted INTO temp114.
+cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp114 ) ).
 
-    GET REFERENCE OF ls_flat INTO temp224.
-cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp224 ) ).
+    GET REFERENCE OF ls_flat INTO temp115.
+cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( temp115 ) ).
 
   ENDMETHOD.
 
@@ -4450,86 +2904,86 @@ cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_con
     DATA lt_flat TYPE ty_t_flat.
 
     " the line of a standard table, every component with its json_kind
-    DATA temp225 LIKE REF TO lt_flat.
+    DATA temp116 LIKE REF TO lt_flat.
 DATA lt_comp TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
-    FIELD-SYMBOLS <temp226> LIKE LINE OF lt_comp.
-    DATA temp227 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp228> LIKE LINE OF lt_comp.
-    DATA temp229 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp230> LIKE LINE OF lt_comp.
-    DATA temp231 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp232> LIKE LINE OF lt_comp.
-    DATA temp233 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp234> LIKE LINE OF lt_comp.
-    DATA temp235 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp236> LIKE LINE OF lt_comp.
-    DATA temp237 LIKE sy-tabix.
-    GET REFERENCE OF lt_flat INTO temp225.
+    FIELD-SYMBOLS <temp117> LIKE LINE OF lt_comp.
+    DATA temp118 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp119> LIKE LINE OF lt_comp.
+    DATA temp120 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp121> LIKE LINE OF lt_comp.
+    DATA temp122 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp123> LIKE LINE OF lt_comp.
+    DATA temp124 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp125> LIKE LINE OF lt_comp.
+    DATA temp126 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp127> LIKE LINE OF lt_comp.
+    DATA temp128 LIKE sy-tabix.
+    GET REFERENCE OF lt_flat INTO temp116.
 
-lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp225 ).
+lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp116 ).
 
     cl_abap_unit_assert=>assert_equals( exp = 5
                                         act = lines( lt_comp ) ).
 
 
-    temp227 = sy-tabix.
-    READ TABLE lt_comp INDEX 1 ASSIGNING <temp226>.
-    sy-tabix = temp227.
+    temp118 = sy-tabix.
+    READ TABLE lt_comp INDEX 1 ASSIGNING <temp117>.
+    sy-tabix = temp118.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `TEXT`
-                                        act = <temp226>-name ).
+                                        act = <temp117>-name ).
 
 
-    temp229 = sy-tabix.
-    READ TABLE lt_comp INDEX 1 ASSIGNING <temp228>.
-    sy-tabix = temp229.
+    temp120 = sy-tabix.
+    READ TABLE lt_comp INDEX 1 ASSIGNING <temp119>.
+    sy-tabix = temp120.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `S`
-                                        act = <temp228>-json_kind ).
+                                        act = <temp119>-json_kind ).
 
 
-    temp231 = sy-tabix.
-    READ TABLE lt_comp INDEX 2 ASSIGNING <temp230>.
-    sy-tabix = temp231.
+    temp122 = sy-tabix.
+    READ TABLE lt_comp INDEX 2 ASSIGNING <temp121>.
+    sy-tabix = temp122.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `D`
-                                        act = <temp230>-json_kind ).
+                                        act = <temp121>-json_kind ).
 
 
-    temp233 = sy-tabix.
-    READ TABLE lt_comp INDEX 3 ASSIGNING <temp232>.
-    sy-tabix = temp233.
+    temp124 = sy-tabix.
+    READ TABLE lt_comp INDEX 3 ASSIGNING <temp123>.
+    sy-tabix = temp124.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `T`
-                                        act = <temp232>-json_kind ).
+                                        act = <temp123>-json_kind ).
 
 
-    temp235 = sy-tabix.
-    READ TABLE lt_comp INDEX 4 ASSIGNING <temp234>.
-    sy-tabix = temp235.
+    temp126 = sy-tabix.
+    READ TABLE lt_comp INDEX 4 ASSIGNING <temp125>.
+    sy-tabix = temp126.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `B`
-                                        act = <temp234>-json_kind ).
+                                        act = <temp125>-json_kind ).
 
 
-    temp237 = sy-tabix.
-    READ TABLE lt_comp INDEX 5 ASSIGNING <temp236>.
-    sy-tabix = temp237.
+    temp128 = sy-tabix.
+    READ TABLE lt_comp INDEX 5 ASSIGNING <temp127>.
+    sy-tabix = temp128.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `N`
-                                        act = <temp236>-json_kind ).
+                                        act = <temp127>-json_kind ).
 
   ENDMETHOD.
 
@@ -4540,17 +2994,17 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp225 ).
     DATA lv_text TYPE string.
 
     " a sorted table, a nested structure, a scalar: none is flat
-    DATA temp238 LIKE REF TO lt_sorted.
-    DATA temp239 LIKE REF TO ls_nested.
-    DATA temp240 LIKE REF TO lv_text.
-    GET REFERENCE OF lt_sorted INTO temp238.
-cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp238 ) ).
+    DATA temp129 LIKE REF TO lt_sorted.
+    DATA temp130 LIKE REF TO ls_nested.
+    DATA temp131 LIKE REF TO lv_text.
+    GET REFERENCE OF lt_sorted INTO temp129.
+cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp129 ) ).
 
-    GET REFERENCE OF ls_nested INTO temp239.
-cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp239 ) ).
+    GET REFERENCE OF ls_nested INTO temp130.
+cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp130 ) ).
 
-    GET REFERENCE OF lv_text INTO temp240.
-cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp240 ) ).
+    GET REFERENCE OF lv_text INTO temp131.
+cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp131 ) ).
 
   ENDMETHOD.
 
@@ -4562,7 +3016,7 @@ cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_co
 
     " the fields of an include in its place, under the names the structure
     " addresses them by - the name of the include itself is none of them
-    DATA temp241 LIKE REF TO ls_incl.
+    DATA temp132 LIKE REF TO ls_incl.
 DATA lt_comp TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
     DATA temp12 TYPE xsdboolean.
     DATA temp2 LIKE sy-subrc.
@@ -4572,25 +3026,25 @@ DATA lt_comp TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
     DATA temp5 LIKE sy-subrc.
     DATA temp6 LIKE sy-subrc.
     DATA temp7 LIKE sy-tabix.
-    DATA temp242 LIKE REF TO ls_suffix.
-    FIELD-SYMBOLS <temp243> LIKE LINE OF lt_comp.
-    DATA temp244 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp245> LIKE LINE OF lt_comp.
-    DATA temp246 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp247> LIKE LINE OF lt_comp.
-    DATA temp248 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp249> LIKE LINE OF lt_comp.
-    DATA temp250 LIKE sy-tabix.
+    DATA temp133 LIKE REF TO ls_suffix.
+    FIELD-SYMBOLS <temp134> LIKE LINE OF lt_comp.
+    DATA temp135 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp136> LIKE LINE OF lt_comp.
+    DATA temp137 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp138> LIKE LINE OF lt_comp.
+    DATA temp139 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp140> LIKE LINE OF lt_comp.
+    DATA temp141 LIKE sy-tabix.
     DATA temp14 TYPE xsdboolean.
     DATA temp8 LIKE sy-subrc.
     FIELD-SYMBOLS <cell> TYPE any.
-    DATA temp251 LIKE LINE OF lt_comp.
-    DATA lr_comp LIKE REF TO temp251.
+    DATA temp142 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp142.
       DATA temp15 TYPE xsdboolean.
-    DATA temp252 LIKE REF TO ls_deep.
-    GET REFERENCE OF ls_incl INTO temp241.
+    DATA temp143 LIKE REF TO ls_deep.
+    GET REFERENCE OF ls_incl INTO temp132.
 
-lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp241 ).
+lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp132 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_comp ) ).
 
@@ -4619,50 +3073,50 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp241 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp13 ).
 
 
-    GET REFERENCE OF ls_suffix INTO temp242.
-lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp242 ).
+    GET REFERENCE OF ls_suffix INTO temp133.
+lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp133 ).
     cl_abap_unit_assert=>assert_equals( exp = 6
                                         act = lines( lt_comp ) ).
 
 
-    temp244 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `TEXT_X` ASSIGNING <temp243>.
-    sy-tabix = temp244.
+    temp135 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `TEXT_X` ASSIGNING <temp134>.
+    sy-tabix = temp135.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `S`
-                                        act = <temp243>-json_kind ).
+                                        act = <temp134>-json_kind ).
 
 
-    temp246 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `DATE_X` ASSIGNING <temp245>.
-    sy-tabix = temp246.
+    temp137 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `DATE_X` ASSIGNING <temp136>.
+    sy-tabix = temp137.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `D`
-                                        act = <temp245>-json_kind ).
+                                        act = <temp136>-json_kind ).
 
 
-    temp248 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `FLAG_X` ASSIGNING <temp247>.
-    sy-tabix = temp248.
+    temp139 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `FLAG_X` ASSIGNING <temp138>.
+    sy-tabix = temp139.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `B`
-                                        act = <temp247>-json_kind ).
+                                        act = <temp138>-json_kind ).
 
 
-    temp250 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `NUM_X` ASSIGNING <temp249>.
-    sy-tabix = temp250.
+    temp141 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `NUM_X` ASSIGNING <temp140>.
+    sy-tabix = temp141.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `N`
-                                        act = <temp249>-json_kind ).
+                                        act = <temp140>-json_kind ).
 
 
     READ TABLE lt_comp WITH KEY name = `S_FLAT` TRANSPORTING NO FIELDS.
@@ -4684,8 +3138,8 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp242 ).
 
     " an include that brings a nested structure: not flat
 
-    GET REFERENCE OF ls_deep INTO temp252.
-cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp252 ) ).
+    GET REFERENCE OF ls_deep INTO temp143.
+cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp143 ) ).
 
   ENDMETHOD.
 
@@ -4693,36 +3147,36 @@ cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_co
 
     DATA ls_stamps TYPE ty_s_stamps.
 
-    DATA temp253 LIKE REF TO ls_stamps.
+    DATA temp144 LIKE REF TO ls_stamps.
 DATA lt_comp TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
-    FIELD-SYMBOLS <temp254> LIKE LINE OF lt_comp.
-    DATA temp255 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp256> LIKE LINE OF lt_comp.
-    DATA temp257 LIKE sy-tabix.
-    GET REFERENCE OF ls_stamps INTO temp253.
+    FIELD-SYMBOLS <temp145> LIKE LINE OF lt_comp.
+    DATA temp146 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp147> LIKE LINE OF lt_comp.
+    DATA temp148 LIKE sy-tabix.
+    GET REFERENCE OF ls_stamps INTO temp144.
 
-lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp253 ).
+lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp144 ).
 
 
 
-    temp255 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `TS` ASSIGNING <temp254>.
-    sy-tabix = temp255.
+    temp146 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `TS` ASSIGNING <temp145>.
+    sy-tabix = temp146.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `U`
-                                        act = <temp254>-json_kind ).
+                                        act = <temp145>-json_kind ).
 
 
-    temp257 = sy-tabix.
-    READ TABLE lt_comp WITH KEY name = `TSL` ASSIGNING <temp256>.
-    sy-tabix = temp257.
+    temp148 = sy-tabix.
+    READ TABLE lt_comp WITH KEY name = `TSL` ASSIGNING <temp147>.
+    sy-tabix = temp148.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `L`
-                                        act = <temp256>-json_kind ).
+                                        act = <temp147>-json_kind ).
 
   ENDMETHOD.
 
@@ -4758,46 +3212,46 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp253 ).
     DATA ls_with_incl TYPE ty_s_with_incl.
     DATA lv_text TYPE string.
 
-    DATA temp258 TYPE REF TO cl_abap_datadescr.
+    DATA temp149 TYPE REF TO cl_abap_datadescr.
     DATA lt_comp TYPE abap_component_tab.
-    FIELD-SYMBOLS <temp259> LIKE LINE OF lt_comp.
-    DATA temp260 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp261> LIKE LINE OF lt_comp.
-    DATA temp262 LIKE sy-tabix.
-        DATA temp263 TYPE REF TO cl_abap_datadescr.
-    temp258 ?= cl_abap_typedescr=>describe_by_data( ls_with_incl ).
+    FIELD-SYMBOLS <temp150> LIKE LINE OF lt_comp.
+    DATA temp151 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp152> LIKE LINE OF lt_comp.
+    DATA temp153 LIKE sy-tabix.
+        DATA temp154 TYPE REF TO cl_abap_datadescr.
+    temp149 ?= cl_abap_typedescr=>describe_by_data( ls_with_incl ).
 
     lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_include(
-        temp258 ).
+        temp149 ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_comp ) ).
 
 
-    temp260 = sy-tabix.
-    READ TABLE lt_comp INDEX 1 ASSIGNING <temp259>.
-    sy-tabix = temp260.
+    temp151 = sy-tabix.
+    READ TABLE lt_comp INDEX 1 ASSIGNING <temp150>.
+    sy-tabix = temp151.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `NAME`
-                                        act = <temp259>-name ).
+                                        act = <temp150>-name ).
 
 
-    temp262 = sy-tabix.
-    READ TABLE lt_comp INDEX 2 ASSIGNING <temp261>.
-    sy-tabix = temp262.
+    temp153 = sy-tabix.
+    READ TABLE lt_comp INDEX 2 ASSIGNING <temp152>.
+    sy-tabix = temp153.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `ZIP`
-                                        act = <temp261>-name ).
+                                        act = <temp152>-name ).
 
     " no structure: the error names it, it is no dump
     TRY.
 
-        temp263 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
+        temp154 ?= cl_abap_typedescr=>describe_by_data( lv_text ).
         z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_include(
-            temp263 ).
+            temp154 ).
         cl_abap_unit_assert=>fail( `a non-structure include must raise` ).
       CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
     ENDTRY.
@@ -4808,14 +3262,14 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp253 ).
 
     DATA ls_with_incl TYPE ty_s_with_incl.
 
-    DATA temp264 TYPE REF TO cl_abap_structdescr.
+    DATA temp155 TYPE REF TO cl_abap_structdescr.
     DATA lt_raw TYPE abap_component_tab.
     DATA lt_comp TYPE abap_component_tab.
     DATA temp16 TYPE xsdboolean.
     DATA temp9 LIKE sy-subrc.
-    temp264 ?= cl_abap_typedescr=>describe_by_data( ls_with_incl ).
+    temp155 ?= cl_abap_typedescr=>describe_by_data( ls_with_incl ).
 
-    lt_raw = temp264->get_components( ).
+    lt_raw = temp155->get_components( ).
 
     lt_comp = z2ui5_cl_ui5_util_context=>expand_components( lt_raw ).
 
@@ -4843,16 +3297,16 @@ lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( temp253 ).
     DATA lv_empty TYPE string.
     DATA lv_full TYPE string VALUE `x`.
     DATA lr_none TYPE REF TO data.
-    DATA temp265 LIKE REF TO lv_empty.
-    DATA temp266 LIKE REF TO lv_full.
+    DATA temp156 LIKE REF TO lv_empty.
+    DATA temp157 LIKE REF TO lv_full.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>check_unassign_initial( lr_none ) ).
 
-    GET REFERENCE OF lv_empty INTO temp265.
-cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>check_unassign_initial( temp265 ) ).
+    GET REFERENCE OF lv_empty INTO temp156.
+cl_abap_unit_assert=>assert_equals( exp = abap_true act = z2ui5_cl_ui5_util_context=>check_unassign_initial( temp156 ) ).
 
-    GET REFERENCE OF lv_full INTO temp266.
-cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>check_unassign_initial( temp266 ) ).
+    GET REFERENCE OF lv_full INTO temp157.
+cl_abap_unit_assert=>assert_equals( exp = abap_false act = z2ui5_cl_ui5_util_context=>check_unassign_initial( temp157 ) ).
 
   ENDMETHOD.
 

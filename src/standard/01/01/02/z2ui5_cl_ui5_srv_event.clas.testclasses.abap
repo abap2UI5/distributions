@@ -21,14 +21,14 @@ ENDCLASS.
 CLASS ltcl_json IMPLEMENTATION.
 
   METHOD of.
-        DATA lx_error TYPE REF TO z2ui5_cx_ajson_error.
+        DATA lx_error TYPE REF TO z2ui5_cx_ui5_ajs_error.
 
     TRY.
         result = io_event->get_event_client_ajson( val   = val
                                                    view  = view
                                                    t_arg = t_arg )->stringify( ).
 
-      CATCH z2ui5_cx_ajson_error INTO lx_error.
+      CATCH z2ui5_cx_ui5_ajs_error INTO lx_error.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val = lx_error.
@@ -149,10 +149,10 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp7 TYPE string_table.
     CREATE OBJECT lo_event.
 
-    " NavContainer navigation is an ordinary control_by_id `to` call since the
-    " five cs_event-*_nav_container_to constants were removed (2026-09-22).
-    " This is the migration, on the XML-bound _event_client path: the app
-    " writes the method itself, and the slot is the `view` parameter
+    " NavContainer navigation is an ordinary control_by_id `to` call -
+    " cs_event has no NavContainer constants. Here on the XML-bound
+    " wired path (follow_up_action( ) in a view attribute): the app writes
+    " the method itself, and the slot is the `view` parameter
 
     CLEAR temp5.
     INSERT `myContainer` INTO TABLE temp5.
@@ -637,7 +637,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a backslash must be escaped to \\ FIRST, so a value ending in '\' or
     " containing "\'" cannot break out of the '...' wrapper and inject JS.
-    " Regression for: arg `\',alert(1),'` used to emit `'\\',alert(1),\''`,
+    " Without it, arg `\',alert(1),'` would emit `'\\',alert(1),\''`,
     " closing the string early and evaluating alert(1) as an argument.
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
     DATA temp39 TYPE string_table.
@@ -1114,7 +1114,7 @@ CLASS ltcl_test IMPLEMENTATION.
                              t_arg    = temp97 ) ).
 
     " no arguments at all: the view still lands in its slot, behind an
-    " empty id - the INSERT at index 2 used to be a no-op on an empty table
+    " empty id - an INSERT at index 2 alone is a no-op on an empty table
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_BY_ID","","POPUP"]`
         act = ltcl_json=>of( io_event = lo_event
@@ -1197,7 +1197,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " quotes and backslashes in an argument are JSON-escaped by the ABAP
     " serializer - no hand-written escaping, no JS string literal to break
-    " out of (the injection surface of the old eF( ) form)
+    " out of (the injection surface of the eF( ) string form)
 
     CLEAR temp105.
     INSERT `he said "hi" \ bye` INTO TABLE temp105.

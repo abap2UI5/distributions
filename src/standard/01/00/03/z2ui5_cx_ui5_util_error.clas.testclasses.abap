@@ -182,8 +182,8 @@ CLASS ltcl_unit_test IMPLEMENTATION.
   METHOD test_cause_kept_by_val.
 
     " the framework's dominant pattern: the caught exception is handed over
-    " as `val`, without a `previous`. Everything below it must survive - it
-    " used to be dropped, leaving only the outermost message
+    " as `val`, without a `previous`. Everything below it must survive, not
+    " just the outermost message
     DATA lx_inner TYPE REF TO z2ui5_cx_ui5_util_error.
     DATA lx_middle TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.

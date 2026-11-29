@@ -1,11 +1,11 @@
 " A filter for the adopt tests. It declares if_serializable_object for the
 " same reason the framework's own filters do (see lcl_empty_filter_keep_rows
-" in z2ui5_cl_ui5_client.clas.locals_imp): z2ui5_if_ajson_filter does not
+" in z2ui5_cl_ui5_client.clas.locals_imp): z2ui5_if_ui5_ajs_filter does not
 " compose it, and check_serializable( ) refuses a filter that cannot be
 " written into the draft.
 CLASS ltcl_test_filter DEFINITION FINAL CREATE PUBLIC.
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_ajson_filter.
+    INTERFACES z2ui5_if_ui5_ajs_filter.
     INTERFACES if_serializable_object.
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -14,7 +14,29 @@ ENDCLASS.
 
 CLASS ltcl_test_filter IMPLEMENTATION.
 
-  METHOD z2ui5_if_ajson_filter~keep_node.
+  METHOD z2ui5_if_ui5_ajs_filter~keep_node.
+
+    rv_keep = abap_true.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" A second filter class: rebinding an attribute with an implementation other
+" than the stored one is refused, whatever the two filters do.
+CLASS ltcl_test_filter_other DEFINITION FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_ui5_ajs_filter.
+    INTERFACES if_serializable_object.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_test_filter_other IMPLEMENTATION.
+
+  METHOD z2ui5_if_ui5_ajs_filter~keep_node.
 
     rv_keep = abap_true.
 
@@ -68,7 +90,7 @@ CLASS ltcl_bnd_app DEFINITION FINAL
         END OF s_02,
       END OF ty_s_deep.
 
-    " B01 a root value, B02 one named like the old reserved node
+    " B01 a root value, B02 one named XX - a plain attribute, no reserved node
     DATA mv_value TYPE string.
     DATA xx       TYPE string.
     " B03 four structure levels
@@ -162,12 +184,12 @@ CLASS ltcl_bnd_filter_dead DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_ajson_filter.
+    INTERFACES z2ui5_if_ui5_ajs_filter.
 ENDCLASS.
 
 CLASS ltcl_bnd_filter_dead IMPLEMENTATION.
 
-  METHOD z2ui5_if_ajson_filter~keep_node.
+  METHOD z2ui5_if_ui5_ajs_filter~keep_node.
     rv_keep = abap_true.
   ENDMETHOD.
 
@@ -594,14 +616,14 @@ bind( ir_val    = cell_name( 2 )
           is_config = temp6 ).
 
     " a different filter for a cell of the same table: refused, as the
-    " table's own second bind would be - it used to be dropped silently
+    " table's own second bind would be - never dropped silently
 
     GET REFERENCE OF mo_app->mt_tab INTO temp29.
 
 CLEAR temp7.
 temp7-tab = temp29.
 temp7-tab_index = 1.
-temp7-custom_filter = z2ui5_cl_ajson_filter_lib=>create_empty_filter( ).
+CREATE OBJECT temp7-custom_filter TYPE ltcl_test_filter_other.
 expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = temp7
                        iv_text   = `Two different filters` ).
@@ -740,7 +762,7 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*/1/NAME}`
     " main( ) only checks that config-tab is BOUND and not initial, which a
     " reference to a structure - or to a sorted/hashed table - passes. The
     " ASSIGN to <tab> TYPE STANDARD TABLE then fails, and the row read on the
-    " next line used to reach an UNASSIGNED field symbol: GETWA_NOT_ASSIGNED,
+    " next line would reach an UNASSIGNED field symbol: GETWA_NOT_ASSIGNED,
     " a short dump no TRY can take, for a config mistake the three lines
     " after it are written to answer with a binding error
     DATA temp37 LIKE REF TO mo_app->ms_deep.
@@ -1334,7 +1356,7 @@ bind( ir_val    = temp67
     GET REFERENCE OF mo_app->mv_value INTO temp68.
 
 CLEAR temp39.
-temp39-custom_filter = z2ui5_cl_ajson_filter_lib=>create_empty_filter( ).
+CREATE OBJECT temp39-custom_filter TYPE ltcl_test_filter_other.
 expect_bind_error( ir_val    = temp68
                        is_config = temp39
                        iv_text   = `Two different filters` ).
@@ -1354,12 +1376,12 @@ CREATE OBJECT temp40-custom_filter TYPE ltcl_test_filter.
 bind( ir_val    = temp69
           is_config = temp40 ).
 
-    " the framework's own row filter is another implementation
+    " another implementation of the same interface
 
     GET REFERENCE OF mo_app->mv_value INTO temp70.
 
 CLEAR temp41.
-temp41-custom_filter = z2ui5_cl_ajson_filter_lib=>create_empty_filter( ).
+CREATE OBJECT temp41-custom_filter TYPE ltcl_test_filter_other.
 expect_bind_error( ir_val    = temp70
                        is_config = temp41
                        iv_text   = `Two different filters` ).

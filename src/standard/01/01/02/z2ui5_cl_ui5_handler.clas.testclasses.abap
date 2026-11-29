@@ -330,7 +330,7 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
       RETURNING
         VALUE(result) TYPE string
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     " roundtrip 1: an app's first render, saved as a draft - answers the id
     METHODS started_with
@@ -396,8 +396,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
   METHOD system_actions_of.
 
     " the two sections of the response that say what the screen is after the
-    " roundtrip - VIEWS and NAV - as their JSON, `|` between them. The name
-    " is from the time both were action lists
+    " roundtrip - VIEWS and NAV - as their JSON, `|` between them
     IF val->ms_response-s_front-o_views IS BOUND.
       result = val->ms_response-s_front-o_views->stringify( ).
     ENDIF.
@@ -692,8 +691,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
   METHOD test_parse_number_too_big.
 
     " a number type i cannot take, in one of the diagnostic numbers of the
-    " CONFIG block, is dropped like a missing one - it raised a conversion
-    " error out of the parse and ended the roundtrip in a 500. 1e10 is the
+    " CONFIG block, is dropped like a missing one - not a conversion error
+    " out of the parse that ends the roundtrip in a 500. 1e10 is the
     " overflow a system raises on (the transpiled runtime does not check the
     " range of i, so its value is not asserted here); 1e-7, the way
     " JSON.stringify writes a tiny fraction, is no number for i in the
@@ -941,7 +940,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA temp32 LIKE sy-tabix.
     FIELD-SYMBOLS <temp33> LIKE LINE OF ls_request-s_front-t_event_arg.
     DATA temp34 LIKE sy-tabix.
-    DATA lo_arg TYPE REF TO z2ui5_cl_ajson.
+    DATA lo_arg TYPE REF TO z2ui5_cl_ui5_ajs.
     FIELD-SYMBOLS <temp1> LIKE LINE OF ls_request-s_front-t_event_arg.
     DATA temp2 LIKE sy-tabix.
 
@@ -1007,7 +1006,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    lo_arg = z2ui5_cl_ajson=>parse( <temp1> ).
+    lo_arg = z2ui5_cl_ui5_ajs=>parse( <temp1> ).
     cl_abap_unit_assert=>assert_equals( exp = `a"b\c` && z2ui5_cl_ui5_util_context=>cv_char_util_newline && `dA`
                                         act = lo_arg->get_string( `/K` ) ).
   ENDMETHOD.
@@ -1137,13 +1136,13 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
   METHOD test_start_app_2nd_roundtrip.
 
-    " The shipped start app holds its client PUBLIC. Until 2026-09-19 the
-    " dissolve walk followed it into the framework graph (300 rows under
-    " CLIENT->, one of them the container's own row table), the save
-    " detached that table and wrote an empty MT_ATTRI into the draft, and
-    " the second roundtrip of the start page - any button on it - had no rows
-    " to load. No test drove two roundtrips of the start app, so nothing saw
-    " it. This one does: a first start, then an event on the draft it wrote.
+    " The shipped start app holds its client PUBLIC. A dissolve walk that
+    " followed it into the framework graph (300 rows under CLIENT->, one of
+    " them the container's own row table) would make the save detach that
+    " table and write an empty MT_ATTRI into the draft, and the second
+    " roundtrip of the start page - any button on it - would have no rows to
+    " load. Only two roundtrips of the start app show it: a first start, then
+    " an event on the draft it wrote.
     DATA lo_first TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lv_id LIKE lo_first->mo_action->mo_app->ms_draft-id.
     DATA temp35 LIKE LINE OF lo_first->mo_action->mo_app->mt_attri->*.
@@ -1286,7 +1285,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
   METHOD test_app_start_encoded_slash.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA lo_no_comp_data TYPE REF TO z2ui5_if_ajson.
+    DATA lo_no_comp_data TYPE REF TO z2ui5_if_ui5_ajs.
     CREATE OBJECT lo_handler EXPORTING val = ``.
 
     " a percent-encoded namespace in the query is the class name it spells
@@ -1303,7 +1302,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
   METHOD test_app_start_normalize.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA lo_no_comp_data TYPE REF TO z2ui5_if_ajson.
+    DATA lo_no_comp_data TYPE REF TO z2ui5_if_ui5_ajs.
 
     " the one normalisation of an app class name, shared with the exit
     " context: trimmed and upper-cased, the two namespace spellings a
@@ -1502,9 +1501,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " What the hash asks an app start to restore arrives parsed, as
     " S_FRONT.ROUTE - the frontend's Router is the one reader of the hash
-    " (node/tests/router.spec.js has the shapes the backend's own parsers
-    " were tested with until protocol 3). A route names the class and the
-    " draft, and wins over the query
+    " (node/tests/router.spec.js has the hash shapes). A route names the
+    " class and the draft, and wins over the query
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     CREATE OBJECT lo_handler EXPORTING val = ``.
@@ -1675,8 +1673,8 @@ CLASS ltcl_02_response IMPLEMENTATION.
 
     lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp37 ).
     ls_response-s_front-id = `ID123`.
-    ls_response-model      = z2ui5_cl_ajson=>create_empty( )->set( iv_path = `/NAME`
-                                                                   iv_val  = `a` && lv_ctrl && `b` )->stringify( ).
+    ls_response-model      = z2ui5_cl_ui5_ajs=>create_empty( )->set( iv_path = `/NAME`
+                                                                   iv_val    = `a` && lv_ctrl && `b` )->stringify( ).
 
 
     lv_json = lo_handler->response_abap_to_json( ls_response ).
@@ -1707,11 +1705,11 @@ CLASS ltcl_02_response IMPLEMENTATION.
     ls_response-s_front-id = `ID123`.
 
     CLEAR temp38.
-    temp38-o_json = z2ui5_cl_ajson=>parse( `["CONTROL_BY_ID","tab","","setHiddenInPopin",{"A":1}]` ).
+    temp38-o_json = z2ui5_cl_ui5_ajs=>parse( `["CONTROL_BY_ID","tab","","setHiddenInPopin",{"A":1}]` ).
     INSERT temp38
            INTO TABLE ls_response-s_front-s_action-t_custom.
-    ls_response-s_front-o_views = z2ui5_cl_ajson=>parse( `{"MAIN":{"XML":""},"POPUP":{"DESTROY":true}}` ).
-    ls_response-s_front-o_nav   = z2ui5_cl_ajson=>parse( `{"setNavRouting":"KEEP"}` ).
+    ls_response-s_front-o_views = z2ui5_cl_ui5_ajs=>parse( `{"MAIN":{"XML":""},"POPUP":{"DESTROY":true}}` ).
+    ls_response-s_front-o_nav   = z2ui5_cl_ui5_ajs=>parse( `{"setNavRouting":"KEEP"}` ).
 
 
     lv_json = lo_handler->response_abap_to_json( ls_response ).
@@ -1735,7 +1733,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     temp22 = boolc( lv_json CS `"VIEWS"` OR lv_json CS `"NAV"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp22 ).
     " ... and nothing else of the structure it is built from: the two
-    " references used to leave as "O_VIEWS":null,"O_NAV":null
+    " references do not leave as "O_VIEWS":null,"O_NAV":null
     cl_abap_unit_assert=>assert_equals(
         exp = `{"S_FRONT":{"ACTIONS":[["CONTROL_BY_ID","tab","","setHiddenInPopin",{"A":1}]],"ID":"ID123","PROTOCOL":3}}`
         act = lv_json ).
@@ -1998,7 +1996,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the main control tree - is the frontend's (View1._applyViews).
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    DATA li_views TYPE REF TO z2ui5_if_ajson.
+    DATA li_views TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp3 TYPE REF TO z2ui5_cl_ui5_frontend.
     CREATE OBJECT lo_handler EXPORTING val = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
@@ -2331,7 +2329,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     DATA lo_action_before LIKE lo_handler->mo_action.
 
     " nothing on the stack: the leave has nowhere to go and the roundtrip
-    " ends with this app - it used to hop to ITSELF (a second container
+    " ends with this app - it does not hop to ITSELF (a second container
     " chained to its own draft, main( ) run a second time)
     CREATE OBJECT lo_handler EXPORTING val = ``.
     CREATE OBJECT lo_app.
@@ -2359,8 +2357,8 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " the caller's hop-time draft was purged by cleanup( ) while this app
     " stayed in use: the leave has nowhere to go, the stack is dropped, the
-    " user is told, and the roundtrip ends on this app - it used to raise
-    " NO_DRAFT_ENTRY out of the whole roundtrip for pressing Back
+    " user is told, and the roundtrip ends on this app - pressing Back does
+    " not raise NO_DRAFT_ENTRY out of the whole roundtrip
     CREATE OBJECT lo_handler EXPORTING val = ``.
     CREATE OBJECT lo_app.
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
@@ -2997,8 +2995,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
   METHOD hop_self_reaches_root.
 
-    " the instance's own draft id used to be reused for the call: the
-    " draft's stack pointed at itself, and Back went round forever without
+    " the instance's own draft id is not reused for the call: the draft's
+    " stack would point at itself, and Back would go round forever without
     " check_app_prev_stack( ) ever turning false
     DATA lo_start TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp6 TYPE REF TO ltcl_app_call_self.
@@ -3954,7 +3952,7 @@ CLASS ltcl_app_count IMPLEMENTATION.
 ENDCLASS.
 
 " arms a REPEATING START_TIMER once (its fourth t_arg) and does nothing on
-" a tick - the shape a polling app takes once it no longer re-arms the timer
+" a tick - the shape of a polling app that does not re-arm the timer
 CLASS ltcl_app_poll DEFINITION FINAL.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.

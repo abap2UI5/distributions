@@ -46,7 +46,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " The proposal in the input is the hello-world app, resolved by RTTI
     " rather than written as a literal: the name is the one thing here that a
     " rename would silently break, and the input would then propose a class
-    " that no longer exists.
+    " that does not exist.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     lo_app->on_init( ).
@@ -146,8 +146,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
     " An exit that hides error details hides SYSTEM text - the exception of a
     " CREATE OBJECT. The pre-check's sentence is the framework's own and
-    " names only what the user typed; it used to be raised into the same
-    " CATCH and replaced by the plain sentence of error_text_for_user
+    " names only what the user typed; raised into the same CATCH, it would
+    " be replaced by the plain sentence of error_text_for_user
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     DATA lv_text LIKE lo_app->ms_home-class_value_state_text.
@@ -192,8 +192,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
         act = lo_app->error_text_for_user( ix = lx hide_details = abap_false )
         exp = `CX_SY_CREATE_OBJECT_ERROR detail`
         msg = `details shown: the exception text` ).
-    " ...and the sentence says where the details went. It used to send the
-    " reader to "the system log", where nothing of this is ever written
+    " ...and the sentence says where the details went - not to "the system
+    " log", where nothing of this is ever written
 
     lv_hidden = lo_app->error_text_for_user( ix           = lx
                                                    hide_details = abap_true ).
@@ -214,8 +214,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
   METHOD test_popup_user_exit_row.
 
-    " without an exit the row used to be an empty Text - read as a value that
-    " failed to load. It says that the shipped defaults run instead
+    " without an exit the row is not an empty Text - that reads as a value
+    " that failed to load. It says that the shipped defaults run instead
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     DATA lv_exp TYPE string.

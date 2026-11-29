@@ -164,8 +164,8 @@ CLASS ltcl_box_format IMPLEMENTATION.
   METHOD test_box_unbound_oref_skips.
 
     " an unbound object reference carries no message: `skip`, like a
-    " business table - it used to fall through msg_get_by_oref's handlers
-    " into a describe on the null reference and end in a 500
+    " business table - not a fall through msg_get_by_oref's handlers into
+    " a describe on the null reference that ends in a 500
     DATA lo_unbound TYPE REF TO object.
 
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
@@ -222,8 +222,8 @@ CLASS ltcl_box_format IMPLEMENTATION.
   METHOD test_box_no_msg_skips.
 
     " a business table has none of the message components, so the message
-    " formatter answers `skip` - it used to answer with one blank message
-    " per row, which is what put an empty popup on the screen. `skip` is
+    " formatter answers `skip` - one blank message per row would put an
+    " empty popup on the screen. `skip` is
     " what hands the data to ui5_data_box_format( )
     TYPES:
       BEGIN OF ty_s_row,
@@ -253,8 +253,8 @@ DATA lt_row TYPE temp1.
   METHOD test_msg_item_plain_field.
 
     " an ITEM that is a plain field (a position number) is no envelope:
-    " it used to become the whole message, text `0010`, and the structure
-    " was never handed to the data renderer
+    " it does not become the whole message, text `0010`, and the structure
+    " is handed to the data renderer
     TYPES:
       BEGIN OF ty_s_row,
         name TYPE string,
@@ -368,20 +368,12 @@ CLASS ltcl_text_default IMPLEMENTATION.
 
   METHOD test_rap_row.
 
-    " t_meta is what msg_get_rap_row fills - the entry comes from a RAP
+    " is_rap is what msg_get_rap_row sets - the entry comes from a RAP
     " response row, which is a message whatever else it lacks
     DATA temp17 TYPE z2ui5_cl_ui5_util_context=>ty_s_msg.
-    DATA temp1 TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    DATA temp2 LIKE LINE OF temp1.
     CLEAR temp17.
     temp17-type = `E`.
-
-    CLEAR temp1.
-
-    temp2-n = `entity`.
-    temp2-v = `TRAVEL`.
-    INSERT temp2 INTO TABLE temp1.
-    temp17-t_meta = temp1.
+    temp17-is_rap = abap_true.
     cl_abap_unit_assert=>assert_equals(
         exp = z2ui5_cl_ui5_srv_message=>cs_text-error_no_text
         act = z2ui5_cl_ui5_srv_message=>text_default(
@@ -604,7 +596,7 @@ CLASS ltcl_box_resolve IMPLEMENTATION.
   METHOD test_text_as_written.
 
     " a character value is its own text; information is a plain show( )
-    " with the title the type used to bring
+    " with the type as its title
     DATA ls_box TYPE z2ui5_cl_ui5_util_context=>ty_s_msg_box.
     ls_box = z2ui5_cl_ui5_srv_message=>box_resolve( text    = `Hello`
                                                           type    = `Information`

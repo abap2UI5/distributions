@@ -472,11 +472,14 @@ CLASS ltcl_test IMPLEMENTATION.
     " what z2ui5_cl_ui5_app_cont=>db_load does with the string: parse it,
     " then restore the attributes against the app the parse produced
     DATA temp10 TYPE REF TO z2ui5_cl_ui5_serializer.
-    DATA temp11 TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA temp11 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     CREATE OBJECT temp10 TYPE z2ui5_cl_ui5_serializer.
     result ?= temp10->z2ui5_if_ui5_serializer~parse( iv_xml ).
 
-    CREATE OBJECT temp11 TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = result->mt_attri app = result->mo_app.
+    CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = result->mt_attri app = result->mo_app.
+
+    CREATE OBJECT temp11 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
     temp11->main_attri_db_load( ).
 
   ENDMETHOD.
@@ -829,7 +832,7 @@ INTERFACE lif_ser_state.
 ENDINTERFACE.
 
 
-" an app shaped like the ones whose drafts the attribute table used to
+" an app shaped like the ones whose drafts the attribute table can
 " swell: a big public structure nothing binds, a few bound values, a
 " windowed table whose total is an attribute, an alias onto that table,
 " a generic reference with a payload and an interface attribute
@@ -1052,13 +1055,16 @@ bind( io_cont = io_cont
 
     DATA lo_serializer TYPE REF TO z2ui5_cl_ui5_serializer.
     DATA lv_xml TYPE string.
-    DATA temp37 TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA temp37 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     CREATE OBJECT lo_serializer TYPE z2ui5_cl_ui5_serializer.
 
     lv_xml = lo_serializer->z2ui5_if_ui5_serializer~stringify( io_cont ).
     result ?= lo_serializer->z2ui5_if_ui5_serializer~parse( lv_xml ).
 
-    CREATE OBJECT temp37 TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = result->mt_attri app = result->mo_app.
+    CREATE OBJECT lo_model TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = result->mt_attri app = result->mo_app.
+
+    CREATE OBJECT temp37 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
     temp37->main_attri_db_load( ).
 
   ENDMETHOD.

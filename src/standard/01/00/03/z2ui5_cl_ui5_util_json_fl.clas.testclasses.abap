@@ -1,3 +1,31 @@
+" ajson's own upper-case mapping (create_upper_case of its mapping library),
+" which the vendored copy does not carry - written out with the answers it
+" gives, as the reference z2ui5_cl_ui5_util_json_fl=>mapper_upper is held to
+CLASS ltcl_upper_case DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_ui5_ajs_map.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_upper_case IMPLEMENTATION.
+
+  METHOD z2ui5_if_ui5_ajs_map~to_json.
+    rv_result = to_upper( iv_name ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_ajs_map~to_abap.
+    CLEAR rv_result.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_ajs_map~rename_node.
+    cv_name = to_upper( cv_name ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -29,34 +57,37 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_mapper_upper.
 
     " the three answers of the mapping, side by side with the ajson mapping
-    " it replaced (create_upper_case) - the same for every name shape the
+    " (create_upper_case) - the same for every name shape the
     " serializer hands in: lower-cased component names, a numeric array
     " index, an already upper-cased leaf, an empty name
-    DATA lv_name_act TYPE z2ui5_if_ajson_types=>ty_node-name.
-    DATA lv_name_exp TYPE z2ui5_if_ajson_types=>ty_node-name.
+    DATA lv_name_act TYPE z2ui5_if_ui5_ajs_types=>ty_node-name.
+    DATA lv_name_exp TYPE z2ui5_if_ui5_ajs_types=>ty_node-name.
 
-    DATA li_act TYPE REF TO z2ui5_if_ajson_mapping.
-    DATA li_exp TYPE REF TO z2ui5_if_ajson_mapping.
-    DATA temp1 TYPE string_table.
-    DATA lt_names LIKE temp1.
+    DATA li_act TYPE REF TO z2ui5_if_ui5_ajs_map.
+    DATA temp1 TYPE REF TO z2ui5_if_ui5_ajs_map.
+    DATA li_exp LIKE temp1.
+    DATA temp2 TYPE string_table.
+    DATA lt_names LIKE temp2.
     DATA lv_name LIKE LINE OF lt_names.
-      DATA temp3 TYPE z2ui5_if_ajson_types=>ty_node.
-      DATA temp4 TYPE z2ui5_if_ajson_types=>ty_node.
-    DATA li_again TYPE REF TO z2ui5_if_ajson_mapping.
-    DATA temp2 TYPE xsdboolean.
+      DATA temp4 TYPE z2ui5_if_ui5_ajs_types=>ty_node.
+      DATA temp5 TYPE z2ui5_if_ui5_ajs_types=>ty_node.
+    DATA li_again TYPE REF TO z2ui5_if_ui5_ajs_map.
+    DATA temp3 TYPE xsdboolean.
     li_act = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ).
 
-    li_exp = z2ui5_cl_ajson_mapping=>create_upper_case( ).
+    CREATE OBJECT temp1 TYPE ltcl_upper_case.
 
-    CLEAR temp1.
-    INSERT `name` INTO TABLE temp1.
-    INSERT `price_net` INTO TABLE temp1.
-    INSERT `1` INTO TABLE temp1.
-    INSERT `ALREADY` INTO TABLE temp1.
-    INSERT `` INTO TABLE temp1.
-    INSERT `MiXeD_09` INTO TABLE temp1.
+    li_exp = temp1.
 
-    lt_names = temp1.
+    CLEAR temp2.
+    INSERT `name` INTO TABLE temp2.
+    INSERT `price_net` INTO TABLE temp2.
+    INSERT `1` INTO TABLE temp2.
+    INSERT `ALREADY` INTO TABLE temp2.
+    INSERT `` INTO TABLE temp2.
+    INSERT `MiXeD_09` INTO TABLE temp2.
+
+    lt_names = temp2.
 
 
     LOOP AT lt_names INTO lv_name.
@@ -75,24 +106,24 @@ CLASS ltcl_test IMPLEMENTATION.
       lv_name_act = lv_name.
       lv_name_exp = lv_name.
 
-      CLEAR temp3.
-      li_act->rename_node( EXPORTING is_node = temp3
+      CLEAR temp4.
+      li_act->rename_node( EXPORTING is_node = temp4
                            CHANGING  cv_name = lv_name_act ).
 
-      CLEAR temp4.
-      li_exp->rename_node( EXPORTING is_node = temp4
+      CLEAR temp5.
+      li_exp->rename_node( EXPORTING is_node = temp5
                            CHANGING  cv_name = lv_name_exp ).
       cl_abap_unit_assert=>assert_equals( exp = lv_name_exp
                                           act = lv_name_act ).
     ENDLOOP.
 
-    " one shared instance, as before
+    " one shared instance
     cl_abap_unit_assert=>assert_bound( li_act ).
 
     li_again = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ).
 
-    temp2 = boolc( li_again = li_act ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp2 ).
+    temp3 = boolc( li_again = li_act ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
 
   ENDMETHOD.
 
@@ -112,15 +143,16 @@ CLASS ltcl_test IMPLEMENTATION.
              v_title TYPE string,
            END OF ty_s_model.
 
-    DATA temp5 TYPE ty_s_model.
+    DATA temp6 TYPE ty_s_model.
     DATA temp1 TYPE ty_s_model-t_rows.
     DATA temp2 LIKE LINE OF temp1.
-    DATA ls_model LIKE temp5.
+    DATA ls_model LIKE temp6.
     DATA lv_act TYPE string.
     DATA lv_exp TYPE string.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp3 TYPE REF TO ltcl_upper_case.
     DATA temp4 TYPE xsdboolean.
-    CLEAR temp5.
+    DATA temp5 TYPE xsdboolean.
+    CLEAR temp6.
 
     CLEAR temp1.
 
@@ -134,31 +166,33 @@ CLASS ltcl_test IMPLEMENTATION.
     temp2-id = 2.
     temp2-name = `b`.
     INSERT temp2 INTO TABLE temp1.
-    temp5-t_rows = temp1.
-    CLEAR temp5-s_head.
-    temp5-s_head-id = 3.
-    temp5-s_head-name = `h`.
-    temp5-v_title = `t`.
+    temp6-t_rows = temp1.
+    CLEAR temp6-s_head.
+    temp6-s_head-id = 3.
+    temp6-s_head-name = `h`.
+    temp6-v_title = `t`.
 
-    ls_model = temp5.
+    ls_model = temp6.
 
 
-    lv_act = z2ui5_cl_ajson=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( )
+    lv_act = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( )
                      )->set( iv_path = `/`
                              iv_val  = ls_model )->stringify( ).
 
-    lv_exp = z2ui5_cl_ajson=>create_empty( ii_custom_mapping = z2ui5_cl_ajson_mapping=>create_upper_case( )
+
+    CREATE OBJECT temp3 TYPE ltcl_upper_case.
+    lv_exp = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = temp3
                      )->set( iv_path = `/`
                              iv_val  = ls_model )->stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = lv_act ).
 
-    temp3 = boolc( lv_act CS `"PRICE_NET":1.50` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3 ).
-
-    temp4 = boolc( lv_act CS `"V_TITLE":"t"` ).
+    temp4 = boolc( lv_act CS `"PRICE_NET":1.50` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
+
+    temp5 = boolc( lv_act CS `"V_TITLE":"t"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
 
   ENDMETHOD.
 
@@ -166,16 +200,16 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a JSON text carrying U+0001, a form feed and U+001F raw, which
     " JSON.parse refuses. Built by hand, not through ajson: ajson escapes
-    " control characters itself since the 2026-11 mirror update, and this
+    " control characters itself, and this
     " method is the guard for every serializer that does not
-    DATA temp6 TYPE xstring.
+    DATA temp7 TYPE xstring.
     DATA lv_ctrl TYPE string.
     DATA lv_json TYPE string.
     DATA lv_act TYPE string.
-    DATA temp5 TYPE xsdboolean.
-    temp6 = `010C1F`.
+    DATA temp6 TYPE xsdboolean.
+    temp7 = `010C1F`.
 
-    lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp6 ).
+    lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp7 ).
 
     lv_json = `{"NAME":"a` && lv_ctrl && `b"}`.
 
@@ -185,11 +219,11 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `{"NAME":"a\u0001\u000C\u001Fb"}`
                                         act = lv_act ).
 
-    temp5 = boolc( lv_act CA lv_ctrl ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp5 ).
+    temp6 = boolc( lv_act CA lv_ctrl ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp6 ).
 
     " tab, LF, CR and an escaped backslash are ajson's own and stay as they are
-    lv_json = z2ui5_cl_ajson=>create_empty( )->set(
+    lv_json = z2ui5_cl_ui5_ajs=>create_empty( )->set(
         iv_path = `/NAME`
         iv_val  = `x\u0001` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
                   && z2ui5_cl_ui5_util_context=>cv_char_util_newline )->stringify( ).

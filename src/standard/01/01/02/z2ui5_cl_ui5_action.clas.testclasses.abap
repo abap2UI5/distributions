@@ -428,7 +428,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " follow-up actions too and must not leak into the newly called app...
 
     CLEAR temp7.
-    temp7-o_json = z2ui5_cl_ajson=>parse( `["SOME_ACTION"]` ).
+    temp7-o_json = z2ui5_cl_ui5_ajs=>parse( `["SOME_ACTION"]` ).
     INSERT temp7 INTO TABLE lo_action->ms_next-s_action-t_custom.
 
 
@@ -550,8 +550,8 @@ CLASS ltcl_test IMPLEMENTATION.
     " app A switches the session stateful and calls B in the same roundtrip,
     " and B (the "stateful app" template) switches it on as well. The end
     " state differs from the start state, so the response must carry the
-    " switch - B runs in a FRESH container, and a per-container toggle used
-    " to flip back to abap_false here (then B was sticky without a stateful
+    " switch - B runs in a FRESH container, and a per-container toggle would
+    " flip back to abap_false here (then B is sticky without a stateful
     " session: no draft saved, next click NO_DRAFT_ENTRY)
     CREATE OBJECT lo_http EXPORTING val = ``.
     CREATE OBJECT lo_action EXPORTING val = lo_http.
@@ -777,7 +777,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " class - the destroy must survive the hop (the called app may render
     " no MAIN view of its own), the display must not, and the popup/popover
     " teardown is queued as for every hop (the class does not matter - the
-    " frontend no longer infers a teardown from it)
+    " frontend does not infer a teardown from it)
 
     CLEAR temp17.
 
@@ -838,7 +838,7 @@ CLASS ltcl_test IMPLEMENTATION.
     li_client->message_toast_display( `Saved.` ).
 
     CLEAR temp19.
-    temp19-o_json = z2ui5_cl_ajson=>parse( `["SET_FOCUS","input1"]` ).
+    temp19-o_json = z2ui5_cl_ui5_ajs=>parse( `["SET_FOCUS","input1"]` ).
     INSERT temp19
            INTO TABLE lo_action->ms_next-s_action-t_custom.
     li_client->message_box_display( text = `Check the quantity.`
@@ -982,7 +982,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " navigated back to...
 
     CLEAR temp33.
-    temp33-o_json = z2ui5_cl_ajson=>parse( `["SOME_ACTION"]` ).
+    temp33-o_json = z2ui5_cl_ui5_ajs=>parse( `["SOME_ACTION"]` ).
     INSERT temp33 INTO TABLE lo_action->ms_next-s_action-t_custom.
 
 
@@ -1097,10 +1097,10 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
     " a persisted leave target comes back with the stack position ITS draft
-    " carries - never with the current app's ancestor written over it. That
-    " pop was the same value for a leave to the direct caller and the wrong
-    " one for a leave two levels up (the list got a back button that led
-    " to its own older draft), and it raised for a purged ancestor row
+    " carries - never with the current app's ancestor written over it. Such
+    " a pop gives the same value for a leave to the direct caller and the
+    " wrong one for a leave two levels up (the list gets a back button that
+    " leads to its own older draft), and it raises for a purged ancestor row
     CREATE OBJECT lo_target.
     CREATE OBJECT lo_target_core.
     lo_target_core->mo_app = lo_target.
@@ -1122,7 +1122,7 @@ CLASS ltcl_test IMPLEMENTATION.
                                         act = lo_result->mo_app->ms_draft-id_prev_app_stack ).
 
     " ...and the ancestor row purged by cleanup( ) changes nothing: no read
-    " of it is needed any more, so nothing can raise
+    " of it is needed, so nothing can raise
     CREATE OBJECT lo_action EXPORTING val = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id                = `LEAVE_GONE_CURRENT2`.
@@ -1146,7 +1146,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " a draft saved by a sticky app, restored into a request that is NOT in
     " a stateful session (F5, a bookmark, a new tab): the persisted flag is
     " dropped, so the app's next set_session_stateful( abap_true ) really
-    " switches - it used to be a no-op against a flag that said "already"
+    " switches - not a no-op against a flag that says "already"
     CREATE OBJECT lo_saved.
     CREATE OBJECT lo_saved->mo_app TYPE ltcl_test_app.
     lo_saved->ms_draft-id = `STICKY_DRAFT_STATELESS`.

@@ -5,7 +5,7 @@
 "! here: the framework neither sorts nor filters nor counts the rows - the
 "! app loads them, the way an OData service answers $skip, $top, $orderby
 "! and $filter.
-CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -44,8 +44,6 @@ CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE z2ui5_if_client=>ty_t_bind_tab_filter.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     "! a count from the browser: condensed, digits only and nine of them at
     "! most - anything else is 0. The request comes from the browser, and a
     "! value that only sizes the window must not end the request with a dump
@@ -73,7 +71,7 @@ CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -178,7 +176,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
 
     DATA lv_json  TYPE string.
     DATA lv_index TYPE i.
-        DATA li_json TYPE REF TO z2ui5_cl_ajson.
+        DATA li_json TYPE REF TO z2ui5_cl_ui5_ajs.
         DATA lv_count TYPE i.
           DATA lv_sorter TYPE string.
           DATA lv_name TYPE string.
@@ -190,7 +188,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
 
     TRY.
 
-        li_json = z2ui5_cl_ajson=>parse( lv_json ).
+        li_json = z2ui5_cl_ui5_ajs=>parse( lv_json ).
         " by index, not over members( ): ajson sorts the member names as
         " text, so an eleventh sorter (`10`) came before the third (`2`)
 
@@ -221,7 +219,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
 
     DATA lv_json  TYPE string.
     DATA lv_group TYPE i.
-        DATA li_json TYPE REF TO z2ui5_cl_ajson.
+        DATA li_json TYPE REF TO z2ui5_cl_ui5_ajs.
         DATA temp53 TYPE string_table.
         DATA lv_g LIKE LINE OF temp53.
           DATA temp54 TYPE string_table.
@@ -237,7 +235,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
 
     TRY.
 
-        li_json = z2ui5_cl_ajson=>parse( lv_json ).
+        li_json = z2ui5_cl_ui5_ajs=>parse( lv_json ).
 
         temp53 = li_json->members( `/` ).
 

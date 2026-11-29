@@ -381,14 +381,14 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
   METHOD line_feed_survives.
 
-    " the parser used to strip every literal line feed from the document, so
-    " a text area lost its breaks across the draft and a local patch wrote
-    " them as `&#10;` instead. open-abap-core carries the fix now
-    " (open-abap/open-abap-core#1225 and #1227) and the patch is gone - this
-    " is what says so, and what catches it coming back
+    " a literal line feed survives the draft, so a text area keeps its
+    " breaks without writing them as `&#10;`: the open-abap-core parser keeps
+    " them (open-abap/open-abap-core#1225 and #1227), and this catches a
+    " parser that strips them
     DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
     DATA lv_exp TYPE string.
     DATA lo_parsed TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA temp9 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
 
     lv_exp = |line one{ lv_nl }line two{ lv_nl }{ lv_nl }after a blank one|.
@@ -398,7 +398,9 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
 
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp9 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
+    temp9->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = app_of( lo_parsed )->mv_string ).
@@ -409,17 +411,20 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
     DATA lv_before TYPE string.
     DATA lo_parsed TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA temp10 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA temp4 TYPE xsdboolean.
     DATA temp5 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp9> LIKE LINE OF lo_parsed->mt_attri->*.
-    DATA temp10 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp11> LIKE LINE OF lo_parsed->mt_attri->*.
+    DATA temp12 LIKE sy-tabix.
     lv_before = bind_all( ).
     mo_cont->ms_draft-id_prev     = `PREV`.
     mo_cont->ms_draft-id_prev_app = `PREV_APP`.
 
 
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp10 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
+    temp10->main_attri_db_load( ).
 
 
     temp4 = boolc( lo_parsed = mo_cont ).
@@ -433,14 +438,14 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     " the bound rows came along, with their client names
 
 
-    temp10 = sy-tabix.
-    READ TABLE lo_parsed->mt_attri->* WITH KEY name = `MV_STRING` ASSIGNING <temp9>.
-    sy-tabix = temp10.
+    temp12 = sy-tabix.
+    READ TABLE lo_parsed->mt_attri->* WITH KEY name = `MV_STRING` ASSIGNING <temp11>.
+    sy-tabix = temp12.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `/MV_STRING`
-                                        act = <temp9>-name_client ).
+                                        act = <temp11>-name_client ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
                                         act = lo_parsed->model_json_stringify( ) ).
 
@@ -450,6 +455,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     DATA lo_parsed TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_app TYPE REF TO ltcl_cont_app.
     DATA lv_payloads TYPE i.
+    DATA temp13 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind_all( ).
 
@@ -471,7 +477,9 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lv_payloads ).
 
-    lo_parsed->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp13 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
+    temp13->main_attri_db_load( ).
 
     check_restored( lo_app ).
     LOOP AT lo_parsed->mt_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
@@ -482,13 +490,16 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
   METHOD dead_object_dropped.
     DATA lo_parsed TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA temp14 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
 
     bind_all( ).
     cl_abap_unit_assert=>assert_bound( mo_user->mo_dead ).
 
 
     lo_parsed = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp14 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_parsed->create_model( ).
+    temp14->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_not_bound( app_of( lo_parsed )->mo_dead ).
     " the live one still has it
@@ -867,13 +878,13 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     " roundtrip 1: the host renders sub-app A and saves
     DATA lo_a TYPE REF TO ltcl_cont_sub_a.
-    DATA temp11 LIKE REF TO mo_user->mv_string.
+    DATA temp15 LIKE REF TO mo_user->mv_string.
     DATA lo_b TYPE REF TO ltcl_cont_sub_b.
     DATA lo_loaded TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA temp25 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp12> LIKE LINE OF lo_loaded->mt_attri->*.
-    DATA temp13 LIKE sy-tabix.
-    DATA temp14 LIKE REF TO mo_user->mv_string.
+    FIELD-SYMBOLS <temp16> LIKE LINE OF lo_loaded->mt_attri->*.
+    DATA temp17 LIKE sy-tabix.
+    DATA temp18 LIKE REF TO mo_user->mv_string.
     DATA temp26 TYPE xsdboolean.
     DATA temp1 LIKE sy-subrc.
     DATA lv_before TYPE string.
@@ -888,8 +899,8 @@ CLASS ltcl_02_db IMPLEMENTATION.
     mo_user->mo_any    = lo_a.
     mo_user->mv_string = `1`.
 
-    GET REFERENCE OF mo_user->mv_string INTO temp11.
-bind( ir_val  = temp11
+    GET REFERENCE OF mo_user->mv_string INTO temp15.
+bind( ir_val  = temp15
           iv_path = `/MV_STRING` ).
     bind( ir_val  = lo_a->mt_table
           iv_path = `/MO_ANY_MT_TABLE` ).
@@ -914,21 +925,21 @@ bind( ir_val  = temp11
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp25 ).
 
 
-    temp13 = sy-tabix.
-    READ TABLE lo_loaded->mt_attri->* WITH KEY name = `MO_ANY->MT_TABLE->*` ASSIGNING <temp12>.
-    sy-tabix = temp13.
+    temp17 = sy-tabix.
+    READ TABLE lo_loaded->mt_attri->* WITH KEY name = `MO_ANY->MT_TABLE->*` ASSIGNING <temp16>.
+    sy-tabix = temp17.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_not_bound( <temp12>-o_typedescr ).
+    cl_abap_unit_assert=>assert_not_bound( <temp16>-o_typedescr ).
 
     " the next render binds the host's own attribute (walks A's rows) and
     " B's table (not in mt_attri yet) - neither dumps, both are found
 
-    GET REFERENCE OF mo_user->mv_string INTO temp14.
+    GET REFERENCE OF mo_user->mv_string INTO temp18.
 cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
                                         act = bind( io_cont = lo_loaded
-                                                    ir_val  = temp14
+                                                    ir_val  = temp18
                                                     iv_path = `/MV_STRING` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `MO_ANY->MT_DATA->*`
                                         act = bind( io_cont = lo_loaded
@@ -1065,7 +1076,7 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
 
     " the way back restores the draft against the live instance: the
     " table is the live object with two rows, not the payload's copy with
-    " one, and the rows carry no payload any more
+    " one, and the rows carry no payload
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
 
     lo_loaded = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
@@ -1119,11 +1130,14 @@ CLASS ltcl_03_errors IMPLEMENTATION.
   METHOD save_with_broken_payloads.
 
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
-    DATA temp15 LIKE LINE OF mo_cont->mt_attri->*.
-    DATA lr_attri LIKE REF TO temp15.
+    DATA temp19 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp20 LIKE LINE OF mo_cont->mt_attri->*.
+    DATA lr_attri LIKE REF TO temp20.
     DATA lv_xml TYPE string.
     lo_model = mo_cont->create_model( ).
-    lo_model->main_attri_db_save_srtti( ).
+
+    CREATE OBJECT temp19 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp19->main_attri_db_save_srtti( ).
 
 
     LOOP AT mo_cont->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
@@ -1150,7 +1164,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
         DATA lv_name LIKE LINE OF lt_broken.
 
     " the shape of a draft a system upgrade or a type change left behind:
-    " the load says so - the alternative was an app running on a cleared
+    " the load says so - the alternative is an app running on a cleared
     " reference and a view that comes back empty
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).
@@ -1188,12 +1202,12 @@ CLASS ltcl_03_errors IMPLEMENTATION.
 
     " nothing bound reads the references: the load passes, the references
     " stay initial, everything else is restored
-    DATA temp16 LIKE REF TO mo_user->mv_string.
+    DATA temp21 LIKE REF TO mo_user->mv_string.
     DATA lo_loaded TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_app TYPE REF TO ltcl_cont_app.
     DATA temp37 TYPE xsdboolean.
-    GET REFERENCE OF mo_user->mv_string INTO temp16.
-bind( ir_val  = temp16
+    GET REFERENCE OF mo_user->mv_string INTO temp21.
+bind( ir_val  = temp21
           iv_path = `/MV_STRING` ).
     save_with_broken_payloads( ).
 
@@ -1249,16 +1263,16 @@ CLASS ltcl_04_model IMPLEMENTATION.
 
   METHOD stringify_bound_rows_only.
 
-    DATA temp17 LIKE REF TO mo_user->mv_string.
-    DATA lo_json TYPE REF TO z2ui5_cl_ajson.
-    GET REFERENCE OF mo_user->mv_string INTO temp17.
-bind( ir_val  = temp17
+    DATA temp22 LIKE REF TO mo_user->mv_string.
+    DATA lo_json TYPE REF TO z2ui5_cl_ui5_ajs.
+    GET REFERENCE OF mo_user->mv_string INTO temp22.
+bind( ir_val  = temp22
           iv_path = `/MV_STRING` ).
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).
 
 
-    lo_json = z2ui5_cl_ajson=>parse( mo_cont->model_json_stringify( ) ).
+    lo_json = z2ui5_cl_ui5_ajs=>parse( mo_cont->model_json_stringify( ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = `text`
                                         act = lo_json->get_string( `/MV_STRING` ) ).
@@ -1270,7 +1284,7 @@ bind( ir_val  = temp17
   ENDMETHOD.
 
   METHOD parse_writes_back.
-    DATA lo_front TYPE REF TO z2ui5_cl_ajson.
+    DATA lo_front TYPE REF TO z2ui5_cl_ui5_ajs.
     DATA lt_skipped TYPE z2ui5_if_client=>ty_t_model_skip.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row> TYPE any.
@@ -1280,7 +1294,7 @@ bind( ir_val  = temp17
     " a whole value for the scalars, a cell edit (the __delta form) for
     " the runtime-built table
 
-    lo_front = z2ui5_cl_ajson=>parse(
+    lo_front = z2ui5_cl_ui5_ajs=>parse(
         `{"MV_STRING":"written","MO_INNER_MV_INNER":"inner-written",` &&
         `"MR_HANDLE_TAB":{"__delta":{"0":{"COL1":"handle-written"}}}}` ).
 
@@ -1306,26 +1320,26 @@ bind( ir_val  = temp17
 
   METHOD parse_answers_refused.
 
-    DATA temp18 LIKE REF TO mo_user->mt_std.
-    DATA lo_front TYPE REF TO z2ui5_cl_ajson.
+    DATA temp23 LIKE REF TO mo_user->mt_std.
+    DATA lo_front TYPE REF TO z2ui5_cl_ui5_ajs.
     DATA lt_skipped TYPE z2ui5_if_client=>ty_t_model_skip.
-    FIELD-SYMBOLS <temp19> LIKE LINE OF lt_skipped.
-    DATA temp20 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp21> LIKE LINE OF lt_skipped.
-    DATA temp22 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp23> LIKE LINE OF lt_skipped.
-    DATA temp24 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp25> LIKE LINE OF mo_user->mt_std.
-    DATA temp26 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp27> LIKE LINE OF mo_user->mt_std.
-    DATA temp28 LIKE sy-tabix.
-    GET REFERENCE OF mo_user->mt_std INTO temp18.
-bind( ir_val  = temp18
+    FIELD-SYMBOLS <temp24> LIKE LINE OF lt_skipped.
+    DATA temp25 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp26> LIKE LINE OF lt_skipped.
+    DATA temp27 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp28> LIKE LINE OF lt_skipped.
+    DATA temp29 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp30> LIKE LINE OF mo_user->mt_std.
+    DATA temp31 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp32> LIKE LINE OF mo_user->mt_std.
+    DATA temp33 LIKE sy-tabix.
+    GET REFERENCE OF mo_user->mt_std INTO temp23.
+bind( ir_val  = temp23
           iv_path = `/MT_STD` ).
     " a cell edit whose number is no number: refused, kept, and reported -
     " the other cell of the same edit is written
 
-    lo_front = z2ui5_cl_ajson=>parse(
+    lo_front = z2ui5_cl_ui5_ajs=>parse(
         `{"MT_STD":{"__delta":{"0":{"COL1":"still fine","COL2":"not a number"}}}}` ).
 
 
@@ -1335,54 +1349,54 @@ bind( ir_val  = temp18
                                         act = lines( lt_skipped ) ).
 
 
-    temp20 = sy-tabix.
-    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp19>.
-    sy-tabix = temp20.
+    temp25 = sy-tabix.
+    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp24>.
+    sy-tabix = temp25.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
-                                        act = <temp19>-name ).
+                                        act = <temp24>-name ).
 
 
-    temp22 = sy-tabix.
-    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp21>.
-    sy-tabix = temp22.
+    temp27 = sy-tabix.
+    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp26>.
+    sy-tabix = temp27.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `COL2`
-                                        act = <temp21>-field ).
+                                        act = <temp26>-field ).
 
 
-    temp24 = sy-tabix.
-    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp23>.
-    sy-tabix = temp24.
+    temp29 = sy-tabix.
+    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp28>.
+    sy-tabix = temp29.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `not a number`
-                                        act = <temp23>-value ).
+                                        act = <temp28>-value ).
 
 
-    temp26 = sy-tabix.
-    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp25>.
-    sy-tabix = temp26.
+    temp31 = sy-tabix.
+    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp30>.
+    sy-tabix = temp31.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = <temp25>-col2 ).
+                                        act = <temp30>-col2 ).
 
 
-    temp28 = sy-tabix.
-    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp27>.
-    sy-tabix = temp28.
+    temp33 = sy-tabix.
+    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp32>.
+    sy-tabix = temp33.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `still fine`
-                                        act = <temp27>-col1 ).
+                                        act = <temp32>-col1 ).
 
   ENDMETHOD.
 

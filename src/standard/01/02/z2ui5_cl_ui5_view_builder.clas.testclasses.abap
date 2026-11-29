@@ -105,7 +105,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     " after end( ) the chain stands on the parent, whose last child is the
     " container just closed - so a( ) attaches to that container, not to the
     " parent. The flip side of the rule: an element that already has children
-    " can no longer be given an attribute
+    " cannot be given an attribute
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     view = z2ui5_cl_ui5_view_builder=>factory( ).
 
@@ -210,9 +210,9 @@ CLASS ltcl_builder IMPLEMENTATION.
 
     " a NUL, a form feed (U+000C) and a record separator (U+001E) out of a
     " legacy long text: illegal in XML 1.0 even as a character reference,
-    " the whole view failed at the parser - they are dropped, the legal
+    " the whole view would fail at the parser - they are dropped, the legal
     " whitespace next to them still becomes its character reference. NUL
-    " was missing from the set the comment in z2ui5_cl_ui5_util_context=>c_escape_xml names
+    " belongs to the set the comment in z2ui5_cl_ui5_util_context=>c_escape_xml names
     DATA temp1 TYPE xstring.
     DATA lv_ctrl TYPE string.
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -408,7 +408,7 @@ CLASS ltcl_builder IMPLEMENTATION.
     ENDTRY.
 
     " t is the third of the exclusive three - with v as much as with b. An
-    " EMPTY v next to it is tolerated, as it always was next to b (see
+    " EMPTY v next to it is tolerated, as it is next to b (see
     " attr_value), so the conflict needs a v that carries something
     TRY.
         view->a( n = `title`
@@ -625,7 +625,7 @@ CLASS ltcl_builder IMPLEMENTATION.
   METHOD name_colon_shapes.
 
     " a trailing colon (the typo `xmlns:`) and a second colon pass the
-    " first-character check and used to render `xmlns:=""` / `<a::b/>`
+    " first-character check and would render `xmlns:=""` / `<a::b/>`
     DATA lt_bad TYPE string_table.
     DATA temp6 TYPE string_table.
     DATA lv_bad LIKE LINE OF lt_bad.

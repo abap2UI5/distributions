@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
 
   PUBLIC SECTION.
 
@@ -23,10 +23,10 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " it has to be: the intent is re-asserted on every response, but
     " ms_next-s_nav is per-request (z2ui5_cl_ui5_handler=>main clears it) and
     " the frontend reads a missing setAppStateActive as "clear the hash"
-    " (bundle/webapp/core/Router.js). Held only on ms_next, the flag survived
-    " exactly one response: opening a bookmarked app-state URL restored the
-    " draft, and the first button click then wiped z2ui5-xapp-state from the
-    " address bar - the bookmark stopped tracking the app it was made for.
+    " (bundle/webapp/core/Router.js). Held only on ms_next, the flag would
+    " survive exactly one response: opening a bookmarked app-state URL would
+    " restore the draft, and the first button click then wipe z2ui5-xapp-state
+    " from the address bar - the bookmark would stop tracking its app.
     " main_end re-sends it, the way it re-sends mv_nav_mode.
     DATA mv_app_state_active TYPE abap_bool.
 
@@ -38,14 +38,13 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " brings over whatever the draft held.
     DATA ms_session TYPE z2ui5_if_ui5_types=>ty_s_session.
 
-    " Lifecycle state of THIS app. Both were public DATA on z2ui5_if_app and
-    " moved here: they are framework bookkeeping, not something an app
+    " Lifecycle state of THIS app. Both live here, not on z2ui5_if_app:
+    " they are framework bookkeeping, not something an app
     " implements, and every reader already holds this wrapper. They live on
     " the app - and therefore in its draft - exactly like mv_nav_mode above,
     " so a restored draft knows whether its app already ran its init block and
     " whether the session is sticky.
-    " The z2ui5_if_app attributes they replaced are gone: an app asks
-    " client->check_on_init( ) whether this is the first render, and
+    " An app asks client->check_on_init( ) whether this is the first render, and
     " client->set_session_stateful( ) to switch sticky on.
     " The tag THIS app gave its last nav_app_call( tag = ... ) - why it
     " called. On the app - and therefore in its draft, saved at the hop - so
@@ -63,12 +62,9 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " the change is never pushed. The next roundtrip this app answers
     " (coming back from the called app) pushes the model even when its own
     " main( ) changed nothing; main_end clears it with every display or
-    " push. It replaces the digest of the client model that used to live
-    " here (mv_model_client_hash, dropped 2026-10 - a draft written before
-    " carries a surplus element and does not deserialize any more, the same
-    " one-time break as the type_name note in z2ui5_if_ui5_types): the
-    " pre-main( ) snapshot is a copy of the bound values now
-    " (z2ui5_cl_ui5_srv_model=>main_snapshot), cheap enough to take on every
+    " push. No digest of the client model is kept here: the pre-main( )
+    " snapshot is a copy of the bound values
+    " (z2ui5_cl_ui5_srv_mdl_out=>main_snapshot), cheap enough to take on every
     " roundtrip, so nothing about the client model has to survive a draft
     " except this one bit
     DATA mv_model_client_stale TYPE abap_bool.
@@ -82,9 +78,8 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " roundtrip that handed them out; every later draft of the app carries
     " them on, and a session restored from a share link inherits them. A
     " draft is a candidate exactly once, when it falls to depth keep + 1,
-    " so the list keeps only the last c_draft_keep_max ids. Added 2026-11:
-    " a draft written before carries no element for it and deserializes
-    " with an empty list
+    " so the list keeps only the last c_draft_keep_max ids. A draft that
+    " carries no element for it deserializes with an empty list
     DATA mt_draft_keep TYPE string_table.
 
     CONSTANTS c_draft_keep_max TYPE i VALUE 50.
@@ -96,21 +91,20 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " it: z2ui5_cl_ui5_handler=>main_end_timer arms it again whenever the app
     " gets the screen (a start, a restore, every hop back to it) and sends
     " nothing while it is unchanged and running. A hop away clears
-    " ms_timer_sent (z2ui5_cl_ui5_action=>prepare_app_stack). Added 2026-11:
-    " a draft written before carries no element for either and deserializes
-    " with no timer
+    " ms_timer_sent (z2ui5_cl_ui5_action=>prepare_app_stack). A draft that
+    " carries no element for either deserializes with no timer
     DATA ms_timer      TYPE z2ui5_if_ui5_types=>ty_s_timer.
     DATA ms_timer_sent TYPE z2ui5_if_ui5_types=>ty_s_timer.
 
     "! the pre-main( ) snapshot of the bound values - see
-    "! z2ui5_cl_ui5_srv_model=>main_snapshot
+    "! z2ui5_cl_ui5_srv_mdl_out=>main_snapshot
     METHODS model_snapshot
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot.
+        VALUE(result) TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_snapshot.
 
     METHODS model_snapshot_changed
       IMPORTING
-        snapshot      TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot
+        snapshot      TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_snapshot
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -134,7 +128,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     "! io_model is the model itself
     METHODS model_json_parse
       IMPORTING
-        io_model      TYPE REF TO z2ui5_if_ajson
+        io_model      TYPE REF TO z2ui5_if_ui5_ajs
         iv_path       TYPE string OPTIONAL
       RETURNING
         VALUE(result) TYPE z2ui5_if_client=>ty_t_model_skip.
@@ -221,11 +215,9 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
         !id TYPE clike.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
     " Unbound unless a host installed one. Deliberately NOT pre-filled: the
-    " shipped serializer holds no state, and answering a fresh one keeps the
-    " previous inline semantics exactly.
+    " shipped serializer holds no state, so answering a fresh one behaves
+    " exactly like sharing one.
     CLASS-DATA gi_serializer TYPE REF TO z2ui5_if_ui5_serializer.
 
     METHODS create_model
@@ -239,6 +231,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
         iv_id         TYPE clike
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -280,15 +273,16 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load.
 
-    DATA temp29 TYPE string.
-    DATA lv_id LIKE temp29.
+    DATA temp34 TYPE string.
+    DATA lv_id LIKE temp34.
     DATA lr_buf TYPE REF TO z2ui5_cl_ui5_app_cont=>ty_s_buffer.
     DATA ls_db TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
     DATA ls_draft LIKE result->ms_draft.
-    DATA temp30 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
-    temp29 = id.
+    DATA temp35 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp36 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    temp34 = id.
 
-    lv_id = temp29.
+    lv_id = temp34.
 
 
     READ TABLE mt_buffer REFERENCE INTO lr_buf WITH TABLE KEY id = lv_id.
@@ -304,16 +298,18 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " next ones right after
 
     ls_draft = result->ms_draft.
-    result->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp35 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp35->main_attri_db_load( ).
 
 
-    CLEAR temp30.
-    temp30-id = lv_id.
-    temp30-app = result.
-    temp30-data = ls_db-data.
-    temp30-timestampl = ls_db-timestampl.
-    temp30-s_draft = ls_draft.
-    INSERT temp30 INTO TABLE mt_buffer.
+    CLEAR temp36.
+    temp36-id = lv_id.
+    temp36-app = result.
+    temp36-data = ls_db-data.
+    temp36-timestampl = ls_db-timestampl.
+    temp36-s_draft = ls_draft.
+    INSERT temp36 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
@@ -336,7 +332,8 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " container around a DIFFERENT instance of the same id stays unusable
     " here, as before
     DATA lr_buf TYPE REF TO z2ui5_cl_ui5_app_cont=>ty_s_buffer.
-    DATA temp31 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    DATA temp37 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp38 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
     READ TABLE mt_buffer REFERENCE INTO lr_buf
          WITH TABLE KEY id = app->id_draft.
     IF sy-subrc = 0 AND lr_buf->app->mo_app = app.
@@ -351,7 +348,9 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " LIVE app instance the stack is navigating to, not against the one the
     " draft deserialized into.
     result->mo_app = app.
-    result->create_model( )->main_attri_db_load( ).
+
+    CREATE OBJECT temp37 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp37->main_attri_db_load( ).
 
     " Publish the container in the per-request buffer so a later db_load( ) of
     " the same draft id hands back THIS object instead of parsing the draft a
@@ -365,34 +364,34 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " An entry for the id around ANOTHER instance is REPLACED, not kept: the
     " stack now runs `app`, so that is what a later db_load( ) of the id has
     " to answer, and a second hop to `app` finds it at the top instead of
-    " parsing the draft again. A plain INSERT used to fail on the unique key
-    " with sy-subrc 4 and nobody noticed - the stale container stayed
+    " parsing the draft again. A plain INSERT would fail on the unique key
+    " with sy-subrc 4, silently, and the stale container would stay
     DELETE TABLE mt_buffer WITH TABLE KEY id = app->id_draft.
 
-    CLEAR temp31.
-    temp31-id = app->id_draft.
-    temp31-app = result.
-    INSERT temp31 INTO TABLE mt_buffer.
+    CLEAR temp38.
+    temp38-id = app->id_draft.
+    temp38-app = result.
+    INSERT temp38 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
   METHOD app_refresh_draft_id.
-    DATA temp32 TYPE REF TO z2ui5_if_app.
+    DATA temp39 TYPE REF TO z2ui5_if_app.
 
     IF mo_app IS NOT BOUND.
       RETURN.
     ENDIF.
 
 
-    temp32 ?= mo_app.
-    temp32->id_draft = ms_draft-id.
+    temp39 ?= mo_app.
+    temp39->id_draft = ms_draft-id.
 
   ENDMETHOD.
 
   METHOD db_save.
     DATA li_store TYPE REF TO z2ui5_if_ui5_draft_store.
-    DATA temp33 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config LIKE temp33.
+    DATA temp40 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp40.
 
     IF mo_app IS BOUND.
       mv_check_initialized = abap_true.
@@ -411,9 +410,9 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " costs nothing but the draft's earlier end: the save above is done
     " and committed, and cleanup( ) still takes the draft by age
 
-    CLEAR temp33.
+    CLEAR temp40.
 
-    ls_config = temp33.
+    ls_config = temp40.
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
     IF ls_config-draft_keep_per_chain <= 0 OR mv_app_state_active = abap_true.
       RETURN.
@@ -429,11 +428,11 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load_buffered.
 
-    DATA temp34 TYPE string.
-    DATA lv_id LIKE temp34.
-    temp34 = id.
+    DATA temp41 TYPE string.
+    DATA lv_id LIKE temp41.
+    temp41 = id.
 
-    lv_id = temp34.
+    lv_id = temp41.
     READ TABLE mt_buffer INTO result WITH TABLE KEY id = lv_id.
     IF sy-subrc <> 0.
       CLEAR result.
@@ -478,16 +477,16 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD draft_keep.
 
-    DATA temp35 TYPE string.
-    DATA lv_id LIKE temp35.
-    DATA temp36 LIKE sy-subrc.
-    temp35 = id.
+    DATA temp42 TYPE string.
+    DATA lv_id LIKE temp42.
+    DATA temp43 LIKE sy-subrc.
+    temp42 = id.
 
-    lv_id = temp35.
+    lv_id = temp42.
 
     READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-    temp36 = sy-subrc.
-    IF lv_id IS INITIAL OR temp36 = 0. "#EC CI_SORTSEQ
+    temp43 = sy-subrc.
+    IF lv_id IS INITIAL OR temp43 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
     INSERT lv_id INTO TABLE mt_draft_keep.
@@ -500,28 +499,37 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
   METHOD model_json_parse.
 
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA temp44 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
     lo_model = create_model( ).
-    lo_model->main_json_to_attri( model     = io_model
-                                  iv_prefix = iv_path ).
+
+    CREATE OBJECT temp44 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp44->main_json_to_attri( model     = io_model
+                                                                   iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
 
   ENDMETHOD.
 
   METHOD model_json_stringify.
 
-    result = create_model( )->main_json_stringify( ).
+    DATA temp45 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp45 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp45->main_json_stringify( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot.
 
-    result = create_model( )->main_snapshot( ).
+    DATA temp46 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp46 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp46->main_snapshot( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot_changed.
 
-    result = create_model( )->main_snapshot_changed( snapshot ).
+    DATA temp47 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp47 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp47->main_snapshot_changed( snapshot ).
 
   ENDMETHOD.
 
