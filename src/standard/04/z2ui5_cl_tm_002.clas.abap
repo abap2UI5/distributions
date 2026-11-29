@@ -111,14 +111,11 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
     DATA temp7 TYPE string.
     DATA temp8 TYPE z2ui5_cl_tm_002=>ty_s_table.
     lt_startup = client->get( )-t_comp_params.
-
     CLEAR temp1.
-
     READ TABLE lt_startup INTO temp2 WITH KEY n = `tables`.
     IF sy-subrc = 0.
       temp1 = temp2-v.
     ENDIF.
-
     lv_tables = temp1.
     IF lv_tables IS INITIAL.
       lv_tables = z2ui5_cl_tm_context=>url_param_get( val = `tables`
@@ -127,9 +124,7 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
     mv_title = z2ui5_cl_tm_context=>url_param_get( val = `title`
                                                  url = client->get( )-s_config-search ).
     IF mv_title IS INITIAL.
-
       CLEAR temp3.
-
       READ TABLE lt_startup INTO temp4 WITH KEY n = `title`.
       IF sy-subrc = 0.
         temp3 = temp4-v.
@@ -143,13 +138,11 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
     SPLIT lv_tables AT `,` INTO TABLE lt_name.
     LOOP AT lt_name INTO lv_name.
       lv_name = to_upper( condense( lv_name ) ).
-
       READ TABLE mt_table WITH KEY tabname = lv_name TRANSPORTING NO FIELDS.
       temp5 = sy-subrc.
       IF lv_name IS INITIAL OR temp5 = 0.
         CONTINUE.
       ENDIF.
-
       CLEAR temp6.
       temp6-tabname = lv_name.
       temp6-text = z2ui5_cl_tm_context=>rtti_get_table_desrc( lv_name ).
@@ -157,9 +150,7 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
       INSERT temp6 INTO TABLE mt_table.
     ENDLOOP.
 
-
     CLEAR temp7.
-
     READ TABLE mt_table INTO temp8 INDEX 1.
     IF sy-subrc = 0.
       temp7 = temp8-tabname.
@@ -209,12 +200,9 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
     READ TABLE mt_table WITH KEY tabname = mv_selected_key TRANSPORTING NO FIELDS.
     temp9 = sy-subrc.
     IF NOT temp9 = 0.
-
       IF mv_shown_key IS NOT INITIAL.
         temp10 = mv_shown_key.
       ELSE.
-
-
         temp2 = sy-tabix.
         READ TABLE mt_table INDEX 1 ASSIGNING <temp1>.
         sy-tabix = temp2.
@@ -247,7 +235,6 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
         ENDIF.
 
         " the entries may have changed - the count of the tab left behind
-
         READ TABLE mt_table WITH KEY tabname = mv_shown_key ASSIGNING <left>.
         IF <left> IS ASSIGNED.
           <left>-count = get_count( mv_shown_key ).
@@ -268,13 +255,11 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
 
     ENDIF.
 
-
     page = render_page( ).
     mo_app->mo_parent_view = page.
 
     TRY.
         mo_app->z2ui5_if_app~main( client ).
-
       CATCH cx_root INTO lx.
         client->message_box_display( text = lx->get_text( )
                                      type = `error` ).
@@ -306,7 +291,6 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
     IF client->get( )-check_launchpad_active = abap_true.
       result = view->ele( `Page`
           )->a( n = `showHeader` b = abap_false ).
-
       CLEAR temp11.
       INSERT mv_title INTO TABLE temp11.
       client->follow_up_action( val   = z2ui5_if_client=>cs_event-set_title_launchpad
@@ -316,14 +300,12 @@ CLASS z2ui5_cl_tm_002 IMPLEMENTATION.
           )->a( n = `title` t = mv_title ).
     ENDIF.
 
-
     items = result->ele( `IconTabBar`
         )->a( n = `class`       v = `sapUiResponsiveContentPadding`
         )->a( n = `selectedKey` v = client->_bind( mv_selected_key )
         " abap2ui5lint-disable-next-line event-without-handler -- the roundtrip carries the bound selectedKey; run_sub_app reacts to that
         )->a( n = `select`      v = client->_event( `TAB_SELECT` )
         )->ele( `items` ).
-
 
     LOOP AT mt_table INTO ls_table.
       items->tag( `IconTabFilter`

@@ -101,11 +101,7 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
           " the obvious val in BAPI-wrapping code, and its text was lost to
           " UNKNOWN_ERROR. Its own TRY, for the reason above
           TRY.
-
               lt_msg = z2ui5_cl_tm_context=>msg_get_t( val ).
-
-
-
               LOOP AT lt_msg REFERENCE INTO lr_msg WHERE text IS NOT INITIAL.
                 INSERT lr_msg->text INTO TABLE lt_text.
               ENDLOOP.
@@ -122,7 +118,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     " a failed dynamic call, and with it the source position of the method
     " that really failed - is dropped and only the outermost message ever
     " reaches the caller.
-
     IF previous IS BOUND.
       temp2 = previous.
     ELSE.
@@ -165,7 +160,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         temp3 ?= val.
         result = temp3->get_text_own( ).
       CATCH cx_sy_move_cast_error.
@@ -184,9 +178,7 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     DATA temp5 TYPE string.
 
     result = get_text_own( ).
-
     lv_last = result.
-
 
     lo_x = previous.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -195,7 +187,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
       " a wrapper that only re-raises repeats the text of its cause - print
       " it once instead of the same line N times
       IF lv_text IS NOT INITIAL AND lv_text <> lv_last.
-
         IF result IS INITIAL.
           temp4 = lv_text.
         ELSE.
@@ -209,7 +200,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
 
     " never answer with an empty text - a raise without val/previous would
     " otherwise produce a blank error message downstream
-
     IF result IS INITIAL.
       temp5 = `UNKNOWN_ERROR`.
     ELSE.
@@ -232,7 +222,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     lv_nl = z2ui5_cl_tm_context=>cv_char_util_newline.
 
     " The messages first, one per line: consumers split this dump on the
@@ -242,9 +231,7 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     " part of the contract, do not reword it.
     " get_text( ) on an exception of this class already renders the whole
     " concise chain, every other exception class has only its own text.
-
     lv_message = val->get_text( ).
-
     IF lv_message IS INITIAL.
       temp6 = `UNKNOWN_ERROR`.
     ELSE.
@@ -254,7 +241,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
 
     result = `--- error ---` && lv_nl && lv_message &&
              lv_nl && lv_nl && `--- exception chain ---`.
-
 
     lo_x = val.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -286,7 +272,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
 
     result = |[{ index }] { z2ui5_cl_tm_context=>rtti_get_classname_by_ref( val ) }|.
 
-
     lv_text = get_text_own_by_x( val ).
     IF lv_text IS NOT INITIAL.
       result = result && lv_nl && |    text     : { lv_text }|.
@@ -295,7 +280,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     " the position is the answer to "which method failed?" - for a
     " CX_SY_MOVE_CAST_ERROR the text names the two types, only the position
     " names the class include and line that tried the cast
-
     lv_position = z2ui5_cl_tm_context=>error_get_source_position( val ).
     IF lv_position IS NOT INITIAL.
       result = result && lv_nl && |    position : { lv_position }|.
@@ -306,9 +290,7 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         temp7 ?= val.
-
         lx_own = temp7.
         " computed on first render, not in the constructor - see there.
         " cx_root, not just the cast error: a failing uuid lookup must not
@@ -321,10 +303,7 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
-
     lt_attri = z2ui5_cl_tm_context=>error_get_attributes( val ).
-
-
     LOOP AT lt_attri REFERENCE INTO lr_attri.
       result = result && lv_nl && |    { lr_attri->n } = { lr_attri->v }|.
     ENDLOOP.
@@ -346,7 +325,6 @@ CLASS z2ui5_cx_tm_error IMPLEMENTATION.
     " the time. A caller that legitimately wants the rest reads sy-* itself;
     " the server-side logs carry it anyway
     " the system fields through the one reader of the context class
-
     ls_sy = z2ui5_cl_tm_context=>sy_get( ).
     result = `--- context ---` && lv_nl &&
              |    system   : { ls_sy-sysid } / release { ls_sy-saprl }| && lv_nl &&

@@ -340,7 +340,6 @@ CLASS z2ui5_cl_tm_001 IMPLEMENTATION.
         DATA texts TYPE z2ui5_cl_tm_context=>ty_s_data_element_text.
 
     TRY.
-
         texts = z2ui5_cl_tm_context=>rtti_get_data_element_texts( roll ).
 
         CASE type.
@@ -479,9 +478,7 @@ DATA key_set     TYPE temp11.
       ENDIF.
 
       " two rows with the same key cannot be saved
-
       keys = get_keys( <tab> ).
-
       LOOP AT keys INTO key.
         INSERT key-key INTO TABLE key_set.
         IF sy-subrc <> 0.
@@ -491,21 +488,17 @@ DATA key_set     TYPE temp11.
         ENDIF.
       ENDLOOP.
 
-
       comp = z2ui5_cl_tm_context=>rtti_get_t_attri_by_table_name( mv_table ).
 
       TRY.
 
-
           struct_desc = cl_abap_structdescr=>create( comp ).
-
 
           table_desc = cl_abap_tabledescr=>create( p_line_type  = struct_desc
                                                          p_table_kind = cl_abap_tabledescr=>tablekind_std ).
 
           CREATE DATA t_table     TYPE HANDLE table_desc.
           CREATE DATA t_table_del TYPE HANDLE table_desc.
-
 
         CATCH cx_root INTO lx_type.
           client->message_box_display( text = lx_type->get_text( )
@@ -523,33 +516,21 @@ DATA key_set     TYPE temp11.
       " of the snapshot that are no longer in the table. Built anew on every
       " attempt - a refused save neither loses nor doubles them, and nothing
       " outside this save ever sees deletions that were not executed
-
       keys_org = get_keys( <org> ).
-
       LOOP AT <org> ASSIGNING <line_org>.
-
         index_org = sy-tabix.
-
         CLEAR temp1.
-
         READ TABLE keys_org INTO temp2 INDEX index_org.
         IF sy-subrc = 0.
           temp1 = temp2.
         ENDIF.
-
         key_org = temp1.
-
-
-
         temp4 = sy-subrc.
         temp5 = sy-tabix.
         READ TABLE keys_org INDEX index_org TRANSPORTING NO FIELDS.
         temp3 = sy-subrc.
         sy-subrc = temp4.
         sy-tabix = temp5.
-
-
-
         temp9 = sy-subrc.
         temp10 = sy-tabix.
         READ TABLE key_set WITH KEY table_line = key_org-key TRANSPORTING NO FIELDS.
@@ -583,7 +564,6 @@ DATA key_set     TYPE temp11.
       " the database first, the transport after it, one COMMIT for both: a
       " request entry written before a save that then failed (and was
       " rolled back) stayed on the request
-
       subrc = 0.
       TRY.
 
@@ -591,8 +571,6 @@ DATA key_set     TYPE temp11.
             " sy-subrc 4 only means a row was no longer in the database
             DELETE (mv_table) FROM TABLE <del_org>.
           ENDIF.
-
-
 
           temp7 = sy-subrc.
           READ TABLE mt_dfies WITH KEY keyflag = abap_false TRANSPORTING NO FIELDS.
@@ -605,7 +583,6 @@ DATA key_set     TYPE temp11.
             INSERT (mv_table) FROM TABLE <tab_org>.
           ENDIF.
           subrc = sy-subrc.
-
 
         CATCH cx_root INTO lx_db.
           " a failed write (a duplicate key on INSERT, a value the column
@@ -641,7 +618,6 @@ DATA key_set     TYPE temp11.
                                                       is_transport = ms_transport
                                                       iv_commit    = abap_false ).
 
-
         CATCH cx_root INTO lx_tr.
           " no transport, no save: the database changes go back as well
           ROLLBACK WORK.
@@ -663,7 +639,6 @@ DATA key_set     TYPE temp11.
       " against - the deletions are done, rows added since can be deleted
       " later. Read back, still under the lock, rather than taken from the
       " rows written: the hash is then the one of what the database holds
-
       db = get_db_rows( ).
       IF db IS BOUND.
         ASSIGN db->* TO <saved>.
@@ -697,27 +672,21 @@ DATA key_set     TYPE temp11.
 
     LOOP AT table ASSIGNING <line>.
 
-
       UNASSIGN <id>.
       ASSIGN COMPONENT mc_row_id OF STRUCTURE <line> TO <id>.
 
       " the snapshot has no ROW_ID - its keys are matched by position
-
       CLEAR temp8.
-
       keys = temp8.
       IF <id> IS ASSIGNED.
         keys-row_id = <id>.
       ENDIF.
-
       value = ``.
 
       " the client is left out: the rows read are all of the logon client, a row
       " added in the popup has an empty one, and the database writes both to the
       " logon client - with it, an added row never matched the row it overwrites
-
       LOOP AT mt_dfies INTO dfies WHERE keyflag = abap_true AND datatype <> 'CLNT' AND fieldname <> 'MANDT'.
-
 
         ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <line> TO <key>.
 
@@ -744,7 +713,6 @@ DATA key_set     TYPE temp11.
       DATA temp9 TYPE z2ui5_cl_tm_001=>ty_s_row_index.
 
     LOOP AT table ASSIGNING <line>.
-
       index = sy-tabix.
 
       UNASSIGN <id>.
@@ -754,7 +722,6 @@ DATA key_set     TYPE temp11.
       ENDIF.
 
       " the first row of an id wins - a later one is not inserted
-
       CLEAR temp9.
       temp9-row_id = <id>.
       temp9-tabix = index.
@@ -779,7 +746,6 @@ DATA key_set     TYPE temp11.
       RETURN.
     ENDIF.
 
-
     ids = get_row_index( <tab> ).
 
     LOOP AT <tab_tmp> ASSIGNING <line>.
@@ -790,7 +756,6 @@ DATA key_set     TYPE temp11.
       IF <id> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-
       READ TABLE ids WITH KEY row_id = <id> TRANSPORTING NO FIELDS.
       temp10 = sy-subrc.
       IF NOT temp10 = 0.
@@ -817,8 +782,6 @@ DATA key_set     TYPE temp11.
     ENDIF.
 
     " the client-specific setting covers client-dependent tables only
-
-
     temp12 = sy-subrc.
     READ TABLE mt_dfies WITH KEY keyflag = abap_true datatype = 'CLNT' TRANSPORTING NO FIELDS.
     temp11 = sy-subrc.
@@ -829,9 +792,7 @@ DATA key_set     TYPE temp11.
 
     " by name: neither T000 nor DD02L is released for ABAP Cloud, where the
     " class has to compile as well
-
     lv_dd02l = `DD02L`.
-
     lv_t000  = `T000`.
     TRY.
         " customizing only (delivery class C or G) - application data is
@@ -840,8 +801,7 @@ DATA key_set     TYPE temp11.
           FROM (lv_dd02l) INTO lv_contflag
           WHERE tabname  = mv_table
             AND as4local = 'A'
-            AND as4vers  = '0000'
-          .
+            AND as4vers  = '0000'.
         IF sy-subrc <> 0 OR ( lv_contflag <> 'C' AND lv_contflag <> 'G' ).
           RETURN.
         ENDIF.
@@ -849,12 +809,10 @@ DATA key_set     TYPE temp11.
         " T000 is cross-client: its MANDT is the key to read, not the
         " client handling of the statement - a dynamic condition, as for a
         " dynamic table
-
         lv_where = |MANDT = '{ sy-mandt }'|.
         SELECT SINGLE cccoractiv
           FROM (lv_t000) INTO lv_option
-          WHERE (lv_where)
-          .
+          WHERE (lv_where).
         IF sy-subrc = 0.
           result = lv_option.
         ENDIF.
@@ -894,7 +852,6 @@ DATA key_set     TYPE temp11.
       " the entries as they are in the database - not the rows on the
       " screen: a row added or changed and not yet saved is no entry the
       " request can carry, and one deleted and not yet saved still is
-
       db = get_db_rows( ).
       IF db IS NOT BOUND.
         client->message_toast_display( get_msg( id       = '42'
@@ -904,14 +861,11 @@ DATA key_set     TYPE temp11.
       ENDIF.
       ASSIGN db->* TO <tab>.
 
-
       comp = z2ui5_cl_tm_context=>rtti_get_t_attri_by_table_name( mv_table ).
 
       TRY.
 
-
           struct_desc = cl_abap_structdescr=>create( comp ).
-
 
           table_desc = cl_abap_tabledescr=>create( p_line_type  = struct_desc
                                                          p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -941,7 +895,6 @@ DATA key_set     TYPE temp11.
           RETURN.
       ENDTRY.
       " MESSAGE s215(rmps_general) WITH ms_transport-transport INTO msg. "Transporteintrag erfolgreich geschrieben (&1)
-
       text = get_msg( id       = 'rmps_general'
                             no       = `215`
                             v1       = ms_transport-transport
@@ -971,36 +924,25 @@ DATA key_set     TYPE temp11.
 
     TRY.
 
-
         comp = z2ui5_cl_tm_context=>rtti_get_t_attri_by_table_name( mv_table ).
-
 
         READ TABLE comp WITH KEY name = mc_row_id TRANSPORTING NO FIELDS.
         temp13 = sy-subrc.
-
         temp1 = boolc( temp13 = 0 ).
         IF temp1 = abap_false.
-
           CLEAR temp14.
-
           temp15-name = mc_row_id.
-
           temp11 ?= cl_abap_datadescr=>describe_by_data( id ).
           temp15-type = temp11.
           INSERT temp15 INTO TABLE temp14.
           INSERT LINES OF temp14 INTO TABLE result.
         ENDIF.
-
         READ TABLE comp WITH KEY name = 'SELKZ' TRANSPORTING NO FIELDS.
         temp16 = sy-subrc.
-
         temp2 = boolc( temp16 = 0 ).
         IF temp2 = abap_false.
-
           CLEAR temp17.
-
           temp18-name = 'SELKZ'.
-
           temp12 ?= cl_abap_datadescr=>describe_by_data( selkz ).
           temp18-type = temp12.
           INSERT temp18 INTO TABLE temp17.
@@ -1026,9 +968,7 @@ DATA key_set     TYPE temp11.
     t_comp = get_comp( ).
     TRY.
 
-
         new_struct_desc = cl_abap_structdescr=>create( t_comp ).
-
 
         new_table_desc = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
                                                            p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -1036,9 +976,7 @@ DATA key_set     TYPE temp11.
         CREATE DATA mt_table     TYPE HANDLE new_table_desc.
         CREATE DATA mt_table_tmp TYPE HANDLE new_table_desc.
 
-
         key_struct_desc = cl_abap_structdescr=>create( get_comp_key( t_comp ) ).
-
 
         key_table_desc = cl_abap_tabledescr=>create( p_line_type  = key_struct_desc
                                                            p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -1050,9 +988,7 @@ DATA key_set     TYPE temp11.
         " past the table buffer, as the check before the save reads it
         SELECT *
           FROM (mv_table) BYPASSING BUFFER INTO CORRESPONDING FIELDS OF TABLE <table>
-          ORDER BY PRIMARY KEY
-
-          .
+          ORDER BY PRIMARY KEY.
 
         SORT <table>.
 
@@ -1065,7 +1001,6 @@ DATA key_set     TYPE temp11.
     ENDIF.
 
     set_row_id( ).
-
 
     ASSIGN mt_table_tmp->* TO <mt_table_tmp>.
 
@@ -1085,7 +1020,6 @@ DATA key_set     TYPE temp11.
     DATA temp20 TYPE abap_componentdescr.
     DATA temp13 TYPE REF TO cl_abap_datadescr.
     LOOP AT t_comp INTO comp.
-
       READ TABLE mt_dfies WITH KEY fieldname = comp-name keyflag = abap_true TRANSPORTING NO FIELDS.
       temp19 = sy-subrc.
       IF temp19 = 0.
@@ -1093,10 +1027,8 @@ DATA key_set     TYPE temp11.
       ENDIF.
     ENDLOOP.
 
-
     CLEAR temp20.
     temp20-name = mc_row_hash.
-
     temp13 ?= cl_abap_datadescr=>describe_by_data( hash ).
     temp20-type = temp13.
     INSERT temp20 INTO TABLE result.
@@ -1108,7 +1040,7 @@ DATA key_set     TYPE temp11.
     FIELD-SYMBOLS <org> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line_org> TYPE ANY.
       DATA index LIKE sy-tabix.
-      FIELD-SYMBOLS <line> TYPE any.
+      FIELD-SYMBOLS <line> TYPE data.
       FIELD-SYMBOLS <hash> TYPE any.
 
     ASSIGN mt_table_org->* TO <org>.
@@ -1120,13 +1052,9 @@ DATA key_set     TYPE temp11.
                         CHANGING  ct_target = <org> ).
 
     " copy_corresponding keeps the order - row n of <org> is row n of table
-
     LOOP AT <org> ASSIGNING <line_org>.
-
       index = sy-tabix.
-
       READ TABLE table INDEX index ASSIGNING <line>.
-
       ASSIGN COMPONENT mc_row_hash OF STRUCTURE <line_org> TO <hash>.
       IF sy-subrc = 0 AND <line> IS ASSIGNED.
         <hash> = get_row_hash( <line> ).
@@ -1154,9 +1082,7 @@ DATA key_set     TYPE temp11.
     TRY.
         SELECT *
           FROM (mv_table) BYPASSING BUFFER INTO CORRESPONDING FIELDS OF TABLE <db>
-          ORDER BY PRIMARY KEY
-
-          .
+          ORDER BY PRIMARY KEY.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.
@@ -1171,13 +1097,11 @@ DATA key_set     TYPE temp11.
       FIELD-SYMBOLS <value> TYPE any.
       DATA value TYPE string.
     LOOP AT mt_dfies INTO dfies WHERE datatype <> 'CLNT' AND fieldname <> 'MANDT'.
-
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE row TO <value>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
       " each value with its length in front, as in get_keys
-
       value = |{ <value> }|.
       values = |{ values }{ strlen( value ) }:{ value }|.
     ENDLOOP.
@@ -1224,45 +1148,33 @@ DATA state_snapshot TYPE temp13.
     ENDIF.
     ASSIGN db->* TO <db>.
 
-
     keys = get_keys( <db> ).
-
     LOOP AT <db> ASSIGNING <line>.
       " get_keys( ) returns one key per row, in the order of the rows
-
       CLEAR temp21.
-
       READ TABLE keys INTO temp22 INDEX sy-tabix.
       IF sy-subrc = 0.
         temp21 = temp22.
       ENDIF.
-
       key = temp21.
-
       temp23 = |{ key-key }#{ get_row_hash( <line> ) }|.
       INSERT temp23 INTO TABLE state_db.
     ENDLOOP.
 
     keys = get_keys( <org> ).
-
     LOOP AT <org> ASSIGNING <line_org>.
-
       CLEAR temp24.
-
       READ TABLE keys INTO temp25 INDEX sy-tabix.
       IF sy-subrc = 0.
         temp24 = temp25.
       ENDIF.
       key = temp24.
-
       ASSIGN COMPONENT mc_row_hash OF STRUCTURE <line_org> TO <hash>.
       IF sy-subrc = 0.
-
         temp26 = |{ key-key }#{ <hash> }|.
         INSERT temp26 INTO TABLE state_snapshot.
       ENDIF.
     ENDLOOP.
-
 
     temp3 = boolc( state_db = state_snapshot ).
     result = temp3.
@@ -1320,13 +1232,9 @@ DATA state_snapshot TYPE temp13.
               error_message  = 3
               OTHERS         = 4.
         ENDIF.
-
         subrc = sy-subrc.
-
         temp27 = sy-msgv1.
-
         user = temp27.
-
       CATCH cx_root INTO lx.
         client->message_box_display( text = |Table { mv_table } could not be locked: { lx->get_text( ) }|
                                      type = `error` ).
@@ -1337,7 +1245,6 @@ DATA state_snapshot TYPE temp13.
     CASE subrc.
       WHEN 0.
       WHEN 1.
-
         temp28 = sy-uname.
         IF condense( user ) = condense( temp28 ).
           " the own lock of another session: a second browser tab, or the
@@ -1488,8 +1395,6 @@ DATA state_snapshot TYPE temp13.
 
     " every check of the app and of the popup finds the client column by its
     " data type CLNT - ABAP Cloud answers the fields without one
-
-
     temp31 = sy-subrc.
     READ TABLE mt_dfies WITH KEY datatype = 'CLNT' TRANSPORTING NO FIELDS.
     temp30 = sy-subrc.
@@ -1499,8 +1404,6 @@ DATA state_snapshot TYPE temp13.
     ENDIF.
 
     " Check if the DB for the F4 Help is released
-
-
     LOOP AT mt_dfies REFERENCE INTO dfies WHERE checktable IS NOT INITIAL.
       TRY.
           " type_not_found is a classic exception - the functional call
@@ -1600,16 +1503,12 @@ DATA state_snapshot TYPE temp13.
       " the launchpad startup parameter first: a tile's table is the scope
       " the administrator gave it, which a URL parameter the user adds must
       " not change; without a tile (no startup parameter) the URL names it
-
       startup_params = client->get( )-t_comp_params.
-
       CLEAR temp33.
-
       READ TABLE startup_params INTO temp34 WITH KEY n = 'table'.
       IF sy-subrc = 0.
         temp33 = temp34-v.
       ENDIF.
-
       tab = temp33.
       IF tab IS INITIAL.
         tab = z2ui5_cl_tm_context=>url_param_get( val = 'table'
@@ -1627,7 +1526,6 @@ DATA state_snapshot TYPE temp13.
 
     " a name that is no table left get_data without a table to fill - a
     " short dump; the app asks for the table instead, as without the parameter
-
     cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = mv_table
                                          RECEIVING  p_descr_ref    = descr
                                          EXCEPTIONS type_not_found = 1
@@ -1645,14 +1543,11 @@ DATA state_snapshot TYPE temp13.
     " every save was refused as changed in the database), and Delete and
     " Copy acted on the stored SELKZ values. Such a table is refused
     TRY.
-
         lt_comp = z2ui5_cl_tm_context=>rtti_get_t_attri_by_table_name( mv_table ).
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
-
     READ TABLE lt_comp WITH KEY name = mc_row_id TRANSPORTING NO FIELDS.
     temp35 = sy-subrc.
-
     READ TABLE lt_comp WITH KEY name = `SELKZ` TRANSPORTING NO FIELDS.
     temp14 = sy-subrc.
     IF temp35 = 0 OR temp14 = 0.
@@ -1705,7 +1600,6 @@ DATA state_snapshot TYPE temp13.
       DATA cell TYPE string.
     ASSIGN mt_table->* TO <tab>.
 
-
     table = page->ele( `Table`
                       )->a( n = `growing` v = 'true'
                       )->a( n = `growingThreshold` v = '100'
@@ -1714,7 +1608,6 @@ DATA state_snapshot TYPE temp13.
                       )->a( n = `autoPopinMode` b = abap_true
                       )->a( n = `items` v = client->_bind( <tab> )
                       )->a( n = `headerText` t = mv_table ).
-
 
     headder = table->ele( `headerToolbar`
                         )->ele( `OverflowToolbar`
@@ -1732,13 +1625,9 @@ DATA state_snapshot TYPE temp13.
         )->a( n = `icon` v = 'sap-icon://action-settings'
         )->a( n = `press` v = client->_event( val = mo_layout->ms_layout-s_head-guid ) ).
 
-
     columns = table->ele( `columns` ).
 
-
-
     LOOP AT mo_layout->ms_layout-t_layout REFERENCE INTO layout.
-
       lv_index = sy-tabix.
 
       columns->ele( `Column`
@@ -1756,7 +1645,6 @@ DATA state_snapshot TYPE temp13.
 
     ENDLOOP.
 
-
     cells = columns->end(
                       )->ele( `items`
                       )->ele( `ColumnListItem`
@@ -1770,24 +1658,17 @@ DATA state_snapshot TYPE temp13.
 
       IF layout->t_sub_col IS NOT INITIAL.
 
-
         sub_col = ``.
-
         index = 0.
-
-
 
         LOOP AT layout->t_sub_col INTO subcol.
 
           index = index + 1.
 
           " a subcolumn that names no position keeps the previous one
-
           READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = subcol-fname TRANSPORTING NO FIELDS.
           temp37 = sy-subrc.
           IF temp37 = 0.
-
-
             temp39 = sy-tabix.
             READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = subcol-fname ASSIGNING <temp38>.
             sy-tabix = temp39.
@@ -1799,7 +1680,6 @@ DATA state_snapshot TYPE temp13.
 
           " relative to the row: a namespaced column (/CWM/XCWMAT) is a
           " level of the row in the model, {CWM/XCWMAT}
-
           column = |{ line-tlabel }: \{{ z2ui5_cl_ui5_view_builder=>component_path( subcol-fname ) }\}|.
           IF line-reference_field IS NOT INITIAL.
             column = |{ column } \{{ z2ui5_cl_ui5_view_builder=>component_path( line-reference_field ) }\}|.
@@ -1812,7 +1692,6 @@ DATA state_snapshot TYPE temp13.
           ENDIF.
         ENDLOOP.
       ENDIF.
-
 
       cell = |\{{ z2ui5_cl_ui5_view_builder=>component_path( layout->fname ) }\}|.
       IF layout->reference_field IS NOT INITIAL.
@@ -1836,7 +1715,6 @@ DATA state_snapshot TYPE temp13.
         DATA temp40 TYPE string_table.
     IF mo_parent_view IS INITIAL.
 
-
       view = z2ui5_cl_ui5_view_builder=>factory(
                        )->ele( n = `View` ns = `mvc`
                        )->a( n = `xmlns` v = `sap.m`
@@ -1852,7 +1730,6 @@ DATA state_snapshot TYPE temp13.
                      )->a( n = `showHeader` b = abap_false ).
         " inside the launchpad the shell header carries the title, set once
         " the response has been rendered
-
         CLEAR temp40.
         INSERT mv_table INTO TABLE temp40.
         client->follow_up_action(
@@ -1928,7 +1805,6 @@ DATA state_snapshot TYPE temp13.
         )->a( n = `press` v = client->_event( 'BUTTON_SAVE' )
         )->a( n = `type` v = 'Success' ).
 
-
     menu = footer->ele( `MenuButton`
         )->a( n = `activeIcon` v = 'sap-icon://action-settings'
         )->ele( `menu`
@@ -1977,15 +1853,11 @@ DATA state_snapshot TYPE temp13.
     DATA temp16 LIKE sy-tabix.
     DATA read_only LIKE ms_config-read_only.
     lt_arg = client->get( )-t_event_arg.
-
     READ TABLE lt_arg INDEX 1 TRANSPORTING NO FIELDS.
     temp42 = sy-subrc.
     IF NOT temp42 = 0.
       RETURN.
     ENDIF.
-
-
-
     temp16 = sy-tabix.
     READ TABLE lt_arg INDEX 1 ASSIGNING <temp15>.
     sy-tabix = temp16.
@@ -1996,7 +1868,6 @@ DATA state_snapshot TYPE temp13.
 
     " the row is shown in any case - read-only while another user edits
     " the table (edit_lock has said who)
-
     read_only = ms_config-read_only.
     IF read_only = abap_false AND edit_lock( ) = abap_false.
       read_only = abap_true.
@@ -2039,32 +1910,23 @@ DATA state_snapshot TYPE temp13.
     " the fields of the table that are shown - not the technical columns
     " ROW_ID (a UUID) and SELKZ, not the client, not a hidden column - each
     " on a line of its own, so a hit never spans two fields
-
     CLEAR temp43.
-
     fields = temp43.
-
     LOOP AT mt_dfies INTO dfies WHERE datatype <> 'CLNT' AND fieldname <> 'MANDT'.
       IF mo_layout IS BOUND.
-
         UNASSIGN <layout>.
         READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = dfies-fieldname ASSIGNING <layout>.
         IF <layout> IS ASSIGNED AND <layout>-visible = abap_false.
           CONTINUE.
         ENDIF.
       ENDIF.
-
       temp44 = dfies-fieldname.
       INSERT temp44 INTO TABLE fields.
     ENDLOOP.
 
-
     LOOP AT <tab> ASSIGNING <f_row>.
-
       lv_row = ``.
-
       LOOP AT fields INTO field.
-
         ASSIGN COMPONENT field OF STRUCTURE <f_row> TO <field>.
         IF sy-subrc <> 0.
           CONTINUE.
@@ -2087,7 +1949,6 @@ DATA state_snapshot TYPE temp13.
     ASSIGN mt_table->* TO <tab>.
 
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <row>.
       ASSIGN COMPONENT mc_row_id OF STRUCTURE <line> TO <row>.
@@ -2212,14 +2073,11 @@ DATA state_snapshot TYPE temp13.
           RETURN.
         ENDIF.
 
-
         temp4 = boolc( mv_multi_edit = abap_false ).
         mv_multi_edit = temp4.
         " ASSIGN, not REF #( ... OPTIONAL ): the 702 downport drops the OPTIONAL
-
         READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = 'SELKZ' ASSIGNING <selkz_column>.
         IF <selkz_column> IS ASSIGNED.
-
           temp5 = boolc( mv_multi_edit = abap_true ).
           <selkz_column>-visible = temp5.
         ENDIF.
@@ -2233,9 +2091,7 @@ DATA state_snapshot TYPE temp13.
           " the whole table here: entering multi-edit cleared the search,
           " no search runs in multi-edit (BUTTON_SEARCH) and
           " check_rows_complete( ) has said so above
-
           ASSIGN mt_table->* TO <tab_edit>.
-
           ASSIGN mt_table_tmp->* TO <tab_edit_tmp>.
           " a cell changed without a submit has not set mv_change_active
           IF <tab_edit_tmp> <> <tab_edit>.
@@ -2286,21 +2142,16 @@ DATA state_snapshot TYPE temp13.
     DATA lt_value LIKE temp45.
     DATA value LIKE LINE OF lt_value.
     startup_params = client->get( )-t_comp_params.
-
     CLEAR temp45.
     INSERT z2ui5_cl_tm_context=>url_param_get( val = 'readonly'
 url = client->get( )-s_config-search ) INTO TABLE temp45.
-
     CLEAR temp17.
-
     READ TABLE startup_params INTO temp18 WITH KEY n = 'readonly'.
     IF sy-subrc = 0.
       temp17 = temp18-v.
     ENDIF.
     INSERT temp17 INTO TABLE temp45.
-
     lt_value = temp45.
-
 
     LOOP AT lt_value INTO value.
       value = to_upper( condense( value ) ).
@@ -2342,9 +2193,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
 
     TRY.
 
-
         temp47 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
-
         app = temp47.
 
         mo_layout = app->mo_layout.
@@ -2366,7 +2215,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
     class = shift_left( val = class sub = `\CLASS=` ).
 
     IF mv_multi_edit = abap_false.
-
       control = z2ui5_cl_layo_manager=>m_table.
     ELSE.
       control = z2ui5_cl_layo_manager=>ui_table.
@@ -2390,9 +2238,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
 
     TRY.
         " War es das Layout?
-
         temp48 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
-
         app = temp48.
 
         " a cancelled popup returns no request - the one chosen before stays
@@ -2461,9 +2307,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
       <selkz_column>-visible = abap_true.
     ENDIF.
 
-
     ASSIGN mt_table->* TO <tab>.
-
 
     table = page->ele( `FlexBox`
                       )->a( n = `height` v = '85vh'
@@ -2474,7 +2318,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
                       )->a( n = `selectionBehavior` v = 'RowSelector'
                       )->a( n = `rows` v = client->_bind( <tab> ) ).
 
-
     toolbar = table->ele( n = `extension` ns = `table`
                         )->ele( `OverflowToolbar`
                         )->tag( `ToolbarSpacer` ).
@@ -2483,27 +2326,20 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
                                                client = client
                                                layout = mo_layout ).
 
-
     columns = table->ele( n = `columns` ns = `table` ).
 
-
-
     LOOP AT mo_layout->ms_layout-t_layout REFERENCE INTO layout.
-
       lv_index = sy-tabix.
       " relative to the row: a namespaced column (/CWM/XCWMAT) is a level
       " of the row in the model - the cell, the sorter and the filter read
       " CWM/XCWMAT
-
       path = z2ui5_cl_ui5_view_builder=>component_path( layout->fname ).
-
 
       IF layout->width IS NOT INITIAL.
         temp50 = client->_bind( val = layout->width tab = mo_layout->ms_layout-t_layout tab_index = lv_index ).
       ELSE.
         CLEAR temp50.
       ENDIF.
-
       col = columns->ele( n = `Column` ns = `table`
                       )->a( n = `visible` v = client->_bind( val       = layout->visible
                                                       tab       = mo_layout->ms_layout-t_layout
@@ -2544,9 +2380,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
     ASSIGN mt_table->* TO <tab>.
     ASSIGN mt_table_tmp->* TO <tab_tmp>.
 
-
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <selkz>.
       ASSIGN COMPONENT 'SELKZ' OF STRUCTURE <line> TO <selkz>.
@@ -2558,7 +2392,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
         CONTINUE.
       ENDIF.
 
-
       UNASSIGN <id>.
       ASSIGN COMPONENT mc_row_id OF STRUCTURE <line> TO <id>.
 
@@ -2567,9 +2400,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
       ENDIF.
 
       " We need to delete this in the tmp table aslwell ..
-
       LOOP AT <tab_tmp> ASSIGNING <line_tmp>.
-
 
         UNASSIGN <id_tmp>.
         ASSIGN COMPONENT mc_row_id OF STRUCTURE <line_tmp> TO <id_tmp>.
@@ -2599,13 +2430,11 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
     FIELD-SYMBOLS <mt_table> TYPE data.
       DATA temp7 TYPE xsdboolean.
     ASSIGN mt_table_tmp->* TO <mt_table_tmp>.
-
     ASSIGN mt_table->* TO <mt_table>.
 
     " stays set once set: copies and deletions in multi-edit reach both
     " tables, so an equal comparison does not mean nothing is left to save
     IF mv_change_active = abap_false.
-
       temp7 = boolc( <mt_table_tmp> <> <mt_table> ).
       mv_change_active = temp7.
     ENDIF.
@@ -2625,9 +2454,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
     ASSIGN mt_table->* TO <tab>.
     ASSIGN mt_table_tmp->* TO <tab_tmp>.
 
-
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <selkz>.
       ASSIGN COMPONENT 'SELKZ' OF STRUCTURE <line> TO <selkz>.
@@ -2687,9 +2514,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
     ENDIF.
 
     TRY.
-
         temp51 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
-
         app = temp51.
 
         ASSIGN mt_table->* TO <tab>.
@@ -2705,9 +2530,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
           " row cost rows x rows dynamic ASSIGNs on every return of the popup.
           " A row id is a UUID (set_row_id, button_copy, the popup's add), one
           " row each
-
           ids_shown = get_row_index( <tab> ).
-
           ids_changed = get_row_index( <tab_changed> ).
 
           " deleted lines: shown before, not returned - out of the working
@@ -2720,11 +2543,8 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
             IF <row> IS NOT ASSIGNED.
               CONTINUE.
             ENDIF.
-
             READ TABLE ids_shown WITH KEY row_id = <row> TRANSPORTING NO FIELDS.
             temp52 = sy-subrc.
-
-
             temp20 = sy-subrc.
             READ TABLE ids_changed WITH KEY row_id = <row> TRANSPORTING NO FIELDS.
             temp19 = sy-subrc.
@@ -2742,7 +2562,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
             IF <row> IS NOT ASSIGNED.
               CONTINUE.
             ENDIF.
-
             READ TABLE ids_shown WITH KEY row_id = <row> TRANSPORTING NO FIELDS.
             temp53 = sy-subrc.
             IF NOT temp53 = 0.
@@ -2754,7 +2573,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
 
           " transfer the changes of TAB to TMP_TAB - to the first row of the
           " working copy with the same id
-
           ids_tmp = get_row_index( <tab_tmp> ).
           LOOP AT <tab> ASSIGNING <line>.
             UNASSIGN <row>.
@@ -2792,14 +2610,12 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
 
     IF mo_parent_view IS INITIAL.
 
-
       view = z2ui5_cl_ui5_view_builder=>factory(
                        )->ele( n = `View` ns = `mvc`
                        )->a( n = `xmlns` v = `sap.m`
                        )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
                        )->a( n = `displayBlock` v = `true`
                        )->a( n = `height` v = `100%` ).
-
 
       page = view->ele( `Page`
                        )->a( n = `title` v = `Table Maintenance` ).
@@ -2843,13 +2659,11 @@ url = client->get( )-s_config-search ) INTO TABLE temp45.
 
     IF client->get( )-event = `TABLE_OPEN`.
 
-
       table = to_upper( condense( mv_table_input ) ).
       IF table IS INITIAL.
         client->message_toast_display( `Enter a table name.` ).
         RETURN.
       ENDIF.
-
 
       cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = table
                                            RECEIVING  p_descr_ref    = descr

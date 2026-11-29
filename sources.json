@@ -25,9 +25,9 @@
       "table-maintenance": {
         "repository": "abap2UI5-addons/table-maintenance",
         "branch": "702",
-        "commit": "0f016050efe13af64d5ceb0353a4d16befe1461a",
-        "tree": "af3679cd7e76a53b76a6fab25a7cbb3b1ebc39d5",
-        "date": "2026-11-27T20:38:02Z"
+        "commit": "40d3f0586e4fd21e523494412213566b1e86a7f6",
+        "tree": "e67b872b7309c0a856762a1ab835b59f8bec8506",
+        "date": "2026-11-29T13:39:13Z"
       }
     },
     "cloud": {

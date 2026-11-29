@@ -187,11 +187,8 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     ASSIGN mt_data->* TO <tab>.
 
-
     found = abap_false.
-
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <row_id>.
       ASSIGN COMPONENT z2ui5_cl_tm_001=>mc_row_id OF STRUCTURE <line> TO <row_id>.
@@ -209,14 +206,11 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     LOOP AT mt_dfies INTO dfies.
-
 
       UNASSIGN <value_tab>.
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <line> TO <value_tab>.
       ASSIGN ms_data_row->* TO <table_row>.
-
       UNASSIGN <value_struc>.
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <table_row> TO <value_struc>.
 
@@ -261,7 +255,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
                       )->a( n = `xmlns:core` v = `sap.ui.core`
                       )->a( n = `xmlns:form` v = `sap.ui.layout.form` ).
 
-
     IF mv_read_only = abap_true.
       temp1 = `Display`.
     ELSEIF mv_edit = abap_true.
@@ -269,15 +262,12 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     ELSE.
       temp1 = get_txt( roll = 'RSLPO_GUI_ADDPART' fallback = `Add` ).
     ENDIF.
-
     title = temp1.
-
 
     dialog = popup->ele( `Dialog`
                           )->a( n = `title` t = title
                           )->a( n = `contentWidth` v = '60%'
                           )->a( n = `afterClose` v = client->_event( 'POPUP_CLOSE' ) ).
-
 
     simple_form = dialog->ele( n = `SimpleForm` ns = `form`
                                 )->a( n = `layout` v = 'ResponsiveGridLayout'
@@ -285,11 +275,7 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
                                 )->ele( n = `content` ns = `form` ).
 
     " all components - in edit mode the key fields are not editable
-
-
     LOOP AT mt_dfies REFERENCE INTO dfies.
-
-
 
       temp12 = boolc( NOT ( dfies->keyflag = abap_true AND mv_edit = abap_true ) ).
       enabled = temp12.
@@ -301,16 +287,13 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       ENDIF.
 
       ASSIGN ms_data_row->* TO <row>.
-
       UNASSIGN <val>.
       ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <row> TO <val>.
       IF <val> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
 
-
       text = get_label( dfies->* ).
-
 
       IF dfies->keyflag = abap_true.
         temp3 = `Bold`.
@@ -322,26 +305,20 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
           )->a( n = `text` t = text ).
 
       ASSIGN ms_fixval->* TO <s_fixval>.
-
       UNASSIGN <struc>.
       ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <s_fixval> TO <struc>.
       IF <struc> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
 
-
       temp4 = dfies->inttype.
-
       type = get_input_type( temp4 ).
 
       IF dfies->checktable IS NOT INITIAL.
 
-
         CLEAR temp5.
-
         temp6 = dfies->fieldname.
         INSERT temp6 INTO TABLE temp5.
-
         temp8 = dfies->leng.
         simple_form->tag( `Input`
             )->a( n = `value` v = client->_bind( <val> )
@@ -354,12 +331,9 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
       ELSEIF dfies->mac IS NOT INITIAL.
 
-
         CLEAR temp7.
-
         temp10 = dfies->fieldname.
         INSERT temp10 INTO TABLE temp7.
-
         temp11 = dfies->leng.
         simple_form->tag( `Input`
             )->a( n = `value` v = client->_bind( <val> )
@@ -396,7 +370,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
                 )->a( n = `enabled` b = enabled ).
 
           WHEN OTHERS.
-
 
             temp9 = dfies->leng.
             simple_form->tag( `Input`
@@ -458,7 +431,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     ENDIF.
 
     " MESSAGE s020(fsl_utilities) INTO msg.
-
     IF mv_edit = abap_true.
       temp10 = `POPUP_EDIT`.
     ELSE.
@@ -481,17 +453,13 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       DATA temp13 TYPE z2ui5_cl_layo_manager=>ty_s_positions.
       DATA layout LIKE temp12.
     temp11 = dfies-rollname.
-
     rollname = temp11.
     IF mo_layout IS BOUND.
-
       CLEAR temp12.
-
       READ TABLE mo_layout->ms_layout-t_layout INTO temp13 WITH KEY fname = dfies-fieldname.
       IF sy-subrc = 0.
         temp12 = temp13.
       ENDIF.
-
       layout = temp12.
       IF layout-rollname IS NOT INITIAL.
         rollname = layout-rollname.
@@ -616,12 +584,9 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       FIELD-SYMBOLS <fixval> TYPE any.
     LOOP AT mt_dfies REFERENCE INTO dfies.
 
-
       CLEAR temp15.
       temp15 = comp.
-
       temp16-name = dfies->fieldname.
-
       temp12 ?= cl_abap_datadescr=>describe_by_data( lt_fixval ).
       temp16-type = temp12.
       INSERT temp16 INTO TABLE temp15.
@@ -635,7 +600,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     LOOP AT mt_dfies REFERENCE INTO dfies.
 
       ASSIGN ms_fixval->* TO <s_fixval>.
-
       UNASSIGN <fixval>.
       ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <s_fixval> TO <fixval>.
 
@@ -696,9 +660,7 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     ASSIGN mt_data->* TO <tab>.
 
-
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <row>.
       ASSIGN COMPONENT z2ui5_cl_tm_001=>mc_row_id OF STRUCTURE <line> TO <row>.
@@ -735,16 +697,13 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     " create dynamic where condition - without the client: every row here is
     " of the logon client, but a new row carries an empty one until it is saved
-
     LOOP AT mt_dfies INTO dfies WHERE keyflag = abap_true AND datatype <> 'CLNT' AND fieldname <> 'MANDT'.
-
 
       UNASSIGN <value_struc>.
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
 
       IF sy-subrc = 0.
         " a backtick in the value would end the literal early
-
         lv_value = replace( val  = |{ <value_struc> }|
                                   sub  = '`'
                                   with = '``'
@@ -752,7 +711,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
         IF lv_where IS INITIAL.
           lv_where = |{ dfies-fieldname } = `{ lv_value }`|.
         ELSE.
-
           lv_where_and = |AND { dfies-fieldname } = `{ lv_value }`|.
           lv_where = |{ lv_where } { lv_where_and }|.
         ENDIF.
@@ -781,12 +739,10 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       FIELD-SYMBOLS <value_struc> TYPE any.
     LOOP AT mt_dfies INTO dfies.
 
-
       UNASSIGN <value_tab>.
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE row TO <value_tab>.
 
       ASSIGN ms_data_row->* TO <row>.
-
       UNASSIGN <value_struc>.
       ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
 
@@ -836,12 +792,9 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     ASSIGN mt_data->* TO <tab>.
 
-
     active_row = get_active_row( ).
 
-
     LOOP AT <tab> ASSIGNING <line>.
-
 
       UNASSIGN <row_id>.
       ASSIGN COMPONENT z2ui5_cl_tm_001=>mc_row_id OF STRUCTURE <line> TO <row_id>.
@@ -875,16 +828,12 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     DATA temp21 TYPE string.
     lt_arg = client->get( )-t_event_arg.
 
-
     CLEAR temp17.
-
     READ TABLE lt_arg INTO temp18 INDEX 1.
     IF sy-subrc = 0.
       temp17 = temp18.
     ENDIF.
     mv_f4_fname = temp17.
-
-
 
     temp20 = sy-subrc.
     READ TABLE mt_dfies WITH KEY fieldname = mv_f4_fname TRANSPORTING NO FIELDS.
@@ -894,9 +843,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       " no field named by the event - nothing to help with
       RETURN.
     ENDIF.
-
-
-
     temp14 = sy-tabix.
     READ TABLE mt_dfies WITH KEY fieldname = mv_f4_fname ASSIGNING <temp13>.
     sy-tabix = temp14.
@@ -906,12 +852,10 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     dfies = <temp13>.
 
     ASSIGN ms_data_row->* TO <row>.
-
     ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
-
 
     temp21 = <value_struc>.
     client->nav_app_call( z2ui5_cl_popup_value_help=>factory( i_table = mv_tabname
@@ -936,16 +880,12 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     DATA temp26 TYPE string.
     lt_arg = client->get( )-t_event_arg.
 
-
     CLEAR temp22.
-
     READ TABLE lt_arg INTO temp23 INDEX 1.
     IF sy-subrc = 0.
       temp22 = temp23.
     ENDIF.
     mv_shlpfield = temp22.
-
-
 
     temp25 = sy-subrc.
     READ TABLE mt_dfies WITH KEY fieldname = mv_shlpfield TRANSPORTING NO FIELDS.
@@ -955,9 +895,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       " no field named by the event - nothing to help with
       RETURN.
     ENDIF.
-
-
-
     temp16 = sy-tabix.
     READ TABLE mt_dfies WITH KEY fieldname = mv_shlpfield ASSIGNING <temp15>.
     sy-tabix = temp16.
@@ -967,12 +904,10 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     dfies = <temp15>.
 
     ASSIGN ms_data_row->* TO <row>.
-
     ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
-
 
     temp26 = <value_struc>.
     client->nav_app_call( z2ui5_cl_popup_shlp=>factory( i_table = mv_tabname
@@ -1009,15 +944,12 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     ENDIF.
 
     TRY.
-
         comp = z2ui5_cl_tm_context=>rtti_get_t_attri_by_any( io_table ).
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
     TRY.
-
         new_struct_desc = cl_abap_structdescr=>create( comp ).
-
 
         new_table_desc = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
                                                            p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -1027,7 +959,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
-
 
     ASSIGN io_table->* TO <io_table>.
     ASSIGN result->mt_data->* TO <tab>.
@@ -1042,11 +973,9 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     " row only when it is left with the change - a cancel finds it as it was
     IF iv_row_id IS INITIAL.
 
-
       INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <line>.
 
       IF <line> IS ASSIGNED.
-
 
         ASSIGN COMPONENT z2ui5_cl_tm_001=>mc_row_id OF STRUCTURE <line> TO <value>.
         IF <value> IS ASSIGNED.
@@ -1083,25 +1012,19 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     TRY.
         " War es die F4 Hilfe?
-
         temp27 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
-
         app = temp27.
 
         IF app->mv_return_value IS NOT INITIAL.
 
-
           CLEAR temp28.
-
           READ TABLE mt_dfies INTO temp29 WITH KEY fieldname = mv_f4_fname.
           IF sy-subrc = 0.
             temp28 = temp29.
           ENDIF.
-
           dfies = temp28.
 
           ASSIGN ms_data_row->* TO <row>.
-
           ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
 
           IF <value_struc> IS ASSIGNED.
@@ -1132,25 +1055,19 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
 
     TRY.
         " War es die Such-Hilfe?
-
         temp30 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
-
         app = temp30.
 
         IF app->mv_return_value IS NOT INITIAL.
 
-
           CLEAR temp31.
-
           READ TABLE mt_dfies INTO temp32 WITH KEY fieldname = mv_shlpfield.
           IF sy-subrc = 0.
             temp31 = temp32.
           ENDIF.
-
           dfies = temp31.
 
           ASSIGN ms_data_row->* TO <row>.
-
           ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
 
           IF <value_struc> IS ASSIGNED.
@@ -1177,17 +1094,14 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-
     INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <line>.
 
     IF <line> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
 
-
     ASSIGN COMPONENT z2ui5_cl_tm_001=>mc_row_id OF STRUCTURE <line> TO <value>.
     IF <value> IS ASSIGNED.
-
 
       ASSIGN ms_data_row->* TO <row>.
 
@@ -1210,7 +1124,6 @@ CLASS z2ui5_cl_tm_pop IMPLEMENTATION.
     IF <tab> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
-
 
     first_added = mv_lines_org + 1.
     IF lines( <tab> ) >= first_added.
