@@ -34,16 +34,16 @@
       "abap2UI5": {
         "repository": "abap2UI5/abap2UI5",
         "branch": "cloud",
-        "commit": "5d5874d7738aafe0f0b3bef99df62b36dd58475c",
-        "tree": "e92bad7378027b9578193e95f62eeedbe719563c",
-        "date": "2026-11-30T19:49:22Z"
+        "commit": "078145bc67e5694f8b19642446668f47a7f3a325",
+        "tree": "36ad8d791f161c1a6569d2b28b319e51e726e5c7",
+        "date": "2026-11-30T23:01:54Z"
       },
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
         "branch": "main",
-        "commit": "482a38ffbed55c6390a12966cf7c60cf2362858f",
-        "tree": "f9711ce945c1bbbac487165b89d2606fb97ad497",
-        "date": "2026-11-30T23:28:51+01:00"
+        "commit": "c83a6c7108d8e6aea7d7846bde6b3124043356e2",
+        "tree": "a17b2112fbc26743279591944e10765d6cfac02f",
+        "date": "2026-12-01T00:01:38+01:00"
       },
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
