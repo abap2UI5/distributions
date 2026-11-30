@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_FILE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>file - export and import of table rows</DESCRIPT>
+    <DESCRIPT>System cockpit - file export and import</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

@@ -135,8 +135,13 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
 
           LOOP AT lt_catalog REFERENCE INTO lr_column.
 
+            " sy-tabix is not defined when the field is not found - 0 then
             READ TABLE fields WITH KEY table_line = lr_column->name TRANSPORTING NO FIELDS.
-            temp18 = sy-tabix.
+            IF sy-subrc = 0.
+              temp18 = sy-tabix.
+            ELSE.
+              temp18 = 0.
+            ENDIF.
             lr_column->position = temp18.
 
             temp1 = boolc( lr_column->position > 0 ).

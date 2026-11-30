@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_APP_MAINT</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Simple Selection</DESCRIPT>
+    <DESCRIPT>System cockpit - table maintenance</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

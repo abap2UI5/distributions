@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_FILE_XLSX</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>xlsx - read and write a table</DESCRIPT>
+    <DESCRIPT>System cockpit - XLSX read and write</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

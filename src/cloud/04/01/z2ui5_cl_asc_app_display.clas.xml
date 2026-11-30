@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_APP_DISPLAY</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>table display - result</DESCRIPT>
+    <DESCRIPT>System cockpit - display result</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
