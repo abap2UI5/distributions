@@ -99,7 +99,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
           " UNKNOWN_ERROR. Its own TRY, for the reason above
           TRY.
               lt_msg = z2ui5_cl_ui5_util_context=>msg_get_t( val ).
-              LOOP AT lt_msg REFERENCE INTO lr_msg WHERE text IS NOT INITIAL.
+              LOOP AT lt_msg REFERENCE INTO lr_msg WHERE text IS NOT INITIAL. "#EC CI_SORTSEQ
                 INSERT lr_msg->text INTO TABLE lt_text.
               ENDLOOP.
               lv_text = concat_lines_of( table = lt_text
