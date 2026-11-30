@@ -198,23 +198,25 @@ CLASS z2ui5_cl_cci_sample_07 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event.
-            FIELD-SYMBOLS <temp1> LIKE LINE OF t_collection.
-            DATA temp2 LIKE sy-tabix.
+        DATA temp1 LIKE sy-subrc.
+          FIELD-SYMBOLS <temp2> LIKE LINE OF t_collection.
+          DATA temp3 LIKE sy-tabix.
 
     CASE client->get( )-event.
 
       WHEN `COLLECTION`.
         " switching the collection brings an icon that exists in it
-        TRY.
-            temp2 = sy-tabix.
-            READ TABLE t_collection WITH KEY key = collection ASSIGNING <temp1>.
-            sy-tabix = temp2.
-            IF sy-subrc <> 0.
-              ASSERT 1 = 0.
-            ENDIF.
-            icon = <temp1>-icon.
-          CATCH cx_sy_itab_line_not_found ##NO_HANDLER.
-        ENDTRY.
+        READ TABLE t_collection WITH KEY key = collection TRANSPORTING NO FIELDS.
+        temp1 = sy-subrc.
+        IF temp1 = 0.
+          temp3 = sy-tabix.
+          READ TABLE t_collection WITH KEY key = collection ASSIGNING <temp2>.
+          sy-tabix = temp3.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          icon = <temp2>-icon.
+        ENDIF.
         model_refresh( ).
 
       WHEN `REFRESH`.
@@ -230,59 +232,59 @@ CLASS z2ui5_cl_cci_sample_07 IMPLEMENTATION.
     " exists in fa-brands only, `heart` in fa-solid/fa-regular only - pairing a
     " collection with an icon it does not carry renders nothing at all, which
     " looks like a broken control rather than a wrong combination.
-    DATA temp3 LIKE t_collection.
-    DATA temp4 LIKE LINE OF temp3.
-    DATA temp5 LIKE t_animation.
-    DATA temp6 LIKE LINE OF temp5.
-    FIELD-SYMBOLS <temp7> LIKE LINE OF t_collection.
-    DATA temp8 LIKE sy-tabix.
-    CLEAR temp3.
-    temp4-key = z2ui5_cl_cci_font_awesome=>cs_collection-solid.
-    temp4-text = `fa-solid`.
-    temp4-icon = `heart`.
-    INSERT temp4 INTO TABLE temp3.
-    temp4-key = z2ui5_cl_cci_font_awesome=>cs_collection-regular.
-    temp4-text = `fa-regular`.
-    temp4-icon = `face-smile`.
-    INSERT temp4 INTO TABLE temp3.
-    temp4-key = z2ui5_cl_cci_font_awesome=>cs_collection-brands.
-    temp4-text = `fa-brands`.
-    temp4-icon = `github`.
-    INSERT temp4 INTO TABLE temp3.
-    t_collection = temp3.
+    DATA temp4 LIKE t_collection.
+    DATA temp5 LIKE LINE OF temp4.
+    DATA temp6 LIKE t_animation.
+    DATA temp7 LIKE LINE OF temp6.
+    FIELD-SYMBOLS <temp8> LIKE LINE OF t_collection.
+    DATA temp9 LIKE sy-tabix.
+    CLEAR temp4.
+    temp5-key = z2ui5_cl_cci_font_awesome=>cs_collection-solid.
+    temp5-text = `fa-solid`.
+    temp5-icon = `heart`.
+    INSERT temp5 INTO TABLE temp4.
+    temp5-key = z2ui5_cl_cci_font_awesome=>cs_collection-regular.
+    temp5-text = `fa-regular`.
+    temp5-icon = `face-smile`.
+    INSERT temp5 INTO TABLE temp4.
+    temp5-key = z2ui5_cl_cci_font_awesome=>cs_collection-brands.
+    temp5-text = `fa-brands`.
+    temp5-icon = `github`.
+    INSERT temp5 INTO TABLE temp4.
+    t_collection = temp4.
 
-    CLEAR temp5.
-    temp6-key = ``.
-    temp6-text = `none`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-beat`.
-    temp6-text = `fa-beat`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-bounce`.
-    temp6-text = `fa-bounce`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-fade`.
-    temp6-text = `fa-fade`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-flip`.
-    temp6-text = `fa-flip`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-shake`.
-    temp6-text = `fa-shake`.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-key = `fa-spin`.
-    temp6-text = `fa-spin`.
-    INSERT temp6 INTO TABLE temp5.
-    t_animation = temp5.
+    CLEAR temp6.
+    temp7-key = ``.
+    temp7-text = `none`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-beat`.
+    temp7-text = `fa-beat`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-bounce`.
+    temp7-text = `fa-bounce`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-fade`.
+    temp7-text = `fa-fade`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-flip`.
+    temp7-text = `fa-flip`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-shake`.
+    temp7-text = `fa-shake`.
+    INSERT temp7 INTO TABLE temp6.
+    temp7-key = `fa-spin`.
+    temp7-text = `fa-spin`.
+    INSERT temp7 INTO TABLE temp6.
+    t_animation = temp6.
 
     collection = z2ui5_cl_cci_font_awesome=>cs_collection-brands.
-    temp8 = sy-tabix.
-    READ TABLE t_collection WITH KEY key = collection ASSIGNING <temp7>.
-    sy-tabix = temp8.
+    temp9 = sy-tabix.
+    READ TABLE t_collection WITH KEY key = collection ASSIGNING <temp8>.
+    sy-tabix = temp9.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    icon       = <temp7>-icon.
+    icon       = <temp8>-icon.
     animation  = `fa-bounce`.
     model_refresh( ).
 

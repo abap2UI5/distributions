@@ -223,43 +223,49 @@ CLASS z2ui5_cl_cci_sample_05 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD type_apply.
-        DATA ls_type LIKE LINE OF t_type.
-        FIELD-SYMBOLS <temp1> LIKE LINE OF t_type.
-        DATA temp2 LIKE sy-tabix.
 
     " switching the symbology brings its example value and options along -
     " an EAN-13 needs 13 digits, a QR code does not care
-    TRY.
-        temp2 = sy-tabix.
-        READ TABLE t_type WITH KEY bcid = bcid ASSIGNING <temp1>.
-        sy-tabix = temp2.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-        ls_type = <temp1>.
-        text    = ls_type-example.
-        options = ls_type-options.
-        " empty for a matrix code - a height would stretch it out of square
-        height  = ls_type-height.
-        info    = |{ ls_type-text } selected.|.
-      CATCH cx_sy_itab_line_not_found.
-        info = |Unknown symbology { bcid }.|.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD model_init.
+    " asked first, so the table expression below cannot fail - no exception
+    " to catch, which the 7.02 downport could not carry
+    DATA temp1 LIKE sy-subrc.
+    DATA ls_type LIKE LINE OF t_type.
     FIELD-SYMBOLS <temp1> LIKE LINE OF t_type.
     DATA temp2 LIKE sy-tabix.
+    READ TABLE t_type WITH KEY bcid = bcid TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+    IF NOT temp1 = 0.
+      info = |Unknown symbology { bcid }.|.
+      RETURN.
+    ENDIF.
 
-    t_type   = z2ui5_cl_cci_barcode=>get_types( ).
     temp2 = sy-tabix.
-    READ TABLE t_type INDEX 1 ASSIGNING <temp1>.
+    READ TABLE t_type WITH KEY bcid = bcid ASSIGNING <temp1>.
     sy-tabix = temp2.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    bcid     = <temp1>-bcid.
+    ls_type = <temp1>.
+    text    = ls_type-example.
+    options = ls_type-options.
+    " empty for a matrix code - a height would stretch it out of square
+    height  = ls_type-height.
+    info    = |{ ls_type-text } selected.|.
+
+  ENDMETHOD.
+
+  METHOD model_init.
+    FIELD-SYMBOLS <temp2> LIKE LINE OF t_type.
+    DATA temp3 LIKE sy-tabix.
+
+    t_type   = z2ui5_cl_cci_barcode=>get_types( ).
+    temp3 = sy-tabix.
+    READ TABLE t_type INDEX 1 ASSIGNING <temp2>.
+    sy-tabix = temp3.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    bcid     = <temp2>-bcid.
     scale    = `3`.
     renderas = `canvas`.
     type_apply( ).
