@@ -24,9 +24,9 @@ Every delivery holds the framework and three addons, all under the one name:
 | Folder | Component | Repository |
 |---|---|---|
 | `src/01` | abap2UI5 - the framework | [abap2UI5/abap2UI5](https://github.com/abap2UI5/abap2UI5) |
-| `src/02` | popups | [abap2UI5-addons/popups](https://github.com/abap2UI5-addons/popups) |
-| `src/03` | layout | [abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/layout-management) |
-| `src/04` | table-maintenance | [abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/table-maintenance) |
+| `src/02` | custom-controls | [abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls) |
+| `src/03` | ui-toolkit | [abap2UI5-addons/ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) |
+| `src/04` | system-cockpit | [abap2UI5-addons/app-system-cockpit](https://github.com/abap2UI5-addons/app-system-cockpit) |
 
 ## main
 

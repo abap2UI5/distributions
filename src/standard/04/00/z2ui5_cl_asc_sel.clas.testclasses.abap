@@ -1,0 +1,137 @@
+CLASS ltcl_sel DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS filter
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+
+    METHODS range_by_name FOR TESTING.
+    METHODS range_unknown_name FOR TESTING.
+    METHODS single_eq FOR TESTING.
+    METHODS single_pattern_is_none FOR TESTING.
+    METHODS single_two_rows_is_none FOR TESTING.
+    METHODS date_both_forms FOR TESTING.
+    METHODS date_invalid FOR TESTING.
+    METHODS input_eq_and_cp FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_sel IMPLEMENTATION.
+
+  METHOD filter.
+
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    ls_filter-name = `OBJECT`.
+    ls_range-sign = `I`.
+    ls_range-option = `EQ`.
+    ls_range-low = `ZAPP`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE result.
+
+    CLEAR ls_filter.
+    ls_filter-name = `USER`.
+    ls_range-option = `CP`.
+    ls_range-low = `AB*`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE result.
+
+    CLEAR ls_filter.
+    ls_filter-name = `SUBOBJECT`.
+    ls_range-option = `EQ`.
+    ls_range-low = `A`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    ls_range-low = `B`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE result.
+
+  ENDMETHOD.
+
+  METHOD range_by_name.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = lines( z2ui5_cl_asc_sel=>range( filter = filter( )
+                                            name   = `subobject` ) )
+      exp = 2 ).
+
+  ENDMETHOD.
+
+  METHOD range_unknown_name.
+
+    cl_abap_unit_assert=>assert_initial(
+      z2ui5_cl_asc_sel=>range( filter = filter( )
+                               name   = `NOTHING` ) ).
+
+  ENDMETHOD.
+
+  METHOD single_eq.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_sel=>single( filter = filter( )
+                                      name   = `OBJECT` )
+      exp = `ZAPP` ).
+
+  ENDMETHOD.
+
+  METHOD single_pattern_is_none.
+
+    cl_abap_unit_assert=>assert_initial(
+      z2ui5_cl_asc_sel=>single( filter = filter( )
+                                name   = `USER` ) ).
+
+  ENDMETHOD.
+
+  METHOD single_two_rows_is_none.
+
+    cl_abap_unit_assert=>assert_initial(
+      z2ui5_cl_asc_sel=>single( filter = filter( )
+                                name   = `SUBOBJECT` ) ).
+
+  ENDMETHOD.
+
+  METHOD date_both_forms.
+
+    DATA lv_exp TYPE d VALUE '20261129'.
+
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_sel=>date( `20261129` )
+      exp = lv_exp ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_sel=>date( `2026-11-29` )
+      exp = lv_exp ).
+
+  ENDMETHOD.
+
+  METHOD date_invalid.
+
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>date( `` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>date( `29.11.2026` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>date( `2026112` ) ).
+
+  ENDMETHOD.
+
+  METHOD input_eq_and_cp.
+
+    DATA lt_range TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>range_by_input( ` ` ) ).
+
+    lt_range = z2ui5_cl_asc_sel=>range_by_input( `DEVK900001` ).
+    READ TABLE lt_range INTO ls_range INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_range-option
+                                        exp = `EQ` ).
+
+    lt_range = z2ui5_cl_asc_sel=>range_by_input( `*fix*` ).
+    READ TABLE lt_range INTO ls_range INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_range-option
+                                        exp = `CP` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_range-low
+                                        exp = `*fix*` ).
+
+  ENDMETHOD.
+
+ENDCLASS.

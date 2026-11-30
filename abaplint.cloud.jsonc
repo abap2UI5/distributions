@@ -1,8 +1,10 @@
 // src/cloud only - abap2UI5 (branch cloud) and the addons (main), ABAP Cloud.
 // The rules of abap2UI5's abap_cloud.jsonc; checked against the released
 // APIs, plus the three interfaces of the HTTP service handler in src/03
-// (if_http_service_extension and its request and response) and abap_boolean,
-// which the layout addon's structures use.
+// (if_http_service_extension and its request and response), abap_boolean and
+// cx_sy_itab_line_not_found, which the addons use. The latter is released on
+// ABAP Cloud but exists only from 7.40 on (table expressions), so the 702
+// intersection does not have it.
 {
   "global": {
     "files": "/src/cloud/**/*.*"
@@ -21,7 +23,7 @@
     {
       "url": "https://github.com/abapedia/steampunk-2305-api",
       "folder": "/deps/steampunk-2305-api",
-      "files": "/src/**/abap_boolean.*"
+      "files": "/src/**/{abap_boolean,cx_sy_itab_line_not_found}.*"
     }
   ],
   "syntax": {

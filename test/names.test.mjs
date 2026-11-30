@@ -55,7 +55,7 @@ test("deliveries.json holds valid names and no branch twice", () => {
 });
 
 test("the components: one folder each, a branch for every variant", () => {
-  assert.deepEqual(COMPONENTS.map((c) => c.id), ["abap2UI5", "popups", "layout", "table-maintenance"]);
+  assert.deepEqual(COMPONENTS.map((c) => c.id), ["abap2UI5", "custom-controls", "ui-toolkit", "system-cockpit"]);
   assert.deepEqual(COMPONENTS.map((c) => c.folder), ["01", "02", "03", "04"]);
   for (const c of COMPONENTS) assert.deepEqual(Object.keys(c.branch), Object.keys(VARIANTS));
 });

@@ -5,8 +5,8 @@ name: build
 # them under another name
 # (deliveries.json: every name in every variant, branch <name>-<variant>).
 #
-#   sources   takes src/ of abap2UI5 and the addons (popups, layout,
-#             table-maintenance) and abap2UI5's rename tooling (build.mjs sync) and commits what changed
+#   sources   takes src/ of abap2UI5 and the addons (custom-controls, ui-toolkit,
+#             system-cockpit) and abap2UI5's rename tooling (build.mjs sync) and commits what changed
 #             - locally; push-sources pushes that commit to main. On a pull
 #             request, and on a manual run from another branch, nothing is
 #             synced: the head is built
