@@ -2,12 +2,7 @@
 CLASS ltcl_client DEFINITION FINAL FOR TESTING.
 
   PUBLIC SECTION.
-    " partially: the double has to compile against the abap2UI5 release this
-    " repository is pinned to and against a newer one - a method the newer
-    " interface no longer has (_event_client, gone after 1.151.0) cannot be
-    " implemented there, one it still has need not be here. The 702 downport
-    " drops the addition and writes the methods that are missing then
-    INTERFACES z2ui5_if_client PARTIALLY IMPLEMENTED.
+    INTERFACES z2ui5_if_client.
 
     DATA mv_init  TYPE abap_bool.
     DATA mv_event TYPE string.
