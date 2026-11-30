@@ -1804,15 +1804,26 @@ DATA lt_param TYPE temp1.
   ENDMETHOD.
 
   METHOD xml_parse.
+        DATA x TYPE REF TO cx_transformation_error.
 
     IF xml IS INITIAL.
       CLEAR any.
       RETURN.
     ENDIF.
 
-    CALL TRANSFORMATION id
-         SOURCE XML xml
-         RESULT data = any.
+    " a broken document, or one written for a type that has changed since,
+    " raises a static transformation error - out of a method without RAISING
+    " it reached the caller as CX_SY_NO_HANDLER, which no CATCH of this
+    " repository's one exception class sees
+    TRY.
+        CALL TRANSFORMATION id
+             SOURCE XML xml
+             RESULT data = any.
+      CATCH cx_transformation_error INTO x.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING val      = `XML_PARSE_ERROR - the XML does not fit the target`
+                    previous = x.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -4251,10 +4262,12 @@ DATA lt_impl TYPE temp3.
 
     " the name of an IF_ABAP_BEHV=>T_FAIL_CAUSE value to its base value;
     " -1 for a name this release does not know, which the text keeps
+    " the name in a variable: a SWITCH on to_upper( ) becomes a CASE on it
+    " in the 7.02 downport, which 7.02 does not take
+    DATA lv_cause TYPE string.
     DATA temp216 TYPE i.
-    DATA temp1 TYPE string.
-    temp1 = to_upper( name ).
-    CASE temp1.
+    lv_cause = to_upper( name ).
+    CASE lv_cause.
       WHEN `UNSPECIFIC`.
         temp216 = 0.
       WHEN `UNAUTHORIZED`.

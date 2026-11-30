@@ -158,6 +158,20 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
         request_uri TYPE string,
       END OF ty_s_client_target.
 
+    " the name of the classic exception a create_by_* raised: sy-subrc n is
+    " the n-th of names (blank-separated, in the order of the EXCEPTIONS)
+    CLASS-METHODS client_create_error
+      IMPORTING
+        subrc         TYPE i
+        names         TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " no logon popup on the client (see client_create)
+    CLASS-METHODS client_disable_popup
+      IMPORTING
+        client TYPE REF TO object.
+
     CLASS-METHODS client_request_std
       IMPORTING
         is_req        TYPE ty_s_client_req
@@ -223,13 +237,14 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_destination TYPE c LENGTH 32.
     DATA temp14 TYPE string.
     DATA lv_url LIKE temp14.
+    DATA lv_error TYPE string.
         DATA x TYPE REF TO cx_root.
-    FIELD-SYMBOLS <popup> TYPE any.
     lv_classname = `CL_HTTP_CLIENT`.
 
     lv_destination = destination.
     temp14 = url.
     lv_url = temp14.
+    " the classic exception by name - each one has another fix
 
     TRY.
 
@@ -247,6 +262,12 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
               plugin_not_active        = 4
               internal_error           = 5
               OTHERS                   = 6.
+          lv_error = client_create_error(
+              subrc = sy-subrc
+              names = `ARGUMENT_NOT_FOUND DESTINATION_NOT_FOUND DESTINATION_NO_AUTHORITY PLUGIN_NOT_ACTIVE INTERNAL_ERROR` ).
+          IF lv_error IS NOT INITIAL.
+            lv_error = |{ lv_error } ({ condense( lv_destination ) })|.
+          ENDIF.
 
         ELSE.
 
@@ -260,10 +281,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
               plugin_not_active  = 2
               internal_error     = 3
               OTHERS             = 4.
+          " the url itself stays out of the text - its query may carry a key
+          lv_error = client_create_error( subrc = sy-subrc
+                                          names = `ARGUMENT_NOT_FOUND PLUGIN_NOT_ACTIVE INTERNAL_ERROR` ).
 
         ENDIF.
 
-        IF sy-subrc <> 0.
+        IF lv_error IS NOT INITIAL.
           CLEAR result.
         ENDIF.
 
@@ -272,29 +296,17 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           EXPORTING val = x.
     ENDTRY.
 
+    " destination_no_authority, destination_not_found and plugin_not_active
+    " (HTTPS not set up) need different fixes - the text names which one
     IF result IS NOT BOUND.
+      IF lv_error IS INITIAL.
+        lv_error = `check the destination/url configuration`.
+      ENDIF.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING val = `HTTP_CLIENT_CREATE_ERROR - check the destination/url configuration`.
+        EXPORTING val = |HTTP_CLIENT_CREATE_ERROR - { lv_error }|.
     ENDIF.
 
-    " No logon popup: the client runs inside an ICF request, a work process
-    " without a dialog, and with the popup left enabled (the default of
-    " create_by_url) a 401 of the remote made RECEIVE fail as a
-    " communication error - the caller saw "could not be reached" instead of
-    " the 401 and the service's own message. 0 is IF_HTTP_CLIENT=>CO_DISABLED,
-    " named by value because this class names no on-premise type statically.
-    " The attribute is reached by its alias on CL_HTTP_CLIENT and by its
-    " interface name otherwise; a stack that has neither keeps its default
-    TRY.
-        ASSIGN result->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-        IF <popup> IS NOT ASSIGNED.
-          ASSIGN result->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-        ENDIF.
-        IF <popup> IS ASSIGNED.
-          <popup> = 0.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
+    client_disable_popup( result ).
 
   ENDMETHOD.
 
@@ -324,6 +336,43 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     ELSE.
       result = client_request_std( is_req ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD client_create_error.
+    DATA lt_name TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    DATA temp15 TYPE string.
+
+    IF subrc = 0.
+      RETURN.
+    ENDIF.
+    SPLIT names AT ` ` INTO TABLE lt_name.
+    CLEAR temp15.
+    result = temp15.
+
+  ENDMETHOD.
+
+  METHOD client_disable_popup.
+
+    " No logon popup: the client runs inside an ICF request, a work process
+    " without a dialog, and with the popup left enabled (the default of
+    " create_by_url) a 401 of the remote made RECEIVE fail as a
+    " communication error - the caller saw "could not be reached" instead of
+    " the 401 and the service's own message. 0 is IF_HTTP_CLIENT=>CO_DISABLED,
+    " named by value because this class names no on-premise type statically.
+    " The attribute is reached by its alias on CL_HTTP_CLIENT and by its
+    " interface name otherwise; a stack that has neither keeps its default
+    FIELD-SYMBOLS <popup> TYPE any.
+    TRY.
+        ASSIGN client->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
+        IF <popup> IS NOT ASSIGNED.
+          ASSIGN client->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
+        ENDIF.
+        IF <popup> IS ASSIGNED.
+          <popup> = 0.
+        ENDIF.
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -362,6 +411,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         ENDIF.
         lo_response = <any>.
 
+        " the status first - it is what the caller needs most, also when
+        " the body below cannot be read as text
+        CALL METHOD lo_response->(`GET_STATUS`)
+          IMPORTING
+            code   = result-status_code
+            reason = result-status_reason.
+
         " The body as text. GET_CDATA decodes by the charset the response
         " names - and without one in Content-Type (an `application/json`
         " answer of most APIs, the language model providers' among them) the
@@ -383,13 +439,17 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           CALL METHOD lo_response->(`GET_DATA`)
             RECEIVING
               data = lv_bytes.
-          result-body = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( lv_bytes ).
+          TRY.
+              result-body = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( lv_bytes ).
+            CATCH z2ui5_cx_ui5_util_error.
+              " no UTF-8 after all - a Latin-1 error page without a charset,
+              " an image, a PDF. That raised, and the caller lost the 404 or
+              " the 500 with it; the ICF's own reading never fails
+              CALL METHOD lo_response->(`GET_CDATA`)
+                RECEIVING
+                  data = result-body.
+          ENDTRY.
         ENDIF.
-
-        CALL METHOD lo_response->(`GET_STATUS`)
-          IMPORTING
-            code   = result-status_code
-            reason = result-status_reason.
 
         " a failed CLOSE changes nothing for the caller, the response is read
         CALL METHOD lo_client->(`CLOSE`)
@@ -399,8 +459,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       CATCH cx_root INTO x.
         " CLOSE on the failure path too: every throw between client_create
         " and the success-path CLOSE above (a failing dynamic GET_CDATA /
-        " GET_STATUS, the RESPONSE assign, a failed SEND) would otherwise leave
-        " the ICM connection open for the lifetime of the work process
+        " GET_STATUS, the RESPONSE assign, a failed SEND) used to leave the
+        " ICM connection open for the lifetime of the work process
         IF lo_client IS BOUND.
           TRY.
               CALL METHOD lo_client->(`CLOSE`)
@@ -421,14 +481,14 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_message TYPE string.
     FIELD-SYMBOLS <any> TYPE any.
     DATA ls_header LIKE LINE OF is_req-t_header.
-    DATA lv_method LIKE is_req-method.
+    DATA lv_method TYPE string.
     DATA lv_body LIKE is_req-body.
       DATA lv_timeout LIKE is_req-timeout.
 
     " IS ASSIGNED, not sy-subrc, and a RAISE rather than an ASSERT - see
-    " get_response_onprem for both halves. The RAISE lets the caller's
-    " CATCH close an HTTP client whose REQUEST cannot be reached - a dump
-    " would leak its connection
+    " get_response_onprem for both halves. An HTTP client whose REQUEST
+    " could not be reached leaked its connection before the caller's CATCH
+    " closed it
     UNASSIGN <any>.
     ASSIGN io_client->(`REQUEST`) TO <any>.
     IF <any> IS NOT ASSIGNED.
@@ -453,7 +513,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           value = ls_header-v.
     ENDLOOP.
 
-    lv_method = is_req-method.
+    " upper case as on ABAP Cloud - the method token is case-sensitive, and
+    " `post` went out as it was and came back as a 400 or 405
+    lv_method = to_upper( is_req-method ).
     CALL METHOD lo_request->(`SET_METHOD`)
       EXPORTING
         method = lv_method.
@@ -521,12 +583,12 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lt_part TYPE string_table.
     FIELD-SYMBOLS <authn> TYPE any.
       DATA lv_url LIKE is_req-url.
-      DATA temp15 LIKE lv_scenario.
-      DATA temp16 TYPE string.
-      DATA temp17 LIKE lv_service_id.
-      DATA temp18 TYPE string.
-      DATA temp19 LIKE lv_system_id.
-      DATA temp20 TYPE string.
+      DATA temp16 LIKE lv_scenario.
+      DATA temp17 TYPE string.
+      DATA temp18 LIKE lv_service_id.
+      DATA temp19 TYPE string.
+      DATA temp20 LIKE lv_system_id.
+      DATA temp21 TYPE string.
       DATA lv_name LIKE is_req-destination.
 
     lv_provider = `CL_HTTP_DESTINATION_PROVIDER`.
@@ -541,24 +603,24 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           r_http_destination = result.
     ELSEIF is_req-destination CS `/`.
       SPLIT is_req-destination AT `/` INTO TABLE lt_part.
-      CLEAR temp15.
-      READ TABLE lt_part INTO temp16 INDEX 1.
+      CLEAR temp16.
+      READ TABLE lt_part INTO temp17 INDEX 1.
       IF sy-subrc = 0.
-        temp15 = temp16.
+        temp16 = temp17.
       ENDIF.
-      lv_scenario   = temp15.
-      CLEAR temp17.
-      READ TABLE lt_part INTO temp18 INDEX 2.
+      lv_scenario   = temp16.
+      CLEAR temp18.
+      READ TABLE lt_part INTO temp19 INDEX 2.
       IF sy-subrc = 0.
-        temp17 = temp18.
+        temp18 = temp19.
       ENDIF.
-      lv_service_id = temp17.
-      CLEAR temp19.
-      READ TABLE lt_part INTO temp20 INDEX 3.
+      lv_service_id = temp18.
+      CLEAR temp20.
+      READ TABLE lt_part INTO temp21 INDEX 3.
       IF sy-subrc = 0.
-        temp19 = temp20.
+        temp20 = temp21.
       ENDIF.
-      lv_system_id  = temp19.
+      lv_system_id  = temp20.
       CALL METHOD (lv_provider)=>create_by_comm_arrangement
         EXPORTING
           comm_scenario      = lv_scenario
@@ -734,13 +796,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " prefix - so the path stays the one maintained in SM59. The destination
     " test is client_create's, which decides between the two
     DATA lv_destination TYPE c LENGTH 32.
-    DATA temp21 TYPE string.
-    DATA lv_query LIKE temp21.
+    DATA temp22 TYPE string.
+    DATA lv_query LIKE temp22.
     lv_destination = destination.
 
     result-url = url.
-    temp21 = query.
-    lv_query = temp21.
+    temp22 = query.
+    lv_query = temp22.
     lv_query = shift_left( val = lv_query
                            sub = `?` ).
 
@@ -766,11 +828,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD delete_response_cookie.
 
-    DATA temp22 TYPE string.
-    DATA lv_val LIKE temp22.
+    DATA temp23 TYPE string.
+    DATA lv_val LIKE temp23.
       DATA object TYPE REF TO object.
-    temp22 = val.
-    lv_val = temp22.
+    temp23 = val.
+    lv_val = temp23.
 
     IF mo_server_onprem IS BOUND.
 
@@ -786,11 +848,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_response_cookie.
 
-    DATA temp23 TYPE string.
-    DATA lv_val LIKE temp23.
+    DATA temp24 TYPE string.
+    DATA lv_val LIKE temp24.
       DATA object TYPE REF TO object.
-    temp23 = val.
-    lv_val = temp23.
+    temp24 = val.
+    lv_val = temp24.
 
     IF mo_server_onprem IS BOUND.
 
@@ -808,11 +870,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_header_field.
 
-    DATA temp24 TYPE string.
-    DATA lv_val LIKE temp24.
+    DATA temp25 TYPE string.
+    DATA lv_val LIKE temp25.
       DATA object TYPE REF TO object.
-    temp24 = val.
-    lv_val = temp24.
+    temp25 = val.
+    lv_val = temp25.
 
     IF mo_server_onprem IS BOUND.
 
@@ -838,19 +900,19 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_header_field.
 
-    DATA temp25 TYPE string.
-    DATA lv_n LIKE temp25.
     DATA temp26 TYPE string.
-    DATA lv_v LIKE temp26.
-      DATA temp27 TYPE string.
-      DATA lv_cr LIKE temp27.
+    DATA lv_n LIKE temp26.
+    DATA temp27 TYPE string.
+    DATA lv_v LIKE temp27.
       DATA temp28 TYPE string.
-      DATA lv_lf LIKE temp28.
+      DATA lv_cr LIKE temp28.
+      DATA temp29 TYPE string.
+      DATA lv_lf LIKE temp29.
       DATA object TYPE REF TO object.
-    temp25 = n.
-    lv_n = temp25.
-    temp26 = v.
-    lv_v = temp26.
+    temp26 = n.
+    lv_n = temp26.
+    temp27 = v.
+    lv_v = temp27.
 
     " strip CR/LF from both halves before they reach the stack: header names
     " and values are exit-suppliable (t_security_header), and an exit that
@@ -860,10 +922,10 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " may reject embedded CRLF itself, but nothing here should depend on it
     IF lv_n CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
         OR lv_v CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf.
-      temp27 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
-      lv_cr = temp27.
-      temp28 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
-      lv_lf = temp28.
+      temp28 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
+      lv_cr = temp28.
+      temp29 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
+      lv_lf = temp29.
       lv_n = replace( val  = lv_n
                       sub  = lv_cr
                       with = ``
@@ -967,11 +1029,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " call would have converted. Converted ONCE, above the branch, so both
     " halves get a string - passing the generic value through makes a CHAR
     " caller work on-prem and fail on cloud only
-    DATA temp29 TYPE string.
-    DATA lv_data LIKE temp29.
+    DATA temp30 TYPE string.
+    DATA lv_data LIKE temp30.
       DATA object TYPE REF TO object.
-    temp29 = val.
-    lv_data = temp29.
+    temp30 = val.
+    lv_data = temp30.
 
     IF mo_server_onprem IS BOUND.
 
@@ -993,11 +1055,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_status.
 
-    DATA temp30 TYPE string.
-    DATA lv_reason LIKE temp30.
+    DATA temp31 TYPE string.
+    DATA lv_reason LIKE temp31.
       DATA object TYPE REF TO object.
-    temp30 = reason.
-    lv_reason = temp30.
+    temp31 = reason.
+    lv_reason = temp31.
 
     IF mo_server_onprem IS BOUND.
 
