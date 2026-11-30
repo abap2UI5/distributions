@@ -275,9 +275,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " a lookup that raised is no answer - shown as such, not as "no exit
+    " installed" (the start page's system popup reads this)
     TRY.
         result = exit_class_lookup( ).
-      CATCH cx_root ##NO_HANDLER.
+      CATCH cx_root.
+        result = `(lookup failed)`.
     ENDTRY.
 
   ENDMETHOD.
@@ -298,8 +301,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     DATA lv_intf    TYPE string.
     DATA lv_shipped TYPE string.
     DATA exit_classes TYPE z2ui5_cl_ui5_util_context=>ty_t_classes.
-    DATA temp26 TYPE string.
-    DATA temp27 TYPE z2ui5_cl_ui5_util_context=>ty_s_class_descr.
+    DATA temp27 TYPE string.
+    DATA temp28 TYPE z2ui5_cl_ui5_util_context=>ty_s_class_descr.
 
     lv_intf    = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_exit ).
     lv_shipped = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_shipped ).
@@ -315,12 +318,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " transport or a system copy. Sorting makes it reproducible.
     SORT exit_classes BY classname.
 
-    CLEAR temp26.
-    READ TABLE exit_classes INTO temp27 INDEX 1.
+    CLEAR temp27.
+    READ TABLE exit_classes INTO temp28 INDEX 1.
     IF sy-subrc = 0.
-      temp26 = temp27-classname.
+      temp27 = temp28-classname.
     ENDIF.
-    result = temp26.
+    result = temp27.
 
   ENDMETHOD.
 
@@ -469,25 +472,25 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the reasoning for what is NOT in this table - cache-control, HSTS,
     " Cross-Origin-Opener-Policy - is where it is assigned
     " (set_config_http_get)
-    DATA temp28 TYPE z2ui5_if_client=>ty_t_name_value.
-    DATA temp29 LIKE LINE OF temp28.
-    CLEAR temp28.
-    temp29-n = `X-Content-Type-Options`.
-    temp29-v = `nosniff`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-n = `X-Frame-Options`.
-    temp29-v = `SAMEORIGIN`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-n = `Referrer-Policy`.
-    temp29-v = `strict-origin-when-cross-origin`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-n = `Permissions-Policy`.
-    temp29-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
-    INSERT temp29 INTO TABLE temp28.
-    temp29-n = `Cross-Origin-Resource-Policy`.
-    temp29-v = `same-origin`.
-    INSERT temp29 INTO TABLE temp28.
-    result = temp28.
+    DATA temp29 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp30 LIKE LINE OF temp29.
+    CLEAR temp29.
+    temp30-n = `X-Content-Type-Options`.
+    temp30-v = `nosniff`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `X-Frame-Options`.
+    temp30-v = `SAMEORIGIN`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Referrer-Policy`.
+    temp30-v = `strict-origin-when-cross-origin`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Permissions-Policy`.
+    temp30-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Cross-Origin-Resource-Policy`.
+    temp30-v = `same-origin`.
+    INSERT temp30 INTO TABLE temp29.
+    result = temp29.
 
   ENDMETHOD.
 
@@ -595,8 +598,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD init_context.
-    DATA temp30 TYPE z2ui5_if_client=>ty_s_name_value-v.
-    DATA temp31 TYPE z2ui5_if_client=>ty_s_name_value.
+    DATA temp31 TYPE z2ui5_if_client=>ty_s_name_value-v.
+    DATA temp32 TYPE z2ui5_if_client=>ty_s_name_value.
 
     " a new request: nothing the exit said for the previous one stands. A
     " stateful session keeps these statics across requests, so the memo is
@@ -615,13 +618,13 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " URI) and when the app is named by the hash route, which never reaches
     " the server - a hint for the page request, not the authority on what
     " runs (see the interface doc)
-    CLEAR temp30.
-    READ TABLE http_info-t_params INTO temp31 WITH KEY n = `app_start`.
+    CLEAR temp31.
+    READ TABLE http_info-t_params INTO temp32 WITH KEY n = `app_start`.
     IF sy-subrc = 0.
-      temp30 = temp31-v.
+      temp31 = temp32-v.
     ENDIF.
     gs_context-app_start = z2ui5_cl_ui5_handler=>app_start_normalize(
-        temp30 ). "#EC CI_SORTSEQ
+        temp31 ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 

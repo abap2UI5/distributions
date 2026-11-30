@@ -28,7 +28,7 @@ CLASS z2ui5_cl_asc_app_maint DEFINITION
         "! Also the URL parameter (or launchpad startup parameter) readonly=X
         read_only       TYPE abap_bool,
         "! the fourth key (handle04) of the column layouts saved with
-        "! layout-management, next to the class name, the table and
+        "! ui-toolkit, next to the class name, the table and
         "! SIMPLE_VIEW - e.g. an organisational unit, so that each one keeps
         "! layouts of its own. Empty (the default): one set per table
         layout_handle04 TYPE string,
@@ -1688,10 +1688,25 @@ DATA state_snapshot TYPE temp13.
   ENDMETHOD.
 
   METHOD on_init.
-    get_table_name( ).
+    DATA lx_where TYPE REF TO z2ui5_cx_utk_util_error.
 
-    mv_where = z2ui5_cl_asc_app_select=>get_where( tabname = mv_table
-                                                filter  = mt_filter ).
+    get_table_name( ).
+    IF mv_table IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " a selection that cannot be built is refused - an empty WHERE would
+    " read, save and delete the whole table instead of the selection
+    TRY.
+        mv_where = z2ui5_cl_asc_app_select=>get_where( tabname = mv_table
+                                                    filter  = mt_filter ).
+      CATCH z2ui5_cx_utk_util_error INTO lx_where.
+        client->message_box_display( text = lx_where->get_text( )
+                                     type = `error` ).
+        mv_table_input = mv_table.
+        CLEAR mv_table.
+        RETURN.
+    ENDTRY.
 
     " before get_data - the key fields of the snapshot come from mt_dfies
     get_dfies( ).
@@ -2312,6 +2327,10 @@ DATA state_snapshot TYPE temp13.
       ENDIF.
 
       on_init( ).
+      IF mv_table IS INITIAL.
+        render_table_input( ).
+        RETURN.
+      ENDIF.
 
       render_main( ).
 
@@ -2547,6 +2566,10 @@ DATA state_snapshot TYPE temp13.
     ENDIF.
 
     on_init( ).
+    IF mv_table IS INITIAL.
+      render_table_input( ).
+      RETURN.
+    ENDIF.
     render_main( ).
 
   ENDMETHOD.
@@ -3424,6 +3447,10 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
       mv_check_table_input = abap_false.
 
       on_init( ).
+      IF mv_table IS INITIAL.
+        render_table_input( ).
+        RETURN.
+      ENDIF.
 
       render_main( ).
 

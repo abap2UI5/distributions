@@ -495,25 +495,23 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     DATA temp12 TYPE REF TO z2ui5_if_ui5_ajs.
     DATA li_model LIKE temp12.
     DATA lt_whole TYPE string_table.
+    DATA lv_row TYPE string.
+    DATA lv_field TYPE string.
     DATA lv_path LIKE LINE OF mt_edit.
       DATA lt_part TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
       DATA lv_attr TYPE string.
       FIELD-SYMBOLS <temp2> LIKE LINE OF lt_part.
       DATA temp3 LIKE sy-tabix.
       DATA temp13 LIKE sy-subrc.
-      FIELD-SYMBOLS <temp14> LIKE LINE OF lt_part.
-      DATA temp15 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp4> LIKE LINE OF lt_part.
-      DATA temp5 LIKE sy-tabix.
+      DATA lv_holder LIKE lv_attr.
+      DATA lv_rest TYPE i.
+      DATA lv_part LIKE LINE OF lt_part.
         DATA lv_cell TYPE string.
-        FIELD-SYMBOLS <temp6> LIKE LINE OF lt_part.
-        DATA temp7 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp1> LIKE LINE OF lt_part.
-        DATA temp2 LIKE sy-tabix.
 
     " The delta the browser builds from the edited paths (core/Lib.js,
-    " buildDeltaFromPaths): a table cell - /TAB/<row>/<field> - travels as
-    " TAB.__delta.<row>.<field>, anything else as the whole attribute, which
+    " buildDeltaFromPaths): a table cell - /TAB/<row>/<field>, or
+    " /TAB/*/<row>/<field> behind a data reference - travels as
+    " TAB.__delta.<row>.<field> (TAB.*.__delta...), anything else as the whole attribute, which
     " also covers every cell edit of it
     IF mt_edit IS INITIAL OR mv_model IS INITIAL.
       RETURN.
@@ -536,40 +534,34 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
       IF temp13 = 0. "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
-      " one level of rows: <attr>/<row>/<field>, the row a number and the
+      " a table behind a data reference is the node <attr>/* (one `*` per
+      " dereference): the browser puts the __delta there, so the harness
+      " does too - shipping the whole <attr> instead is a wire the browser
+      " never sends, and one the backend does not write back for a window
+      " (the parts after the `*` run read into two fields - a table
+      " expression in a condition is not short-circuited by the downport)
+      lv_holder = lv_attr.
+      CLEAR: lv_row, lv_field.
+      lv_rest = 0.
+      LOOP AT lt_part INTO lv_part FROM 2.
+        IF lv_rest = 0 AND lv_part = `*`.
+          lv_holder = lv_holder && `/*`.
+          CONTINUE.
+        ENDIF.
+        lv_rest = lv_rest + 1.
+        CASE lv_rest.
+          WHEN 1.
+            lv_row = lv_part.
+          WHEN 2.
+            lv_field = lv_part.
+        ENDCASE.
+      ENDLOOP.
+      " one level of rows: <holder>/<row>/<field>, the row a number and the
       " field a name - a deeper edit ships the field of the row whole
-      IF lines( lt_part ) >= 3.
-        temp15 = sy-tabix.
-        READ TABLE lt_part INDEX 2 ASSIGNING <temp14>.
-        sy-tabix = temp15.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-      ENDIF.
-      IF lines( lt_part ) >= 3 AND <temp14> CO `0123456789`.
-        temp5 = sy-tabix.
-        READ TABLE lt_part INDEX 3 ASSIGNING <temp4>.
-        sy-tabix = temp5.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-      ENDIF.
-      IF lines( lt_part ) >= 3 AND <temp14> CO `0123456789` AND <temp4> CN `0123456789`.
-        temp7 = sy-tabix.
-        READ TABLE lt_part INDEX 2 ASSIGNING <temp6>.
-        sy-tabix = temp7.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-        temp2 = sy-tabix.
-        READ TABLE lt_part INDEX 3 ASSIGNING <temp1>.
-        sy-tabix = temp2.
-        IF sy-subrc <> 0.
-          ASSERT 1 = 0.
-        ENDIF.
-        lv_cell = |/{ <temp6> }/{ <temp1> }|.
-        ii_request->set( iv_path         = |/value/MODEL{ lv_attr }/__delta{ lv_cell }|
-                         iv_val          = li_model->slice( path_to_json( lv_attr && lv_cell ) )
+      IF lv_rest >= 2 AND lv_row CO `0123456789` AND lv_field CN `0123456789`.
+        lv_cell = |/{ lv_row }/{ lv_field }|.
+        ii_request->set( iv_path         = |/value/MODEL{ lv_holder }/__delta{ lv_cell }|
+                         iv_val          = li_model->slice( path_to_json( lv_holder && lv_cell ) )
                          iv_ignore_empty = abap_false ).
       ELSE.
         ii_request->delete( |/value/MODEL{ lv_attr }| ).
@@ -623,8 +615,8 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD roundtrip_nav.
     DATA lo_cont LIKE io_handler->mo_action->mo_app.
-    DATA temp16 TYPE REF TO lcl_store.
-      DATA temp17 TYPE REF TO z2ui5_if_app.
+    DATA temp14 TYPE REF TO lcl_store.
+      DATA temp15 TYPE REF TO z2ui5_if_app.
 
     CLEAR: mi_called, mi_left.
 
@@ -632,17 +624,17 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     " prepare_app_stack) and the app it reaches names that draft as its
     " previous app - a previous app saved in THIS roundtrip is the hop
     lo_cont = io_handler->mo_action->mo_app.
-    temp16 ?= mi_store.
+    temp14 ?= mi_store.
     IF lo_cont->ms_draft-id_prev_app IS INITIAL
-        OR temp16->check_written_since( id    = lo_cont->ms_draft-id_prev_app
+        OR temp14->check_written_since( id    = lo_cont->ms_draft-id_prev_app
                                                             count = iv_count ) = abap_false.
       RETURN.
     ENDIF.
 
     IF io_handler->mo_action->ms_actual-check_nav_back = abap_true.
       " what client->get_app_prev( ) answers on that roundtrip
-      temp17 ?= z2ui5_cl_ui5_app_cont=>db_load( lo_cont->ms_draft-id_prev_app )->mo_app.
-      mi_left = temp17.
+      temp15 ?= z2ui5_cl_ui5_app_cont=>db_load( lo_cont->ms_draft-id_prev_app )->mo_app.
+      mi_left = temp15.
     ELSE.
       mi_called = mi_app.
     ENDIF.
@@ -654,10 +646,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD response_read.
 
-    DATA temp18 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA li_json LIKE temp18.
-    temp18 ?= z2ui5_cl_ui5_ajs=>parse( iv_body ).
-    li_json = temp18.
+    DATA temp16 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA li_json LIKE temp16.
+    temp16 ?= z2ui5_cl_ui5_ajs=>parse( iv_body ).
+    li_json = temp16.
     mv_response = iv_body.
     mv_id = li_json->get_string( `/S_FRONT/ID` ).
 
@@ -678,18 +670,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
     " the frontend's order (View1): MAIN first - a new main view takes the
     " nested views with it, they live inside it - then the others
-    DATA temp19 TYPE string_table.
-    DATA lt_order LIKE temp19.
+    DATA temp17 TYPE string_table.
+    DATA lt_order LIKE temp17.
     DATA lv_slot LIKE LINE OF lt_order.
       DATA lv_path TYPE string.
-        DATA temp21 TYPE z2ui5_cl_ui5_test=>ty_s_slot.
-    CLEAR temp19.
-    INSERT z2ui5_if_client=>cs_view-main INTO TABLE temp19.
-    INSERT z2ui5_if_client=>cs_view-nested INTO TABLE temp19.
-    INSERT z2ui5_if_client=>cs_view-nested2 INTO TABLE temp19.
-    INSERT z2ui5_if_client=>cs_view-popup INTO TABLE temp19.
-    INSERT z2ui5_if_client=>cs_view-popover INTO TABLE temp19.
-    lt_order = temp19.
+        DATA temp19 TYPE z2ui5_cl_ui5_test=>ty_s_slot.
+    CLEAR temp17.
+    INSERT z2ui5_if_client=>cs_view-main INTO TABLE temp17.
+    INSERT z2ui5_if_client=>cs_view-nested INTO TABLE temp17.
+    INSERT z2ui5_if_client=>cs_view-nested2 INTO TABLE temp17.
+    INSERT z2ui5_if_client=>cs_view-popup INTO TABLE temp17.
+    INSERT z2ui5_if_client=>cs_view-popover INTO TABLE temp17.
+    lt_order = temp17.
     LOOP AT lt_order INTO lv_slot.
       lv_path = |/S_FRONT/VIEWS/{ lv_slot }|.
       IF ii_json->exists( lv_path ) = abap_false.
@@ -700,10 +692,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
         DELETE mt_slot WHERE slot = z2ui5_if_client=>cs_view-nested OR slot = z2ui5_if_client=>cs_view-nested2.
       ENDIF.
       IF ii_json->get_boolean( lv_path && `/DESTROY` ) = abap_false.
-        CLEAR temp21.
-        temp21-slot = lv_slot.
-        temp21-xml = ii_json->get_string( lv_path && `/XML` ).
-        INSERT temp21 INTO TABLE mt_slot.
+        CLEAR temp19.
+        temp19-slot = lv_slot.
+        temp19-xml = ii_json->get_string( lv_path && `/XML` ).
+        INSERT temp19 INTO TABLE mt_slot.
       ENDIF.
     ENDLOOP.
 
@@ -713,8 +705,8 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     DATA lv_index TYPE i.
     DATA lv_count TYPE i.
       DATA lv_entry TYPE string.
-      DATA temp22 TYPE ty_s_action.
-      DATA ls_action LIKE temp22.
+      DATA temp20 TYPE ty_s_action.
+      DATA ls_action LIKE temp20.
       DATA lv_arg TYPE i.
 
     CLEAR mt_action.
@@ -728,10 +720,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     WHILE lv_index < lv_count.
       lv_index = lv_index + 1.
       lv_entry = |/S_FRONT/ACTIONS/{ lv_index }|.
-      CLEAR temp22.
-      temp22-name = ii_json->get_string( lv_entry && `/1` ).
-      temp22-json = ii_json->slice( lv_entry )->stringify( ).
-      ls_action = temp22.
+      CLEAR temp20.
+      temp20-name = ii_json->get_string( lv_entry && `/1` ).
+      temp20-json = ii_json->slice( lv_entry )->stringify( ).
+      ls_action = temp20.
       lv_arg = 2.
       WHILE ii_json->exists( |{ lv_entry }/{ lv_arg }| ) = abap_true.
         INSERT node_text( ii_json = ii_json
@@ -745,10 +737,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD timer_read.
     DATA ls_action LIKE LINE OF mt_action.
+          DATA temp21 TYPE string.
+          DATA temp22 TYPE string.
           DATA temp23 TYPE string.
           DATA temp24 TYPE string.
-          DATA temp25 TYPE string.
-          DATA temp26 TYPE string.
           DATA temp1 TYPE xsdboolean.
 
     " one timer per app: a START_TIMER arms it (its fourth argument `X`
@@ -760,18 +752,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     LOOP AT mt_action INTO ls_action.
       CASE ls_action-name.
         WHEN z2ui5_if_client=>cs_event-start_timer.
+          CLEAR temp21.
+          READ TABLE ls_action-t_arg INTO temp22 INDEX 1.
+          IF sy-subrc = 0.
+            temp21 = temp22.
+          ENDIF.
+          mv_timer       = temp21.
           CLEAR temp23.
-          READ TABLE ls_action-t_arg INTO temp24 INDEX 1.
+          READ TABLE ls_action-t_arg INTO temp24 INDEX 4.
           IF sy-subrc = 0.
             temp23 = temp24.
           ENDIF.
-          mv_timer       = temp23.
-          CLEAR temp25.
-          READ TABLE ls_action-t_arg INTO temp26 INDEX 4.
-          IF sy-subrc = 0.
-            temp25 = temp26.
-          ENDIF.
-          temp1 = boolc( temp25 = abap_true ).
+          temp1 = boolc( temp23 = abap_true ).
           mv_timer_again = temp1.
         WHEN z2ui5_if_client=>cs_event-stop_timer.
           CLEAR: mv_timer, mv_timer_again.
@@ -798,15 +790,15 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     " browser binds, from 1 in an ajson path
     DATA lt_part TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
     DATA lv_part LIKE LINE OF lt_part.
-        DATA temp27 TYPE i.
+        DATA temp25 TYPE i.
     SPLIT iv_path AT `/` INTO TABLE lt_part.
     LOOP AT lt_part INTO lv_part.
       IF lv_part IS INITIAL.
         CONTINUE.
       ENDIF.
       IF lv_part CO `0123456789`.
-        temp27 = lv_part.
-        lv_part = |{ temp27 + 1 }|.
+        temp25 = lv_part.
+        lv_part = |{ temp25 + 1 }|.
       ENDIF.
       result = |{ result }/{ lv_part }|.
     ENDLOOP.
@@ -863,20 +855,20 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD model.
-      DATA temp28 TYPE string.
-        DATA temp29 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA li_model LIKE temp29.
-        DATA temp30 TYPE string.
+      DATA temp26 TYPE string.
+        DATA temp27 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA li_model LIKE temp27.
+        DATA temp28 TYPE string.
         DATA lv_path TYPE string.
         DATA x TYPE REF TO cx_root.
 
     IF path IS INITIAL.
       IF mv_model IS INITIAL.
-        temp28 = `{}`.
+        temp26 = `{}`.
       ELSE.
-        temp28 = mv_model.
+        temp26 = mv_model.
       ENDIF.
-      result = temp28.
+      result = temp26.
       RETURN.
     ENDIF.
     IF mv_model IS INITIAL.
@@ -884,10 +876,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        temp29 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
-        li_model = temp29.
-        temp30 = path.
-        lv_path = path_to_json( temp30 ).
+        temp27 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
+        li_model = temp27.
+        temp28 = path.
+        lv_path = path_to_json( temp28 ).
         IF li_model->exists( lv_path ) = abap_true.
           result = node_text( ii_json = li_model
                               iv_path = lv_path ).
@@ -913,27 +905,27 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     DATA ls_action LIKE LINE OF mt_action.
       DATA lt_arg LIKE ls_action-t_arg.
       DATA lv_name LIKE ls_action-name.
-        DATA temp31 TYPE z2ui5_cl_ui5_test=>ty_s_action-name.
-        DATA temp32 TYPE string.
-      DATA temp33 TYPE ty_s_message.
-      DATA temp8 TYPE z2ui5_cl_ui5_test=>ty_s_message-type.
-      DATA temp9 TYPE string.
-      DATA temp10 TYPE z2ui5_cl_ui5_test=>ty_s_message-text.
-      DATA temp11 TYPE string.
-      DATA ls_message LIKE temp33.
-      DATA temp34 TYPE string.
-      DATA temp35 TYPE string.
-      DATA lv_opt LIKE temp34.
+        DATA temp29 TYPE z2ui5_cl_ui5_test=>ty_s_action-name.
+        DATA temp30 TYPE string.
+      DATA temp31 TYPE ty_s_message.
+      DATA temp4 TYPE z2ui5_cl_ui5_test=>ty_s_message-type.
+      DATA temp5 TYPE string.
+      DATA temp6 TYPE z2ui5_cl_ui5_test=>ty_s_message-text.
+      DATA temp7 TYPE string.
+      DATA ls_message LIKE temp31.
+      DATA temp32 TYPE string.
+      DATA temp33 TYPE string.
+      DATA lv_opt LIKE temp32.
     LOOP AT mt_action INTO ls_action.
       lt_arg = ls_action-t_arg.
       lv_name = ls_action-name.
       IF lv_name = z2ui5_if_client=>cs_event-control_global.
-        CLEAR temp31.
-        READ TABLE lt_arg INTO temp32 INDEX 1.
+        CLEAR temp29.
+        READ TABLE lt_arg INTO temp30 INDEX 1.
         IF sy-subrc = 0.
-          temp31 = temp32.
+          temp29 = temp30.
         ENDIF.
-        lv_name = temp31.
+        lv_name = temp29.
         DELETE lt_arg INDEX 1.
       ENDIF.
       IF lv_name <> z2ui5_if_ui5_types=>cs_global_target-message_toast
@@ -941,29 +933,29 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      CLEAR temp33.
-      CLEAR temp8.
-      READ TABLE lt_arg INTO temp9 INDEX 1.
+      CLEAR temp31.
+      CLEAR temp4.
+      READ TABLE lt_arg INTO temp5 INDEX 1.
       IF sy-subrc = 0.
-        temp8 = temp9.
+        temp4 = temp5.
       ENDIF.
-      temp33-type = temp8.
-      CLEAR temp10.
-      READ TABLE lt_arg INTO temp11 INDEX 2.
+      temp31-type = temp4.
+      CLEAR temp6.
+      READ TABLE lt_arg INTO temp7 INDEX 2.
       IF sy-subrc = 0.
-        temp10 = temp11.
+        temp6 = temp7.
       ENDIF.
-      temp33-text = temp10.
-      ls_message = temp33.
+      temp31-text = temp6.
+      ls_message = temp31.
       IF lv_name = z2ui5_if_ui5_types=>cs_global_target-message_toast.
         ls_message-type = `toast`.
       ENDIF.
-      CLEAR temp34.
-      READ TABLE lt_arg INTO temp35 INDEX 3.
+      CLEAR temp32.
+      READ TABLE lt_arg INTO temp33 INDEX 3.
       IF sy-subrc = 0.
-        temp34 = temp35.
+        temp32 = temp33.
       ENDIF.
-      lv_opt = temp34.
+      lv_opt = temp32.
       IF lv_opt IS NOT INITIAL AND lv_opt(1) = `{`.
         TRY.
             ls_message-title = z2ui5_cl_ui5_ajs=>parse( lv_opt )->z2ui5_if_ui5_ajs~get_string( `/title` ).

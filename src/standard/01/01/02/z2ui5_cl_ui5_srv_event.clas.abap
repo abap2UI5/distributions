@@ -95,9 +95,9 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     " can veto one row/column and let the rest through.
     DATA lv_func TYPE string.
     DATA lv_event_arg TYPE string.
-    DATA temp119 TYPE string.
-      DATA temp120 TYPE string.
-      DATA lv_opt LIKE temp120.
+    DATA temp123 TYPE string.
+      DATA temp124 TYPE string.
+      DATA lv_opt LIKE temp124.
     IF s_cnt-prevent_default_expr IS NOT INITIAL.
       lv_func = z2ui5_if_ui5_types=>cs_ui5-event_backend_prevent.
       lv_event_arg = |$event,{ s_cnt-prevent_default_expr },|.
@@ -108,8 +108,8 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
       lv_func = z2ui5_if_ui5_types=>cs_ui5-event_backend_function.
     ENDIF.
 
-    temp119 = val.
-    result = |{ lv_func }({ lv_event_arg }['{ z2ui5_cl_ui5_util_context=>ui5_escape_handler_string( temp119 ) }'|.
+    temp123 = val.
+    result = |{ lv_func }({ lv_event_arg }['{ z2ui5_cl_ui5_util_context=>ui5_escape_handler_string( temp123 ) }'|.
 
     " The event array is ['NAME'] or ['NAME', { options }] - the name, and
     " behind it the flags of the wire as ONE object View1.eB reads by key:
@@ -119,11 +119,11 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     " an argument (a map literal, in 1.71 as well).
     IF s_cnt-check_queue_last = abap_true OR s_cnt-check_no_busy = abap_true.
       IF s_cnt-check_queue_last = abap_true.
-        temp120 = `queueLast:true`.
+        temp124 = `queueLast:true`.
       ELSE.
-        CLEAR temp120.
+        CLEAR temp124.
       ENDIF.
-      lv_opt = temp120.
+      lv_opt = temp124.
       IF s_cnt-check_no_busy = abap_true.
         IF lv_opt IS NOT INITIAL.
           lv_opt = lv_opt && `,`.
@@ -151,23 +151,23 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
 
   METHOD map_client_event.
 
-    DATA temp121 TYPE string.
-    DATA lv_val LIKE temp121.
+    DATA temp125 TYPE string.
+    DATA lv_val LIKE temp125.
     DATA lt_arg LIKE t_arg.
-        DATA temp122 TYPE string_table.
+        DATA temp126 TYPE string_table.
         DATA temp5 TYPE string.
-        DATA temp124 TYPE string.
+        DATA temp128 TYPE string.
         DATA temp6 TYPE string.
         DATA lv_view_slot LIKE temp6.
-        DATA temp125 TYPE string.
-        DATA temp126 TYPE string.
-        DATA lv_bind_path LIKE temp125.
-        DATA temp127 TYPE string_table.
-        DATA temp7 LIKE LINE OF temp127.
+        DATA temp129 TYPE string.
+        DATA temp130 TYPE string.
+        DATA lv_bind_path LIKE temp129.
+        DATA temp131 TYPE string_table.
+        DATA temp7 LIKE LINE OF temp131.
         DATA temp8 TYPE string.
         DATA temp9 TYPE string.
-    temp121 = val.
-    lv_val = temp121.
+    temp125 = val.
+    lv_val = temp125.
     lt_arg = t_arg.
 
     " cs_event has no NavContainer constants: an app writes the
@@ -185,16 +185,16 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         " are formatted as the one VIEW_SLOTS call here, so the frontend has
         " a single teardown path
         " rather than a second handler that happens to do the same thing.
-        CLEAR temp122.
-        INSERT z2ui5_if_ui5_types=>cs_slot_action-target INTO TABLE temp122.
-        INSERT z2ui5_if_ui5_types=>cs_slot_action-destroy INTO TABLE temp122.
+        CLEAR temp126.
+        INSERT z2ui5_if_ui5_types=>cs_slot_action-target INTO TABLE temp126.
+        INSERT z2ui5_if_ui5_types=>cs_slot_action-destroy INTO TABLE temp126.
         IF lv_val = z2ui5_if_client=>cs_event-popup_close.
           temp5 = z2ui5_if_client=>cs_view-popup.
         ELSE.
           temp5 = z2ui5_if_client=>cs_view-popover.
         ENDIF.
-        INSERT temp5 INTO TABLE temp122.
-        lt_arg = temp122.
+        INSERT temp5 INTO TABLE temp126.
+        lt_arg = temp126.
         lv_val = z2ui5_if_client=>cs_event-control_global.
 
       WHEN z2ui5_if_client=>cs_event-control_by_id.
@@ -203,11 +203,11 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         " args = id, view, method, ... . cs_view-main maps to the empty slot,
         " keeping the default where the id resolves across all open views
         " (resolveById); a concrete view scopes the lookup to that slot.
-        temp124 = view.
+        temp128 = view.
         IF view = z2ui5_if_client=>cs_view-main.
           temp6 = ``.
         ELSE.
-          temp6 = temp124.
+          temp6 = temp128.
         ENDIF.
         lv_view_slot = temp6.
         " an INSERT at index 2 into an EMPTY table is a no-op (sy-subrc 4)
@@ -225,12 +225,12 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         " argument, so strip the braces here to a plain path ('/MT_TAB') that
         " get_t_arg then quotes. The slot is the follow_up_action view
         " parameter.
-        CLEAR temp125.
-        READ TABLE t_arg INTO temp126 INDEX 2.
+        CLEAR temp129.
+        READ TABLE t_arg INTO temp130 INDEX 2.
         IF sy-subrc = 0.
-          temp125 = temp126.
+          temp129 = temp130.
         ENDIF.
-        lv_bind_path = temp125.
+        lv_bind_path = temp129.
         lv_bind_path = replace( val  = lv_bind_path
                                 sub  = `{`
                                 with = ``
@@ -239,17 +239,25 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
                                 sub  = `}`
                                 with = ``
                                 occ  = 0 ).
-        CLEAR temp127.
+        " ... and the `$` of the expression-binding spelling ${/MT_TAB}, which
+        " the follow_up_action doc teaches for a bound argument: `$/MT_TAB`
+        " was taken for a raw argument and written unquoted into the view's
+        " handler, which UI5 could not parse - the press never fired
+        IF strlen( lv_bind_path ) > 1 AND lv_bind_path(1) = `$`.
+          lv_bind_path = substring( val = lv_bind_path
+                                    off = 1 ).
+        ENDIF.
+        CLEAR temp131.
         temp7 = view.
-        INSERT temp7 INTO TABLE temp127.
+        INSERT temp7 INTO TABLE temp131.
         CLEAR temp8.
         READ TABLE t_arg INTO temp9 INDEX 1.
         IF sy-subrc = 0.
           temp8 = temp9.
         ENDIF.
-        INSERT temp8 INTO TABLE temp127.
-        INSERT lv_bind_path INTO TABLE temp127.
-        lt_arg = temp127.
+        INSERT temp8 INTO TABLE temp131.
+        INSERT lv_bind_path INTO TABLE temp131.
+        lt_arg = temp131.
 
       WHEN OTHERS.
         " every other event travels as the app wrote it
@@ -271,8 +279,8 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     " XML-bound handler strings (get_event_client) keep the JS form - they
     " live inside view XML, where UI5 itself parses the handler expression.
     DATA ls_event TYPE z2ui5_cl_ui5_srv_event=>ty_s_client_event.
-        DATA temp129 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA li_json LIKE temp129.
+        DATA temp133 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA li_json LIKE temp133.
         DATA lv_arg LIKE LINE OF ls_event-t_arg.
           DATA lv_is_embedded LIKE abap_false.
         DATA lx_error TYPE REF TO cx_root.
@@ -285,8 +293,8 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     ls_event-t_arg = args_trim_trailing( ls_event-t_arg ).
 
     TRY.
-        temp129 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-        li_json = temp129.
+        temp133 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+        li_json = temp133.
         li_json->touch_array( `/` ).
         li_json->push( iv_path = `/`
                        iv_val  = ls_event-val ).
@@ -325,19 +333,19 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
 
   METHOD args_trim_trailing.
     DATA lv_index TYPE i.
-      FIELD-SYMBOLS <temp130> LIKE LINE OF result.
-      DATA temp131 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp134> LIKE LINE OF result.
+      DATA temp135 LIKE sy-tabix.
 
     result = val.
     lv_index = lines( result ).
     WHILE lv_index > 0.
-      temp131 = sy-tabix.
-      READ TABLE result INDEX lv_index ASSIGNING <temp130>.
-      sy-tabix = temp131.
+      temp135 = sy-tabix.
+      READ TABLE result INDEX lv_index ASSIGNING <temp134>.
+      sy-tabix = temp135.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      IF <temp130> IS NOT INITIAL.
+      IF <temp134> IS NOT INITIAL.
         EXIT.
       ENDIF.
       DELETE result INDEX lv_index.
@@ -351,9 +359,9 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     DATA lv_new TYPE string.
     " which empty arguments travel is args_trim_trailing's decision - what
     " is left here is an empty one BETWEEN filled ones, an empty literal
-    DATA temp132 TYPE string_table.
-    temp132 = args_trim_trailing( val ).
-    LOOP AT temp132 INTO lv_new.
+    DATA temp136 TYPE string_table.
+    temp136 = args_trim_trailing( val ).
+    LOOP AT temp136 INTO lv_new.
 
       IF lv_new IS INITIAL.
         result = |{ result }, ''|.

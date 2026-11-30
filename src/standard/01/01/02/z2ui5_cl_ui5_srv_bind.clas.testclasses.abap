@@ -1386,6 +1386,9 @@ CLASS ltcl_04_window DEFINITION FINAL INHERITING FROM ltcl_00_base
   PRIVATE SECTION.
     METHODS window_stored        FOR TESTING RAISING cx_static_check.
     METHODS plain_bind_keeps     FOR TESTING RAISING cx_static_check.
+    " omit_initial after the window, in the same render, is refused like
+    " the other order - it turned the window into a plain list
+    METHODS omit_after_refused   FOR TESTING RAISING cx_static_check.
     METHODS no_table_refused     FOR TESTING RAISING cx_static_check.
     METHODS reference_path       FOR TESTING RAISING cx_static_check.
     " a new total from the app has to reach the browser in the same
@@ -1454,15 +1457,35 @@ bind( temp83 ).
 
   ENDMETHOD.
 
-  METHOD no_table_refused.
+  METHOD omit_after_refused.
 
-    DATA temp84 LIKE REF TO mo_app->mv_value.
+    DATA temp84 LIKE REF TO mo_app->mt_tab.
 DATA temp50 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF mo_app->mv_value INTO temp84.
+    DATA temp85 LIKE REF TO mo_app->mt_tab.
+DATA temp51 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    GET REFERENCE OF mo_app->mt_tab INTO temp84.
 CLEAR temp50.
 temp50-window = 10.
-expect_bind_error( ir_val    = temp84
-                       is_config = temp50
+bind( ir_val    = temp84
+          is_config = temp50 ).
+    GET REFERENCE OF mo_app->mt_tab INTO temp85.
+CLEAR temp51.
+CREATE OBJECT temp51-custom_filter TYPE ltcl_test_filter.
+expect_bind_error( ir_val    = temp85
+                       is_config = temp51
+                       iv_text   = `omit_initial and json do not apply to a window` ).
+
+  ENDMETHOD.
+
+  METHOD no_table_refused.
+
+    DATA temp86 LIKE REF TO mo_app->mv_value.
+DATA temp52 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    GET REFERENCE OF mo_app->mv_value INTO temp86.
+CLEAR temp52.
+temp52-window = 10.
+expect_bind_error( ir_val    = temp86
+                       is_config = temp52
                        iv_text   = `it is no internal table` ).
 
   ENDMETHOD.
@@ -1471,16 +1494,16 @@ expect_bind_error( ir_val    = temp84
 
     DATA lr_tab TYPE REF TO data.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    DATA temp85 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp87 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " what window_bind_tab( mr_tab ) hands over: the table the reference points to
     ASSIGN mo_app->mr_tab->* TO <tab>.
     GET REFERENCE OF <tab> INTO lr_tab.
-    CLEAR temp85.
-    temp85-window = 5.
+    CLEAR temp87.
+    temp87-window = 5.
     cl_abap_unit_assert=>assert_equals( exp = `{/MR_TAB/*}`
                                         act = bind( ir_val    = lr_tab
-                                                    is_config = temp85 ) ).
+                                                    is_config = temp87 ) ).
     cl_abap_unit_assert=>assert_equals( exp = 5
                                         act = mo_bind->mr_attri->window_size ).
 
@@ -1488,31 +1511,31 @@ expect_bind_error( ir_val    = temp84
 
   METHOD new_total_pushed.
 
-    DATA temp86 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    DATA ls_config LIKE temp86.
-    DATA temp87 LIKE REF TO mo_app->mt_tab.
-    DATA temp88 LIKE REF TO mo_app->mt_tab.
+    DATA temp88 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA ls_config LIKE temp88.
     DATA temp89 LIKE REF TO mo_app->mt_tab.
-    CLEAR temp86.
-    temp86-window = 10.
-    temp86-window_total = 500.
-    temp86-window_event = `ROWS`.
-    ls_config = temp86.
-    GET REFERENCE OF mo_app->mt_tab INTO temp87.
-bind( ir_val    = temp87
+    DATA temp90 LIKE REF TO mo_app->mt_tab.
+    DATA temp91 LIKE REF TO mo_app->mt_tab.
+    CLEAR temp88.
+    temp88-window = 10.
+    temp88-window_total = 500.
+    temp88-window_event = `ROWS`.
+    ls_config = temp88.
+    GET REFERENCE OF mo_app->mt_tab INTO temp89.
+bind( ir_val    = temp89
           is_config = ls_config ).
     CLEAR mo_cont->mv_model_client_stale.
 
     " rendered again with the same total: nothing to push
-    GET REFERENCE OF mo_app->mt_tab INTO temp88.
-bind( ir_val    = temp88
+    GET REFERENCE OF mo_app->mt_tab INTO temp90.
+bind( ir_val    = temp90
           is_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = mo_cont->mv_model_client_stale ).
 
     " a new total - a filter in the app: the browser has to get it now
     ls_config-window_total = 42.
-    GET REFERENCE OF mo_app->mt_tab INTO temp89.
-bind( ir_val    = temp89
+    GET REFERENCE OF mo_app->mt_tab INTO temp91.
+bind( ir_val    = temp91
           is_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = mo_cont->mv_model_client_stale ).
 
@@ -1535,12 +1558,12 @@ bind( ir_val    = temp89
     " what window_bind_tab( val = mt_tab total = lines( lt_all ) ) hands
     " over: a reference to a value that lives nowhere in the app
     DATA lv_total TYPE i.
-    DATA temp90 LIKE REF TO mo_app->mv_value.
+    DATA temp92 LIKE REF TO mo_app->mv_value.
     FIELD-SYMBOLS <mark> TYPE z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp7 TYPE xsdboolean.
     DATA lr_mark LIKE REF TO <mark>.
-    DATA temp91 LIKE REF TO lv_total.
-DATA temp51 LIKE REF TO mo_app->mt_tab.
+    DATA temp93 LIKE REF TO lv_total.
+DATA temp53 LIKE REF TO mo_app->mt_tab.
 DATA temp10 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp8 TYPE xsdboolean.
@@ -1549,23 +1572,23 @@ DATA temp10 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
 
     " a first bind of another attribute builds the attribute table; a mark
     " on a row that is NOT bound shows whether the table is built anew
-    GET REFERENCE OF mo_app->mv_value INTO temp90.
-bind( temp90 ).
+    GET REFERENCE OF mo_app->mv_value INTO temp92.
+bind( temp92 ).
     READ TABLE mo_cont->mt_attri->* WITH KEY name = `MV_OTHER` ASSIGNING <mark>.
     temp7 = boolc( <mark> IS ASSIGNED ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7 ).
     GET REFERENCE OF <mark> INTO lr_mark.
     lr_mark->name_client = `MARK`.
 
-    GET REFERENCE OF lv_total INTO temp91.
-GET REFERENCE OF mo_app->mt_tab INTO temp51.
+    GET REFERENCE OF lv_total INTO temp93.
+GET REFERENCE OF mo_app->mt_tab INTO temp53.
 CLEAR temp10.
 temp10-window = 10.
 temp10-window_total = lv_total.
-temp10-window_total_ref = temp91.
+temp10-window_total_ref = temp93.
 temp10-window_event = `ROWS`.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
-                                        act = bind( ir_val    = temp51
+                                        act = bind( ir_val    = temp53
                                                     is_config = temp10 ) ).
 
     lr_row = tab_row( ).
@@ -1601,29 +1624,29 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
     " the same on a table that is bound already - the branch a second
     " render takes (adopt_new_options)
     DATA lv_total TYPE i.
-    DATA temp92 LIKE REF TO lv_total.
-DATA temp52 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-DATA ls_config LIKE temp52.
-    DATA temp93 LIKE REF TO mo_app->mt_tab.
-    DATA temp94 LIKE REF TO mo_app->mt_tab.
+    DATA temp94 LIKE REF TO lv_total.
+DATA temp54 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+DATA ls_config LIKE temp54.
+    DATA temp95 LIKE REF TO mo_app->mt_tab.
+    DATA temp96 LIKE REF TO mo_app->mt_tab.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp10 TYPE xsdboolean.
     lv_total = 7.
-    GET REFERENCE OF lv_total INTO temp92.
-CLEAR temp52.
-temp52-window = 10.
-temp52-window_total = lv_total.
-temp52-window_total_ref = temp92.
-temp52-window_event = `ROWS`.
-ls_config = temp52.
-    GET REFERENCE OF mo_app->mt_tab INTO temp93.
-bind( ir_val    = temp93
+    GET REFERENCE OF lv_total INTO temp94.
+CLEAR temp54.
+temp54-window = 10.
+temp54-window_total = lv_total.
+temp54-window_total_ref = temp94.
+temp54-window_event = `ROWS`.
+ls_config = temp54.
+    GET REFERENCE OF mo_app->mt_tab INTO temp95.
+bind( ir_val    = temp95
           is_config = ls_config ).
     lv_total = 8.
     ls_config-window_total = lv_total.
-    GET REFERENCE OF mo_app->mt_tab INTO temp94.
+    GET REFERENCE OF mo_app->mt_tab INTO temp96.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
-                                        act = bind( ir_val    = temp94
+                                        act = bind( ir_val    = temp96
                                                     is_config = ls_config ) ).
 
     lr_row = tab_row( ).
@@ -1636,8 +1659,8 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
   ENDMETHOD.
 
   METHOD total_attribute.
-    DATA temp95 LIKE REF TO mo_app->mv_total.
-DATA temp53 LIKE REF TO mo_app->mt_tab.
+    DATA temp97 LIKE REF TO mo_app->mv_total.
+DATA temp55 LIKE REF TO mo_app->mt_tab.
 DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA temp12 TYPE xsdboolean.
@@ -1646,15 +1669,15 @@ DATA temp11 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_total LIKE REF TO <total>.
 
     mo_app->mv_total = 500.
-    GET REFERENCE OF mo_app->mv_total INTO temp95.
-GET REFERENCE OF mo_app->mt_tab INTO temp53.
+    GET REFERENCE OF mo_app->mv_total INTO temp97.
+GET REFERENCE OF mo_app->mt_tab INTO temp55.
 CLEAR temp11.
 temp11-window = 10.
 temp11-window_total = mo_app->mv_total.
-temp11-window_total_ref = temp95.
+temp11-window_total_ref = temp97.
 temp11-window_event = `ROWS`.
 cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
-                                        act = bind( ir_val    = temp53
+                                        act = bind( ir_val    = temp55
                                                     is_config = temp11 ) ).
 
     lr_row = tab_row( ).
@@ -1677,36 +1700,36 @@ cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB}`
   ENDMETHOD.
 
   METHOD total_attri_then_value.
-    DATA temp96 LIKE REF TO mo_app->mv_total.
-DATA temp54 LIKE REF TO mo_app->mt_tab.
+    DATA temp98 LIKE REF TO mo_app->mv_total.
+DATA temp56 LIKE REF TO mo_app->mt_tab.
 DATA temp12 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lv_total TYPE i.
-    DATA temp97 LIKE REF TO lv_total.
-DATA temp55 LIKE REF TO mo_app->mt_tab.
+    DATA temp99 LIKE REF TO lv_total.
+DATA temp57 LIKE REF TO mo_app->mt_tab.
 DATA temp13 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     DATA lr_row TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     " the latest bind decides: a render that passes a value after one that
     " passed the attribute stops reading the attribute
     mo_app->mv_total = 500.
-    GET REFERENCE OF mo_app->mv_total INTO temp96.
-GET REFERENCE OF mo_app->mt_tab INTO temp54.
+    GET REFERENCE OF mo_app->mv_total INTO temp98.
+GET REFERENCE OF mo_app->mt_tab INTO temp56.
 CLEAR temp12.
 temp12-window = 10.
 temp12-window_total = mo_app->mv_total.
-temp12-window_total_ref = temp96.
+temp12-window_total_ref = temp98.
 temp12-window_event = `ROWS`.
-bind( ir_val    = temp54
+bind( ir_val    = temp56
           is_config = temp12 ).
     lv_total = 3.
-    GET REFERENCE OF lv_total INTO temp97.
-GET REFERENCE OF mo_app->mt_tab INTO temp55.
+    GET REFERENCE OF lv_total INTO temp99.
+GET REFERENCE OF mo_app->mt_tab INTO temp57.
 CLEAR temp13.
 temp13-window = 10.
 temp13-window_total = lv_total.
-temp13-window_total_ref = temp97.
+temp13-window_total_ref = temp99.
 temp13-window_event = `ROWS`.
-bind( ir_val    = temp55
+bind( ir_val    = temp57
           is_config = temp13 ).
 
     lr_row = tab_row( ).

@@ -873,6 +873,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " branches this runtime takes is asked of the lookup itself first;
     " both are the contract, and one of them runs on every target
     DATA lv_answered TYPE abap_bool.
+    DATA temp26 TYPE string.
     DATA li_first LIKE z2ui5_cl_ui5_user_exit=>gi_me.
     DATA temp17 TYPE xsdboolean.
     TRY.
@@ -892,7 +893,13 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_user_exit=>gv_exit_class_known ).
     " and the public question goes back to the repository while nothing
     " is latched - never to a remembered empty answer
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_user_exit=>gv_exit_class
+    " - and a lookup that raised says so instead of "no exit"
+    IF lv_answered = abap_true.
+      temp26 = z2ui5_cl_ui5_user_exit=>gv_exit_class.
+    ELSE.
+      temp26 = `(lookup failed)`.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = temp26
                                         act = z2ui5_cl_ui5_user_exit=>get_user_exit_class( ) ).
 
     " the next get_instance( ) asks again while nothing is latched - not

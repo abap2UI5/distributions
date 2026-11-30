@@ -1874,18 +1874,29 @@ DATA lt_param TYPE temp1.
     DATA srtti TYPE REF TO object.
     DATA rtti_type TYPE REF TO cl_abap_typedescr.
     DATA lo_datadescr TYPE REF TO cl_abap_datadescr.
-    FIELD-SYMBOLS <variable> TYPE data.
-    CALL TRANSFORMATION id SOURCE XML iv_type RESULT srtti = srtti.
+        FIELD-SYMBOLS <variable> TYPE data.
+        DATA x TYPE REF TO cx_transformation_error.
 
-    CALL METHOD srtti->(`GET_RTTI`)
-      RECEIVING
-        rtti = rtti_type.
+    " a static transformation error leaves a method without RAISING as
+    " CX_SY_NO_HANDLER - the chain then starts with "not handled" instead
+    " of what did not fit (see xml_parse)
+    TRY.
+        CALL TRANSFORMATION id SOURCE XML iv_type RESULT srtti = srtti.
 
-    lo_datadescr ?= rtti_type.
+        CALL METHOD srtti->(`GET_RTTI`)
+          RECEIVING
+            rtti = rtti_type.
 
-    CREATE DATA result TYPE HANDLE lo_datadescr.
-    ASSIGN result->* TO <variable>.
-    CALL TRANSFORMATION id SOURCE XML iv_data RESULT dobj = <variable>.
+        lo_datadescr ?= rtti_type.
+
+        CREATE DATA result TYPE HANDLE lo_datadescr.
+        ASSIGN result->* TO <variable>.
+        CALL TRANSFORMATION id SOURCE XML iv_data RESULT dobj = <variable>.
+      CATCH cx_transformation_error INTO x.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING val      = `XML_PARSE_ERROR - the type or the data of the pair does not fit`
+                    previous = x.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -3264,17 +3275,20 @@ DATA lt_candidate TYPE temp2.
     DATA lv_open TYPE i.
 
     " one pass over the text: every tag becomes a blank (so that
-    " `<td>a</td><td>b</td>` does not read as `ab`), and an unclosed `<`
+    " `<td>a</td><td>b</td>` does not read as `ab`), and an unclosed tag
     " takes the rest of the text with it. One regex, not a loop re-slicing
     " the remainder once per tag - that is quadratic over a long body, in
-    " the path that renders an HTML message for the box
+    " the path that renders an HTML message for the box. A tag starts with
+    " a letter, `/` or `!` after its `<` and holds no other `<`: a `<` of
+    " the text (`1 < 2<br>3`) ran to the `>` of the next tag and took the
+    " text between with it, and the cut below took everything after it
     result = val.
     result = replace( val   = result
-                      regex = `<[^>]*>`
+                      regex = `<[a-zA-Z/!][^<>]*>`
                       with  = ` `
                       occ   = 0 ) ##REGEX_POSIX.
-    lv_open = find( val = result
-                          sub = `<` ).
+    lv_open = find( val   = result
+                          regex = `<[a-zA-Z/!][^>]*$` ) ##REGEX_POSIX.
     IF lv_open >= 0.
       result = substring( val = result
                           len = lv_open ) && ` `.

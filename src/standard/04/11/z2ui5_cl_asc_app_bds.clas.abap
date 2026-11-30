@@ -314,19 +314,20 @@ CLASS z2ui5_cl_asc_app_bds IMPLEMENTATION.
     ENDIF.
 
     " without a key: the objects of the class that have documents
+    " - one more than is shown: only then are there more
     IF mv_object_key IS INITIAL.
       lt_key = z2ui5_cl_utk_util_context=>bds_list_keys( classname = mv_classname
                                                          classtype = mv_classtype
-                                                         max_rows  = mc_max_keys ).
+                                                         max_rows  = mc_max_keys + 1 ).
       CLEAR mt_key.
-      LOOP AT lt_key INTO lv_key.
+      LOOP AT lt_key INTO lv_key TO mc_max_keys.
         CLEAR ls_key.
         ls_key-value = lv_key.
         INSERT ls_key INTO TABLE mt_key.
       ENDLOOP.
       IF mt_key IS INITIAL.
         client->message_toast_display( |No object of { mv_classname } has documents| ).
-      ELSEIF lines( mt_key ) >= mc_max_keys.
+      ELSEIF lines( lt_key ) > mc_max_keys.
         client->message_toast_display( |Only the first { mc_max_keys } objects are shown - enter an object key| ).
       ENDIF.
       RETURN.

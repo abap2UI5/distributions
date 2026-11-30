@@ -429,18 +429,22 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
 
   METHOD _csp_script_src_end.
 
-    " the characters a directive name is made of - a match with one of them
-    " right before or right after it is part of a longer name or host
-    CONSTANTS lc_name_chars TYPE string VALUE `abcdefghijklmnopqrstuvwxyz0123456789-`.
     DATA lv_char TYPE string.
     DATA lv_end TYPE i.
 
     result = -1.
+    " a directive starts the policy or follows a separator - a blank, the
+    " `;` between directives, the `,` between policies or the quote of a
+    " meta tag's content. Anything else is a source that only contains the
+    " name: a report-uri path `/csp/script-src`, a host
+    " `script-src.example.com`, which got the hash appended
     IF iv_hit > 0.
       lv_char = substring( val = iv_lower
                            off = iv_hit - 1
                            len = 1 ).
-      IF lv_char CO lc_name_chars.
+      IF NOT ( lv_char = ` ` OR lv_char = `;` OR lv_char = `,` OR lv_char = `"` OR lv_char = `'`
+          OR lv_char = z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
+          OR lv_char = z2ui5_cl_ui5_util_context=>cv_char_util_newline ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -460,11 +464,15 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       ENDCASE.
     ENDIF.
 
+    " ... and ends before a separator or the end - `script-src.example.com`
+    " is a host, `script-srcx` another name
     IF strlen( iv_lower ) > lv_end.
       lv_char = substring( val = iv_lower
                            off = lv_end
                            len = 1 ).
-      IF lv_char CO lc_name_chars.
+      IF NOT ( lv_char = ` ` OR lv_char = `;` OR lv_char = `,` OR lv_char = `"` OR lv_char = `'`
+          OR lv_char = z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
+          OR lv_char = z2ui5_cl_ui5_util_context=>cv_char_util_newline ).
         RETURN.
       ENDIF.
     ENDIF.
@@ -475,6 +483,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   METHOD _csp_directive_stop.
     DATA lv_semicolon TYPE i.
     DATA lv_quote TYPE i.
+    DATA lv_comma TYPE i.
 
     result = strlen( iv_lower ).
     lv_semicolon = find( val = iv_lower
@@ -488,6 +497,15 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
                            off = iv_off ).
     IF lv_quote >= 0 AND lv_quote < result.
       result = lv_quote.
+    ENDIF.
+    " a header may carry several policies, separated by a comma - the
+    " directive ends there too, or the hash went into the next policy and
+    " the first one, which the browser enforces as well, had none
+    lv_comma = find( val = iv_lower
+                           sub = `,`
+                           off = iv_off ).
+    IF lv_comma >= 0 AND lv_comma < result.
+      result = lv_comma.
     ENDIF.
 
   ENDMETHOD.

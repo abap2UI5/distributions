@@ -41,13 +41,16 @@ CLASS z2ui5_cl_asc_app_select DEFINITION PUBLIC.
     "! The WHERE clause of a filter for a table - with the conditions on its
     "! fields only: the select-options are bound to the view, so their names
     "! come from the browser, and a name that is no field of the table made
-    "! the dynamic SELECT dump.
+    "! the dynamic SELECT dump. Raises z2ui5_cx_utk_util_error when the
+    "! fields of the table cannot be read - never an empty clause instead.
     CLASS-METHODS get_where
       IMPORTING
         tabname       TYPE clike
         filter        TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
       RETURNING
-        VALUE(result) TYPE string.
+        VALUE(result) TYPE string
+      RAISING
+        z2ui5_cx_utk_util_error.
 
     "! maintain mode: Go pressed (check_confirmed), the table and its filter
     METHODS result
@@ -102,7 +105,10 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
 
         lt_comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( tabname ).
       CATCH cx_root.
-        RETURN.
+        " fail closed: an empty WHERE clause would select the whole table
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val = |The fields of { tabname } cannot be read - the selection cannot be applied|.
     ENDTRY.
 
 

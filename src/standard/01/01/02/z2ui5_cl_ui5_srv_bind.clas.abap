@@ -278,7 +278,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
   METHOD impl_name.
 
     DATA ls_memo TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
-    DATA temp98 TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
+    DATA temp100 TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
     READ TABLE mt_impl_names INTO ls_memo WITH TABLE KEY ref = ir_ref.
     IF sy-subrc = 0.
       result = ls_memo-name.
@@ -286,10 +286,10 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     ENDIF.
 
     result = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( ir_ref ).
-    CLEAR temp98.
-    temp98-ref = ir_ref.
-    temp98-name = result.
-    INSERT temp98 INTO TABLE mt_impl_names.
+    CLEAR temp100.
+    temp100-ref = ir_ref.
+    temp100-name = result.
+    INSERT temp100 INTO TABLE mt_impl_names.
 
   ENDMETHOD.
 
@@ -342,8 +342,8 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_raise_window.
-    DATA temp99 TYPE string.
-    DATA lv_reason LIKE temp99.
+    DATA temp101 TYPE string.
+    DATA lv_reason LIKE temp101.
 
     " the window is the order of the rows the browser holds (a list of row
     " numbers) - it needs a table with row numbers to write a delta to (a
@@ -351,19 +351,31 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " itself (the omit_initial filter would see a window instead of the
     " table)
     IF ms_config-window <= 0.
+      " ... and the other order: a window bound in this render, then the
+      " same table with omit_initial or json. adopt_new_options took the
+      " option over, and the serializer's filter road (which runs before
+      " the window's) wrote the table without its /__WINDOW/ - the browser
+      " fell back to a plain list for the rest of the session
+      IF mr_attri->bind = abap_true AND mr_attri->window_size > 0
+          AND ( ms_config-custom_filter IS BOUND OR ms_config-check_json = abap_true ).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val = |Binding Error - '{ mr_attri->name }' is bound with window_bind_tab( ); | &&
+                  |omit_initial and json do not apply to a window.|.
+      ENDIF.
       RETURN.
     ENDIF.
 
     IF mr_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
-      temp99 = `it is no internal table`.
+      temp101 = `it is no internal table`.
     ELSEIF mr_attri->check_json = abap_true.
-      temp99 = `it is bound with json = abap_true elsewhere`.
+      temp101 = `it is bound with json = abap_true elsewhere`.
     ELSEIF mr_attri->custom_filter IS BOUND.
-      temp99 = `it is bound with omit_initial elsewhere`.
+      temp101 = `it is bound with omit_initial elsewhere`.
     ELSE.
-      CLEAR temp99.
+      CLEAR temp101.
     ENDIF.
-    lv_reason = temp99.
+    lv_reason = temp101.
     IF lv_reason IS INITIAL AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( val ) = abap_false.
       lv_reason = `it is no STANDARD table`.
     ENDIF.
@@ -515,12 +527,12 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " options without a word, which the _bind( ) doc does not promise.
     " check_json stays with the cell
     " and has no effect there - a property of the table's rows, see the doc
-    DATA temp100 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    CLEAR temp100.
-    temp100-path_only = abap_true.
-    temp100-custom_filter = config-custom_filter.
+    DATA temp102 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    CLEAR temp102.
+    temp102-path_only = abap_true.
+    temp102-custom_filter = config-custom_filter.
     result = bind_attri( val    = config-tab
-                         config = temp100 ).
+                         config = temp102 ).
     ms_config = config.
 
     result = bind_tab_cell( iv_name = result

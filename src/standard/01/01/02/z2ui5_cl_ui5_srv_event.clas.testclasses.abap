@@ -955,6 +955,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp89 TYPE string_table.
     DATA temp91 TYPE string_table.
     DATA temp93 TYPE string_table.
+    DATA temp95 TYPE string_table.
+    DATA temp97 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     CLEAR temp87.
@@ -1000,37 +1002,55 @@ CLASS ltcl_test IMPLEMENTATION.
                              val      = z2ui5_if_client=>cs_event-bind_element
                              t_arg    = temp93 ) ).
 
+    " the expression-binding spelling ${/MT_TAB}: the path without its `$`,
+    " quoted in a view handler like any other path
+    CLEAR temp95.
+    INSERT `3` INTO TABLE temp95.
+    INSERT `${/MT_TAB}` INTO TABLE temp95.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `["BIND_ELEMENT","MAIN","3","/MT_TAB"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-bind_element
+                             t_arg    = temp95 ) ).
+    CLEAR temp97.
+    INSERT `3` INTO TABLE temp97.
+    INSERT `${/MT_TAB}` INTO TABLE temp97.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `.eF('BIND_ELEMENT', 'MAIN', '3', '/MT_TAB')`
+        act = lo_event->get_event_client( val   = z2ui5_if_client=>cs_event-bind_element
+                                          t_arg = temp97 ) ).
+
   ENDMETHOD.
 
   METHOD json_view_param.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp95 TYPE string_table.
-    DATA temp97 TYPE string_table.
+    DATA temp99 TYPE string_table.
+    DATA temp101 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " a concrete view fills the slot at position 2, the default main view
     " keeps it empty (cross-view resolveById on the frontend)
-    CLEAR temp95.
-    INSERT `demoPanel` INTO TABLE temp95.
-    INSERT `setExpanded` INTO TABLE temp95.
-    INSERT `X` INTO TABLE temp95.
+    CLEAR temp99.
+    INSERT `demoPanel` INTO TABLE temp99.
+    INSERT `setExpanded` INTO TABLE temp99.
+    INSERT `X` INTO TABLE temp99.
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_BY_ID","demoPanel","POPOVER","setExpanded","X"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-control_by_id
                              view     = z2ui5_if_client=>cs_view-popover
-                             t_arg    = temp95 ) ).
+                             t_arg    = temp99 ) ).
 
-    CLEAR temp97.
-    INSERT `demoPanel` INTO TABLE temp97.
-    INSERT `setExpanded` INTO TABLE temp97.
-    INSERT `X` INTO TABLE temp97.
+    CLEAR temp101.
+    INSERT `demoPanel` INTO TABLE temp101.
+    INSERT `setExpanded` INTO TABLE temp101.
+    INSERT `X` INTO TABLE temp101.
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_BY_ID","demoPanel","","setExpanded","X"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-control_by_id
-                             t_arg    = temp97 ) ).
+                             t_arg    = temp101 ) ).
 
     " no arguments at all: the view still lands in its slot, behind an
     " empty id - an INSERT at index 2 alone is a no-op on an empty table
@@ -1049,174 +1069,174 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD json_empty_args.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp99 TYPE string_table.
+    DATA temp103 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " an empty argument between filled ones keeps its position, trailing
     " empties are dropped - same contract as the JS form (get_t_arg)
-    CLEAR temp99.
-    INSERT `demoPanel` INTO TABLE temp99.
-    INSERT `setExpanded` INTO TABLE temp99.
-    INSERT `` INTO TABLE temp99.
+    CLEAR temp103.
+    INSERT `demoPanel` INTO TABLE temp103.
+    INSERT `setExpanded` INTO TABLE temp103.
+    INSERT `` INTO TABLE temp103.
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_BY_ID","demoPanel","","setExpanded"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-control_by_id
-                             t_arg    = temp99 ) ).
+                             t_arg    = temp103 ) ).
 
   ENDMETHOD.
 
   METHOD json_object_arg.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp101 TYPE string_table.
+    DATA temp105 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " a JSON object argument (e.g. the STORE_DATA payload) is embedded as
     " real JSON, so the frontend receives a ready-to-use object after one
     " JSON.parse of the whole array
-    CLEAR temp101.
-    INSERT `{"KEY":"K1"}` INTO TABLE temp101.
+    CLEAR temp105.
+    INSERT `{"KEY":"K1"}` INTO TABLE temp105.
     cl_abap_unit_assert=>assert_equals(
         exp = `["STORE_DATA",{"KEY":"K1"}]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-store_data
-                             t_arg    = temp101 ) ).
+                             t_arg    = temp105 ) ).
 
   ENDMETHOD.
 
   METHOD json_placeholder_stays_string.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp103 TYPE string_table.
+    DATA temp107 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " a message-template placeholder only looks like JSON - it fails the
     " parse and stays a plain string, like the frontend fallback produced
-    CLEAR temp103.
-    INSERT `MESSAGE_TOAST` INTO TABLE temp103.
-    INSERT `show` INTO TABLE temp103.
-    INSERT `{0} Pressed` INTO TABLE temp103.
+    CLEAR temp107.
+    INSERT `MESSAGE_TOAST` INTO TABLE temp107.
+    INSERT `show` INTO TABLE temp107.
+    INSERT `{0} Pressed` INTO TABLE temp107.
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_GLOBAL","MESSAGE_TOAST","show","{0} Pressed"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-control_global
-                             t_arg    = temp103 ) ).
+                             t_arg    = temp107 ) ).
 
   ENDMETHOD.
 
   METHOD json_escaping.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp105 TYPE string_table.
+    DATA temp109 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " quotes and backslashes in an argument are JSON-escaped by the ABAP
     " serializer - no hand-written escaping, no JS string literal to break
     " out of (the injection surface of the eF( ) string form)
-    CLEAR temp105.
-    INSERT `he said "hi" \ bye` INTO TABLE temp105.
+    CLEAR temp109.
+    INSERT `he said "hi" \ bye` INTO TABLE temp109.
     cl_abap_unit_assert=>assert_equals(
         exp = `["CLIPBOARD_COPY","he said \"hi\" \\ bye"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-clipboard_copy
-                             t_arg    = temp105 ) ).
+                             t_arg    = temp109 ) ).
 
   ENDMETHOD.
 
   METHOD json_start_timer_no_busy.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp107 TYPE string_table.
-    DATA temp109 TYPE string_table.
     DATA temp111 TYPE string_table.
+    DATA temp113 TYPE string_table.
+    DATA temp115 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " START_TIMER's optional third argument, the tick's check_no_busy: an
     " ABAP boolean as t_arg carries every boolean, `X` for abap_true, behind
     " the delay - where the frontend reads it (core/actions/ViewOps.js,
     " evStartTimer) ...
-    CLEAR temp107.
-    INSERT `TICK` INTO TABLE temp107.
-    INSERT `5000` INTO TABLE temp107.
-    INSERT `X` INTO TABLE temp107.
-    cl_abap_unit_assert=>assert_equals(
-        exp = `["START_TIMER","TICK","5000","X"]`
-        act = ltcl_json=>of( io_event = lo_event
-                             val      = z2ui5_if_client=>cs_event-start_timer
-                             t_arg    = temp107 ) ).
-
-    " ... abap_false is the empty string there, a trailing empty that is
-    " dropped, so the wire is the two-argument one every existing timer
-    " sends ...
-    CLEAR temp109.
-    INSERT `TICK` INTO TABLE temp109.
-    INSERT `5000` INTO TABLE temp109.
-    INSERT `` INTO TABLE temp109.
-    cl_abap_unit_assert=>assert_equals(
-        exp = `["START_TIMER","TICK","5000"]`
-        act = ltcl_json=>of( io_event = lo_event
-                             val      = z2ui5_if_client=>cs_event-start_timer
-                             t_arg    = temp109 ) ).
-
-    " ... and the roundtrip-free wire of a view attribute carries it alike
     CLEAR temp111.
     INSERT `TICK` INTO TABLE temp111.
     INSERT `5000` INTO TABLE temp111.
     INSERT `X` INTO TABLE temp111.
     cl_abap_unit_assert=>assert_equals(
+        exp = `["START_TIMER","TICK","5000","X"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-start_timer
+                             t_arg    = temp111 ) ).
+
+    " ... abap_false is the empty string there, a trailing empty that is
+    " dropped, so the wire is the two-argument one every existing timer
+    " sends ...
+    CLEAR temp113.
+    INSERT `TICK` INTO TABLE temp113.
+    INSERT `5000` INTO TABLE temp113.
+    INSERT `` INTO TABLE temp113.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `["START_TIMER","TICK","5000"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-start_timer
+                             t_arg    = temp113 ) ).
+
+    " ... and the roundtrip-free wire of a view attribute carries it alike
+    CLEAR temp115.
+    INSERT `TICK` INTO TABLE temp115.
+    INSERT `5000` INTO TABLE temp115.
+    INSERT `X` INTO TABLE temp115.
+    cl_abap_unit_assert=>assert_equals(
         exp = `.eF('START_TIMER', 'TICK', '5000', 'X')`
         act = lo_event->get_event_client( val   = z2ui5_if_client=>cs_event-start_timer
-                                          t_arg = temp111 ) ).
+                                          t_arg = temp115 ) ).
 
   ENDMETHOD.
 
   METHOD json_start_timer_repeat.
 
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
-    DATA temp113 TYPE string_table.
-    DATA temp115 TYPE string_table.
     DATA temp117 TYPE string_table.
+    DATA temp119 TYPE string_table.
+    DATA temp121 TYPE string_table.
     CREATE OBJECT lo_event TYPE z2ui5_cl_ui5_srv_event.
 
     " START_TIMER's optional fourth argument repeats the timer
     " (core/actions/ViewOps.js, evStartTimer reads it as args[4]). A repeat
     " without the no-busy flag keeps the empty third argument in its place -
     " only TRAILING empties are dropped ...
-    CLEAR temp113.
-    INSERT `TICK` INTO TABLE temp113.
-    INSERT `5000` INTO TABLE temp113.
-    INSERT `` INTO TABLE temp113.
-    INSERT `X` INTO TABLE temp113.
-    cl_abap_unit_assert=>assert_equals(
-        exp = `["START_TIMER","TICK","5000","","X"]`
-        act = ltcl_json=>of( io_event = lo_event
-                             val      = z2ui5_if_client=>cs_event-start_timer
-                             t_arg    = temp113 ) ).
-
-    " ... both flags together ...
-    CLEAR temp115.
-    INSERT `TICK` INTO TABLE temp115.
-    INSERT `5000` INTO TABLE temp115.
-    INSERT `X` INTO TABLE temp115.
-    INSERT `X` INTO TABLE temp115.
-    cl_abap_unit_assert=>assert_equals(
-        exp = `["START_TIMER","TICK","5000","X","X"]`
-        act = ltcl_json=>of( io_event = lo_event
-                             val      = z2ui5_if_client=>cs_event-start_timer
-                             t_arg    = temp115 ) ).
-
-    " ... and abap_false for both is the wire every one-shot timer sends
     CLEAR temp117.
     INSERT `TICK` INTO TABLE temp117.
     INSERT `5000` INTO TABLE temp117.
     INSERT `` INTO TABLE temp117.
-    INSERT `` INTO TABLE temp117.
+    INSERT `X` INTO TABLE temp117.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `["START_TIMER","TICK","5000","","X"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-start_timer
+                             t_arg    = temp117 ) ).
+
+    " ... both flags together ...
+    CLEAR temp119.
+    INSERT `TICK` INTO TABLE temp119.
+    INSERT `5000` INTO TABLE temp119.
+    INSERT `X` INTO TABLE temp119.
+    INSERT `X` INTO TABLE temp119.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `["START_TIMER","TICK","5000","X","X"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-start_timer
+                             t_arg    = temp119 ) ).
+
+    " ... and abap_false for both is the wire every one-shot timer sends
+    CLEAR temp121.
+    INSERT `TICK` INTO TABLE temp121.
+    INSERT `5000` INTO TABLE temp121.
+    INSERT `` INTO TABLE temp121.
+    INSERT `` INTO TABLE temp121.
     cl_abap_unit_assert=>assert_equals(
         exp = `["START_TIMER","TICK","5000"]`
         act = ltcl_json=>of( io_event = lo_event
                              val      = z2ui5_if_client=>cs_event-start_timer
-                             t_arg    = temp117 ) ).
+                             t_arg    = temp121 ) ).
 
   ENDMETHOD.
 

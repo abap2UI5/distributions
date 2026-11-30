@@ -53,6 +53,13 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
+    "! whether the session is stateful at the END of this roundtrip: what a
+    "! set_session_stateful( ) of this request switched it to, else what the
+    "! request found (z2ui5_cl_ui5_handler->mv_session_sticky)
+    METHODS check_sticky_at_end
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     METHODS prepare_app_stack
       IMPORTING
         val           TYPE z2ui5_if_ui5_types=>ty_s_next-o_app_leave
@@ -394,7 +401,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_system_startup.
-    DATA temp38 TYPE REF TO z2ui5_if_app.
+    DATA temp41 TYPE REF TO z2ui5_if_app.
 
     CREATE OBJECT result EXPORTING VAL = mo_handler.
 
@@ -402,15 +409,15 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     result->ms_actual-check_on_navigated = abap_true.
     result->mo_app->mo_app               = z2ui5_cl_ui5_app_start=>factory( ).
 
-    temp38 ?= result->mo_app->mo_app.
-    temp38->id_draft = result->mo_app->ms_draft-id.
+    temp41 ?= result->mo_app->mo_app.
+    temp41->id_draft = result->mo_app->ms_draft-id.
 
   ENDMETHOD.
 
   METHOD messages_queued.
 
-    DATA temp39 LIKE LINE OF ms_next-s_action-t_custom.
-    DATA lr_action LIKE REF TO temp39.
+    DATA temp42 LIKE LINE OF ms_next-s_action-t_custom.
+    DATA lr_action LIKE REF TO temp42.
           DATA lv_name TYPE string.
     LOOP AT ms_next-s_action-t_custom REFERENCE INTO lr_action.
       TRY.
@@ -461,6 +468,18 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD check_sticky_at_end.
+      DATA temp1 TYPE xsdboolean.
+
+    IF ms_next-s_stateful-switched = abap_true.
+      temp1 = boolc( ms_next-s_stateful-active = 1 ).
+      result = temp1.
+      RETURN.
+    ENDIF.
+    result = mo_handler->mv_session_sticky.
+
+  ENDMETHOD.
+
   METHOD prepare_app_stack.
 
     " The leaving app's declarative timer (client->timer_set) ends with the
@@ -470,13 +489,17 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " unless that app declares one of its own (check_timer_end, carried
     " across every hop of the request)
     DATA lv_timer_end TYPE abap_bool.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    DATA lv_on_stack TYPE abap_bool.
+    DATA temp3 TYPE xsdboolean.
     DATA lv_minted LIKE abap_false.
-    DATA temp40 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
+          DATA temp4 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
+    DATA temp43 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
     DATA ls_front LIKE LINE OF ms_next-t_action_front.
     DATA lo_frontend TYPE REF TO z2ui5_cl_ui5_frontend.
-    temp1 = boolc( ms_next-check_timer_end = abap_true OR mo_app->ms_timer_sent IS NOT INITIAL ).
-    lv_timer_end = temp1.
+    temp2 = boolc( ms_next-check_timer_end = abap_true OR mo_app->ms_timer_sent IS NOT INITIAL ).
+    lv_timer_end = temp2.
     CLEAR mo_app->ms_timer_sent.
 
     mo_app->db_save( ).
@@ -489,8 +512,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    IF check_call = abap_true AND val->id_draft IS NOT INITIAL
-        AND check_draft_on_stack( val->id_draft ) = abap_true.
+    temp3 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    lv_on_stack = temp3.
+    IF lv_on_stack = abap_true.
       CLEAR val->id_draft.
     ENDIF.
 
@@ -515,6 +539,14 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
       " session that outlived it) running as a fresh instance
       TRY.
           result->mo_app = z2ui5_cl_ui5_app_cont=>db_load_by_app( val ).
+          " the draft's sticky flag holds only while the session is
+          " stateful, as on the two other loads (factory_by_frontend,
+          " factory_first_start): a callee that switched the session off
+          " before its leave brought a caller back that still said sticky -
+          " no draft written, a handler kept in an ending session, and the
+          " next click a NO_DRAFT_ENTRY
+          temp4 = boolc( result->mo_app->mv_check_sticky = abap_true AND check_sticky_at_end( ) = abap_true ).
+          result->mo_app->mv_check_sticky = temp4.
           result->mv_stack_loaded = abap_true.
         CATCH cx_root.
           result->mo_app->mo_app = val.
@@ -567,6 +599,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     IF lv_minted = abap_true AND result->mo_app->mo_app = mo_app->mo_app.
       result->mo_app->ms_timer = mo_app->ms_timer.
     ENDIF.
+    " ... and an instance that already ran (nav_app_call( me ), a caller
+    " called back) is no first roundtrip in its new container either:
+    " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
+    " fresh container started with the latch down - the init block ran
+    " again and reset the app's data and the user's input
+    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true OR lv_on_stack = abap_true ).
+    result->mo_app->mv_check_initialized = temp5.
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box
@@ -591,11 +630,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " view of its own (a popup-as-app). Its DISPLAYS do not: they describe
     " the screen being replaced. The called app's own displays still win
     " over a carried destroy through slot_reset( ).
-    CLEAR temp40.
+    CLEAR temp43.
     LOOP AT ms_next-t_action_front INTO ls_front WHERE method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
-      INSERT ls_front INTO TABLE temp40.
+      INSERT ls_front INTO TABLE temp43.
     ENDLOOP.
-    result->ms_next-t_action_front = temp40.
+    result->ms_next-t_action_front = temp43.
 
     " The two standalone slots (POPUP/POPOVER) die on every app switch - they
     " live OUTSIDE the MAIN control tree, so they do not fall with the page

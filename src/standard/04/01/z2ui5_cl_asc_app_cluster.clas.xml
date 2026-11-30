@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_APP_CLUSTER</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Table maintenance - view cluster</DESCRIPT>
+    <DESCRIPT>System cockpit - view cluster</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
