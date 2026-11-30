@@ -31,7 +31,6 @@ CLASS z2ui5_cl_utk_app_smp_17 IMPLEMENTATION.
         DATA temp3 TYPE ty_tab.
         DATA lt3 LIKE temp3.
           FIELD-SYMBOLS <temp4> LIKE LINE OF lt3.
-          DATA temp5 LIKE sy-tabix.
         DATA temp6 TYPE abap_bool.
 
     IF client->check_on_init( ) IS NOT INITIAL.
@@ -116,6 +115,11 @@ CLASS z2ui5_cl_utk_app_smp_17 IMPLEMENTATION.
       WHEN `POPUP_CONFIRMED`.
 
         lr = client->get( )-r_event_data.
+        " the event without rows - nothing chosen, nothing to show
+        IF lr IS NOT BOUND.
+          client->message_box_display( `No row selected` ).
+          RETURN.
+        ENDIF.
 
         ASSIGN lr->* TO <t>.
 
@@ -125,12 +129,10 @@ CLASS z2ui5_cl_utk_app_smp_17 IMPLEMENTATION.
 
         IF mv_multiselect = abap_false.
 
-
-          temp5 = sy-tabix.
           READ TABLE lt3 INDEX 1 ASSIGNING <temp4>.
-          sy-tabix = temp5.
           IF sy-subrc <> 0.
-            ASSERT 1 = 0.
+            client->message_box_display( `No row selected` ).
+            RETURN.
           ENDIF.
           client->message_box_display( |callback after popup to select: { <temp4>-title }| ).
 

@@ -183,7 +183,7 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
         )->tag( `Button`
         )->a( n = `text` v = `Save`
         )->a( n = `press` v = client->_event( `DB_SAVE` )
-        )->a( n = `type` v = `Success`
+        )->a( n = `type` v = `Emphasized`
         )->a( n = `icon` v = `sap-icon://save` ).
 
     client->popup_display( popup->stringify( ) ).

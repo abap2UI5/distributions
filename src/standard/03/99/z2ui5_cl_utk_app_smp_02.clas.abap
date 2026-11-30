@@ -110,53 +110,31 @@ CLASS z2ui5_cl_utk_app_smp_02 IMPLEMENTATION.
 
   METHOD call_search.
 
-    DATA lt_arg TYPE string_table.
-    DATA temp3 TYPE string.
-    FIELD-SYMBOLS <temp1> LIKE LINE OF lt_arg.
-    DATA temp2 LIKE sy-tabix.
-    DATA search_field LIKE temp3.
-    DATA temp4 TYPE string.
-    FIELD-SYMBOLS <temp3> LIKE LINE OF lt_arg.
-    DATA temp6 LIKE sy-tabix.
-    DATA search_table LIKE temp4.
+    DATA lt_arg       TYPE string_table.
+    DATA search_field TYPE string.
+    DATA search_table TYPE string.
     DATA temp5 LIKE REF TO ms_usr01.
-DATA temp7 TYPE string.
+    DATA temp7 TYPE string.
+
+    " field and table come with the event - without them there is nothing
+    " to open the search help for
     lt_arg = client->get( )-t_event_arg.
-
-    CLEAR temp3.
-
-
-    temp2 = sy-tabix.
-    READ TABLE lt_arg INDEX 1 ASSIGNING <temp1>.
-    sy-tabix = temp2.
+    READ TABLE lt_arg INDEX 1 INTO search_field.
     IF sy-subrc <> 0.
-      ASSERT 1 = 0.
+      RETURN.
     ENDIF.
-    temp3 = <temp1>.
-
-    search_field = temp3.
-
-    CLEAR temp4.
-
-
-    temp6 = sy-tabix.
-    READ TABLE lt_arg INDEX 2 ASSIGNING <temp3>.
-    sy-tabix = temp6.
+    READ TABLE lt_arg INDEX 2 INTO search_table.
     IF sy-subrc <> 0.
-      ASSERT 1 = 0.
+      RETURN.
     ENDIF.
-    temp4 = <temp3>.
-
-    search_table = temp4.
-
 
     GET REFERENCE OF ms_usr01 INTO temp5.
 
-temp7 = ms_usr01-spld.
-client->nav_app_call( z2ui5_cl_utk_pop_shlp=>factory( i_table = search_table
-                                                             i_fname = search_field
-                                                             i_value = temp7
-                                                             i_data  = temp5 ) ).
+    temp7 = ms_usr01-spld.
+    client->nav_app_call( z2ui5_cl_utk_pop_shlp=>factory( i_table = search_table
+                                                          i_fname = search_field
+                                                          i_value = temp7
+                                                          i_data  = temp5 ) ).
 
   ENDMETHOD.
 

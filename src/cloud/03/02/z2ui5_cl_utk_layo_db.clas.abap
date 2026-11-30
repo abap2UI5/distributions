@@ -171,8 +171,9 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_utk1 INTO @result
-      WHERE guid = @lv_guid ##SUBRC_OK.
+    SELECT SINGLE * FROM z2ui5_utk1
+      WHERE guid = @lv_guid
+      INTO @result ##SUBRC_OK.
 
   ENDMETHOD.
 
@@ -199,7 +200,7 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
-    SELECT * FROM z2ui5_utk1 INTO TABLE @result
+    SELECT * FROM z2ui5_utk1
       WHERE guid          IN @guid
         AND layout        IN @layout
         AND control       IN @lt_control
@@ -210,7 +211,8 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
         AND screen_format IN @format
         AND uname         IN @uname
         AND owner         IN @owner
-      ORDER BY PRIMARY KEY ##SUBRC_OK.
+      ORDER BY PRIMARY KEY
+      INTO TABLE @result ##SUBRC_OK.
 
   ENDMETHOD.
 
@@ -287,10 +289,10 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
     " the table by the type of its row - a renamed installation has another
     " name for it
     lo_type = cl_abap_typedescr=>describe_by_data( ls_head ).
-    z2ui5_cl_utk_pop_show_tr=>add_data_to_tranport( ir_data      = REF #( lt_head )
-                                                    iv_tabname   = lo_type->get_relative_name( )
-                                                    is_transport = transport
-                                                    iv_commit    = iv_commit ).
+    z2ui5_cl_utk_pop_show_tr=>add_data_to_transport( ir_data      = REF #( lt_head )
+                                                     iv_tabname   = lo_type->get_relative_name( )
+                                                     is_transport = transport
+                                                     iv_commit    = iv_commit ).
 
   ENDMETHOD.
 

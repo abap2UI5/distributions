@@ -54,6 +54,15 @@ CLASS z2ui5_cl_utk_pop_show_tr DEFINITION
     "!                       abap_false leaves the COMMIT WORK to the
     "!                       caller - a caller that writes the rows itself
     "!                       commits both together, or rolls both back
+    CLASS-METHODS add_data_to_transport
+      IMPORTING
+        ir_data      TYPE REF TO data
+        iv_tabname   TYPE string
+        is_transport TYPE z2ui5_cl_utk_util_context=>ty_s_transport
+        iv_commit    TYPE abap_bool DEFAULT abap_true.
+
+    "! deprecated - the misspelled former name of add_data_to_transport( ),
+    "! kept for callers that still use it (abap-cloud-gui)
     CLASS-METHODS add_data_to_tranport
       IMPORTING
         ir_data      TYPE REF TO data
@@ -224,7 +233,7 @@ CLASS z2ui5_cl_utk_pop_show_tr IMPLEMENTATION.
 
         " the request and task come from what was offered, not from the
         " bound row: a crafted request could otherwise name any task, and
-        " add_data_to_tranport( ) records on it
+        " add_data_to_transport( ) records on it
         READ TABLE mt_data WITH KEY selkz = abap_true TRANSPORTING NO FIELDS.
         IF sy-subrc = 0.
           lv_index = sy-tabix.
@@ -280,6 +289,15 @@ CLASS z2ui5_cl_utk_pop_show_tr IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD add_data_to_tranport.
+
+    add_data_to_transport( ir_data      = ir_data
+                           iv_tabname   = iv_tabname
+                           is_transport = is_transport
+                           iv_commit    = iv_commit ).
+
+  ENDMETHOD.
+
+  METHOD add_data_to_transport.
 
     IF is_transport-locl = abap_true.
       RETURN.

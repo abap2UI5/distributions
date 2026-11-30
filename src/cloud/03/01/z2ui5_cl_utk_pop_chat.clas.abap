@@ -326,7 +326,7 @@ CLASS z2ui5_cl_utk_pop_chat IMPLEMENTATION.
     content->ele( `HBox`
         )->a( n = `alignItems` v = `End`
         )->a( n = `class`      v = `sapUiSmallMarginTop`
-        )->tag( `TextArea`
+        )->ele( `TextArea`
             )->a( n = `value`       v = client->_bind( mv_input )
             )->a( n = `rows`        v = `3`
             )->a( n = `width`       v = `100%`

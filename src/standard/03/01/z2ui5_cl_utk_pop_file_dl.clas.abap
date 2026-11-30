@@ -186,6 +186,7 @@ CLASS z2ui5_cl_utk_pop_file_dl IMPLEMENTATION.
 
     CASE client->get( )-event.
 
+      " abap2ui5lint-disable-next-line handler-without-event -- raised by the start_timer follow-up action of download( )
       WHEN `CALLBACK_DOWNLOAD`.
         check_downloaded = abap_true.
         client->popup_destroy( ).

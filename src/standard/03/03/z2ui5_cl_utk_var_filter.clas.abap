@@ -352,6 +352,7 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
       DATA ls_range TYPE z2ui5_cl_utk_pop_range=>ty_s_result.
       DATA temp15 TYPE REF TO z2ui5_cl_utk_var_pop_read.
       DATA ls_value TYPE z2ui5_cl_utk_var_pop_read=>ty_s_result.
+      DATA ls_result LIKE ms_result.
     li_prev = client->get_app_prev( ).
 
 
@@ -389,9 +390,13 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
       ls_value = temp15->result( ).
       IF ls_value-check_confirmed = abap_true.
+        " parsed into a copy - a parse that fails halfway must not leave
+        " the selection half overwritten
+        ls_result = ms_result.
         TRY.
             z2ui5_cl_utk_util_context=>xml_parse( EXPORTING xml = ls_value-s_variant-data
-                                             IMPORTING any = ms_result ).
+                                             IMPORTING any = ls_result ).
+            ms_result = ls_result.
           CATCH cx_root ##NO_HANDLER.
             " a variant that no longer fits the selection - the selection stays
         ENDTRY.

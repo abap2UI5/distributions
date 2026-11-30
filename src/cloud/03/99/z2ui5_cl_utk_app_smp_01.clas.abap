@@ -109,42 +109,21 @@ CLASS z2ui5_cl_utk_app_smp_01 IMPLEMENTATION.
 
   METHOD call_f4.
 
-    DATA lt_arg TYPE string_table.
-    DATA temp3 TYPE string.
-    FIELD-SYMBOLS <temp1> LIKE LINE OF lt_arg.
-    DATA temp2 LIKE sy-tabix.
-    DATA f4_field LIKE temp3.
-    DATA temp4 TYPE string.
-    FIELD-SYMBOLS <temp3> LIKE LINE OF lt_arg.
-    DATA temp5 LIKE sy-tabix.
-    DATA f4_table LIKE temp4.
+    DATA lt_arg   TYPE string_table.
+    DATA f4_field TYPE string.
+    DATA f4_table TYPE string.
+
+    " field and table come with the event - without them there is nothing
+    " to open the value help for
     lt_arg = client->get( )-t_event_arg.
-
-    CLEAR temp3.
-
-
-    temp2 = sy-tabix.
-    READ TABLE lt_arg INDEX 1 ASSIGNING <temp1>.
-    sy-tabix = temp2.
+    READ TABLE lt_arg INDEX 1 INTO f4_field.
     IF sy-subrc <> 0.
-      ASSERT 1 = 0.
+      RETURN.
     ENDIF.
-    temp3 = <temp1>.
-
-    f4_field = temp3.
-
-    CLEAR temp4.
-
-
-    temp5 = sy-tabix.
-    READ TABLE lt_arg INDEX 2 ASSIGNING <temp3>.
-    sy-tabix = temp5.
+    READ TABLE lt_arg INDEX 2 INTO f4_table.
     IF sy-subrc <> 0.
-      ASSERT 1 = 0.
+      RETURN.
     ENDIF.
-    temp4 = <temp3>.
-
-    f4_table = temp4.
 
     " the tag names the field the value help is for - get_nav_tag( ) returns
     " it when the popup has left

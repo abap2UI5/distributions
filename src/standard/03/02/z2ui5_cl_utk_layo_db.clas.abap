@@ -292,10 +292,10 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
     " name for it
     lo_type = cl_abap_typedescr=>describe_by_data( ls_head ).
     GET REFERENCE OF lt_head INTO temp2.
-z2ui5_cl_utk_pop_show_tr=>add_data_to_tranport( ir_data      = temp2
-                                                    iv_tabname   = lo_type->get_relative_name( )
-                                                    is_transport = transport
-                                                    iv_commit    = iv_commit ).
+z2ui5_cl_utk_pop_show_tr=>add_data_to_transport( ir_data      = temp2
+                                                     iv_tabname   = lo_type->get_relative_name( )
+                                                     is_transport = transport
+                                                     iv_commit    = iv_commit ).
 
   ENDMETHOD.
 

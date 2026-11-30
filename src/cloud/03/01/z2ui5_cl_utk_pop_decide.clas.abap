@@ -197,15 +197,16 @@ CLASS z2ui5_cl_utk_pop_decide IMPLEMENTATION.
         lv_number = substring( val = lv_event
                                      off = strlen( cv_event_option ) ).
         " only a button of the popup - the event comes from the browser; a
-        " number of more than four digits is none and overflowed CONV i
+        " number of more than four digits is none and overflowed CONV i;
+        " checked before the conversion, which dumps on a non-number
+        IF lv_number CN `0123456789` OR strlen( lv_number ) > 4.
+          RETURN.
+        ENDIF.
 
         temp24 = lv_number.
 
         temp3 = lv_number.
-        IF    lv_number CN `0123456789`
-           OR strlen( lv_number ) > 4
-           OR temp24 < 1
-           OR temp3 > lines( options ).
+        IF temp24 < 1 OR temp3 > lines( options ).
           RETURN.
         ENDIF.
         answer = lv_number.

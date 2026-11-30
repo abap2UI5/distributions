@@ -115,7 +115,7 @@ CLASS z2ui5_cl_utk_app_smp_25 IMPLEMENTATION.
 
             lv_dummy = 1 / 0 ##NEEDED.
 
-          CATCH cx_root INTO lx.
+          CATCH cx_root INTO lx ##NO_HANDLER.
         ENDTRY.
         client->nav_app_call( z2ui5_cl_utk_pop_popover=>factory( i_messages   = lx
                                                                   i_open_by_id = `btnException` ) ).

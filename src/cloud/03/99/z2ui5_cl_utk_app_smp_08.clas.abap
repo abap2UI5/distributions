@@ -97,7 +97,7 @@ CLASS z2ui5_cl_utk_app_smp_08 IMPLEMENTATION.
 
             lv_dummy = 1 / 0.
 
-          CATCH cx_root INTO lx.
+          CATCH cx_root INTO lx ##NO_HANDLER.
         ENDTRY.
 
         lo_app = z2ui5_cl_utk_pop_error=>factory( lx ).

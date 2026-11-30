@@ -32,8 +32,8 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
         VALUE(result) TYPE abap_bool.
 
     "! deletes a variant of the current user. A variant saved for every user
-    "! (no user) is left: the table does not say who saved it, so nobody
-    "! could be told from everybody else
+    "! (no user) is left: it is shared, and the popup offers no deletion of
+    "! a shared variant even to its owner (OWNER of the row)
     CLASS-METHODS db_delete
       IMPORTING
         uuid          TYPE z2ui5_utk_s_var_head-uuid

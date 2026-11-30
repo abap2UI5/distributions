@@ -295,14 +295,13 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
   METHOD get_selected.
 
     DATA lv_index TYPE i.
-    DATA temp2 LIKE sy-subrc.
     FIELD-SYMBOLS <ls_db> TYPE z2ui5_utk_s_var_head.
+    " sy-tabix is undefined when no row is selected - only a hit counts
     READ TABLE mt_variant WITH KEY selkz = abap_true TRANSPORTING NO FIELDS.
-    temp2 = sy-tabix.
-    lv_index = temp2.
-    IF lv_index <= 0.
+    IF sy-subrc <> 0.
       RETURN.
     ENDIF.
+    lv_index = sy-tabix.
 
     READ TABLE mt_variant_db INDEX lv_index ASSIGNING <ls_db>.
     IF <ls_db> IS ASSIGNED.

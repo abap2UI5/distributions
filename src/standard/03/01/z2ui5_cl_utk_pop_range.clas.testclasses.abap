@@ -14,9 +14,6 @@ ENDCLASS.
 
 
 CLASS ltcl_client IMPLEMENTATION.
-  METHOD z2ui5_if_client~_event_client.
-    RETURN. " todo, implement method
-  ENDMETHOD.
   METHOD z2ui5_if_client~timer_stop.
     RETURN. " todo, implement method
   ENDMETHOD.
