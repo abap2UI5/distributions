@@ -13,7 +13,7 @@
 //   src/cloud      ABAP Cloud
 //                  each with one folder per component (COMPONENTS below):
 //                  01 abap2UI5, 02 custom-controls, 03 ui-toolkit,
-//                  04 system-cockpit, 05 sql-console, 06 pdf-forms -
+//                  04 system-cockpit -
 //                  src/ of that repository
 //   upstream/      what a rename needs of abap2UI5's tooling (its rename
 //                  config, rename-literal-gate, tools/bsp_rename), LICENSE and
@@ -66,8 +66,7 @@ const OLD = "z2ui5";
 export const VARIANTS = { standard: "Standard ABAP from 7.02", cloud: "ABAP Cloud" };
 // what a delivery holds: the folder below src/<variant> (and below src/ of a
 // delivery, so the package <package>_<folder>), the repository and the branch
-// its src/ is taken from per variant, and the folders of that src/ a variant
-// leaves out (omit). A delivery needs no new syntax, so the
+// its src/ is taken from per variant. A delivery needs no new syntax, so the
 // downported sources (702) serve every Standard ABAP system; the addons
 // have no cloud branch, their main is ABAP Cloud
 export const COMPONENTS = [
@@ -75,11 +74,6 @@ export const COMPONENTS = [
   { id: "custom-controls", folder: "02", repository: "abap2UI5-addons/custom-controls", branch: { standard: "702", cloud: "main" } },
   { id: "ui-toolkit", folder: "03", repository: "abap2UI5-addons/ui-toolkit", branch: { standard: "702", cloud: "main" } },
   { id: "system-cockpit", folder: "04", repository: "abap2UI5-addons/app-system-cockpit", branch: { standard: "702", cloud: "main" } },
-  // src/02 of sql-console is the native SQL console (ADBC, EXEC SQL): Standard
-  // ABAP only by design, its own cloud check excludes it; its 702 branch
-  // comes without it
-  { id: "sql-console", folder: "05", repository: "abap2UI5-addons/app-sql-console", branch: { standard: "702", cloud: "main" }, omit: { cloud: ["02"] } },
-  { id: "pdf-forms", folder: "06", repository: "abap2UI5-addons/app-pdf-forms", branch: { standard: "702", cloud: "main" } },
 ];
 const CORE = COMPONENTS[0];
 const ADDONS = COMPONENTS.slice(1);
@@ -288,7 +282,6 @@ function sync() {
       mkdirSync(target, { recursive: true });
       const tar = execFileSync("git", ["-C", repo, "archive", commit, "src"], { maxBuffer: 1 << 30 });
       execFileSync("tar", ["-x", "-C", target, "--strip-components=1"], { input: tar });
-      for (const folder of c.omit?.[variant] ?? []) rmSync(join(target, folder), { recursive: true, force: true });
       const tree = git(repo, "rev-parse", `${commit}:src`);
       const before = known[variant]?.[c.id];
       sources[variant][c.id] = before?.tree === tree

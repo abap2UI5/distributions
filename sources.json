@@ -28,20 +28,6 @@
         "commit": "79201a972654d9fad80b2cf8dcf0a0c7e118b574",
         "tree": "b9e622e2f94889cfe206792106008ea51b9d2d54",
         "date": "2026-11-30T19:25:39+00:00"
-      },
-      "sql-console": {
-        "repository": "abap2UI5-addons/app-sql-console",
-        "branch": "702",
-        "commit": "507dab040cbd29c00f9a9eab721659be004c94ae",
-        "tree": "ed7a5176c422781049d3c082509d9f71e82a7f80",
-        "date": "2026-11-30T19:47:04+00:00"
-      },
-      "pdf-forms": {
-        "repository": "abap2UI5-addons/app-pdf-forms",
-        "branch": "702",
-        "commit": "ab82bb7dc45614be663b461677f57fcbac0b8f5a",
-        "tree": "5bfae8c2d8d660ec7c0f1aa01bd3c272bb968bf4",
-        "date": "2026-11-30T17:57:21+01:00"
       }
     },
     "cloud": {
@@ -72,20 +58,6 @@
         "commit": "29594d56e3a483748577fb602ddef5029afbf9ee",
         "tree": "896ab4b9ee8d6e6fcf232485edbd1e78edf78c52",
         "date": "2026-11-30T20:19:51+01:00"
-      },
-      "sql-console": {
-        "repository": "abap2UI5-addons/app-sql-console",
-        "branch": "main",
-        "commit": "6a7c6fed68d0a6fad5ec60ad603eb536ed7da4e0",
-        "tree": "f455e54c1124530ba26254e1c0d8ffccd1f99849",
-        "date": "2026-11-30T20:40:58+01:00"
-      },
-      "pdf-forms": {
-        "repository": "abap2UI5-addons/app-pdf-forms",
-        "branch": "main",
-        "commit": "cc328905de9d6f608ab423db3f47ba8fe469de1a",
-        "tree": "5625ba14934e1912007f8baa78bb28744126bd23",
-        "date": "2026-11-30T21:14:18+00:00"
       }
     }
   }
