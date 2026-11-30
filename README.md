@@ -19,14 +19,16 @@ one an abapGit repository to pull, for a parallel installation next to an
 existing abap2UI5 or for a system that installs everything under a registered
 namespace.
 
-Every delivery holds the framework and three addons, all under the one name:
+Every delivery holds the framework and five addons, all under the one name:
 
 | Folder | Component | Repository |
 |---|---|---|
 | `src/01` | abap2UI5 - the framework | [abap2UI5/abap2UI5](https://github.com/abap2UI5/abap2UI5) |
-| `src/02` | popups | [abap2UI5-addons/popups](https://github.com/abap2UI5-addons/popups) |
-| `src/03` | layout | [abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/layout-management) |
-| `src/04` | table-maintenance | [abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/table-maintenance) |
+| `src/02` | custom-controls | [abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls) |
+| `src/03` | ui-toolkit | [abap2UI5-addons/ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) |
+| `src/04` | system-cockpit | [abap2UI5-addons/app-system-cockpit](https://github.com/abap2UI5-addons/app-system-cockpit) |
+| `src/05` | sql-console | [abap2UI5-addons/app-sql-console](https://github.com/abap2UI5-addons/app-sql-console) |
+| `src/06` | pdf-forms | [abap2UI5-addons/app-pdf-forms](https://github.com/abap2UI5-addons/app-pdf-forms) |
 
 ## main
 
@@ -35,8 +37,10 @@ Every delivery holds the framework and three addons, all under the one name:
 | `src/standard` | every Standard ABAP system from 7.02 | the branch `702` of each repository - the downported sources |
 | `src/cloud` | ABAP Cloud | abap2UI5's branch `cloud`, `main` of the addons |
 
-Below each, the four folders above (`01` .. `04`), holding `src/` of that
-repository. A delivery needs no new syntax, so the downported sources are the
+Below each, the six folders above (`01` .. `06`), holding `src/` of that
+repository. One exception: the cloud folder leaves out `src/02` of
+sql-console, the native SQL console (ADBC) - Standard ABAP only by design,
+and not in its branch `702` either. A delivery needs no new syntax, so the downported sources are the
 standard ones: one code line for every on-premise release.
 
 Nothing in `src/` or `upstream/` is edited here - `node build.mjs sync`
@@ -110,7 +114,7 @@ Install one or the other in a system.
 ## Workflow
 
 [`build`](.github/workflows/build.yaml) runs daily, on a push to `main` and by
-hand: it syncs `main` from the four repositories, lints the two folders and pushes every
+hand: it syncs `main` from the six repositories, lints the two folders and pushes every
 delivery branch that changed. On a pull request it lints and builds, and pushes
 nothing. The jobs that run npm hold a read-only token; what they built goes as
 an artifact to the two jobs that push (`push-sources`, `publish`), which run

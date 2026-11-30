@@ -12,7 +12,8 @@
 //   src/standard   every Standard ABAP system from 7.02: the downported sources (branch 702)
 //   src/cloud      ABAP Cloud
 //                  each with one folder per component (COMPONENTS below):
-//                  01 abap2UI5, 02 popups, 03 layout, 04 table-maintenance -
+//                  01 abap2UI5, 02 custom-controls, 03 ui-toolkit,
+//                  04 system-cockpit, 05 sql-console, 06 pdf-forms -
 //                  src/ of that repository
 //   upstream/      what a rename needs of abap2UI5's tooling (its rename
 //                  config, rename-literal-gate, tools/bsp_rename), LICENSE and
@@ -65,14 +66,20 @@ const OLD = "z2ui5";
 export const VARIANTS = { standard: "Standard ABAP from 7.02", cloud: "ABAP Cloud" };
 // what a delivery holds: the folder below src/<variant> (and below src/ of a
 // delivery, so the package <package>_<folder>), the repository and the branch
-// its src/ is taken from per variant. A delivery needs no new syntax, so the
+// its src/ is taken from per variant, and the folders of that src/ a variant
+// leaves out (omit). A delivery needs no new syntax, so the
 // downported sources (702) serve every Standard ABAP system; the addons
 // have no cloud branch, their main is ABAP Cloud
 export const COMPONENTS = [
   { id: "abap2UI5", folder: "01", repository: "abap2UI5/abap2UI5", branch: { standard: "702", cloud: "cloud" } },
-  { id: "popups", folder: "02", repository: "abap2UI5-addons/popups", branch: { standard: "702", cloud: "main" } },
-  { id: "layout", folder: "03", repository: "abap2UI5-addons/layout-management", branch: { standard: "702", cloud: "main" } },
-  { id: "table-maintenance", folder: "04", repository: "abap2UI5-addons/table-maintenance", branch: { standard: "702", cloud: "main" } },
+  { id: "custom-controls", folder: "02", repository: "abap2UI5-addons/custom-controls", branch: { standard: "702", cloud: "main" } },
+  { id: "ui-toolkit", folder: "03", repository: "abap2UI5-addons/ui-toolkit", branch: { standard: "702", cloud: "main" } },
+  { id: "system-cockpit", folder: "04", repository: "abap2UI5-addons/app-system-cockpit", branch: { standard: "702", cloud: "main" } },
+  // src/02 of sql-console is the native SQL console (ADBC, EXEC SQL): Standard
+  // ABAP only by design, its own cloud check excludes it; its 702 branch
+  // comes without it
+  { id: "sql-console", folder: "05", repository: "abap2UI5-addons/app-sql-console", branch: { standard: "702", cloud: "main" }, omit: { cloud: ["02"] } },
+  { id: "pdf-forms", folder: "06", repository: "abap2UI5-addons/app-pdf-forms", branch: { standard: "702", cloud: "main" } },
 ];
 const CORE = COMPONENTS[0];
 const ADDONS = COMPONENTS.slice(1);
@@ -281,6 +288,7 @@ function sync() {
       mkdirSync(target, { recursive: true });
       const tar = execFileSync("git", ["-C", repo, "archive", commit, "src"], { maxBuffer: 1 << 30 });
       execFileSync("tar", ["-x", "-C", target, "--strip-components=1"], { input: tar });
+      for (const folder of c.omit?.[variant] ?? []) rmSync(join(target, folder), { recursive: true, force: true });
       const tree = git(repo, "rev-parse", `${commit}:src`);
       const before = known[variant]?.[c.id];
       sources[variant][c.id] = before?.tree === tree
@@ -301,7 +309,7 @@ function sync() {
   writeFileSync(join(here, "sources.json"), `${JSON.stringify({ variants: sources }, null, 2)}\n`);
 }
 
-// "abap2UI5 3d103e8, popups c1bac82, ..." of a variant
+// "abap2UI5 3d103e8, custom-controls c1bac82, ..." of a variant
 const sourceLine = (variant) => {
   const v = JSON.parse(readFileSync(join(here, "sources.json"), "utf8")).variants[variant];
   return COMPONENTS.map((c) => `${c.id} ${v[c.id].commit.slice(0, 7)}`).join(", ");
@@ -644,7 +652,7 @@ function assemble(N, variant, out, src, checkout) {
   const namespace = N.kind === "namespace"
     ? `1. The namespace \`${N.label}\` has to exist in the system (SE03, changeable, with a developer license) and a package of that namespace to pull into.\n`
     : "1. Create a package to pull into.\n";
-  const pull = `2. abapGit: New Online, this repository, branch \`${branch}\`, that package, Pull. The packages are named \`<package>_01\` .. \`<package>_04\` and below - abapGit's PREFIX folder logic.\n`;
+  const pull = `2. abapGit: New Online, this repository, branch \`${branch}\`, that package, Pull. The packages are named \`<package>_01\` .. \`<package>_${COMPONENTS.at(-1).folder}\` and below - abapGit's PREFIX folder logic.\n`;
   // the downported sources come without the BSP: the handler's node is the installation
   const nodes = N.nodes.slice(0, 1);
   const run = variant === "cloud"
