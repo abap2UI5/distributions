@@ -49,6 +49,9 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
         success   TYPE abap_bool,
         "! the logs read per package - the log memory is freed after each
         pack      TYPE i,
+        "! the variables of a message do not keep it apart: `HU 4711 is
+        "! locked` and `HU 4712 is locked` are one row, `HU &1 is locked`
+        no_vars   TYPE abap_bool,
       END OF ty_s_cond_sel.
 
     TYPES:
@@ -89,11 +92,22 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
         v4       TYPE string,
         "! message class and number, as shown
         msgno    TYPE string,
+        "! the logs the message occurs in, and the first and the last of
+        "! them by the date and time of the log (yyyy-mm-dd hh:mm:ss)
+        logs     TYPE i,
+        first    TYPE string,
+        last     TYPE string,
+        "! what keeps a row apart beside class, number, type and variables:
+        "! the text - empty where the variables are left out (no_vars)
+        key_text TYPE string,
+        "! the log counted last - a log counts once however often the
+        "! message occurs in it
+        last_log TYPE string,
       END OF ty_s_cond.
     TYPES ty_t_cond TYPE STANDARD TABLE OF ty_s_cond WITH EMPTY KEY.
     "! the condensed messages while they are counted - one row a message
     TYPES ty_t_cond_key TYPE SORTED TABLE OF ty_s_cond
-          WITH UNIQUE KEY type id no v1 v2 v3 v4 text.
+          WITH UNIQUE KEY type id no v1 v2 v3 v4 key_text.
 
     CONSTANTS:
       "! the modes: the list of logs, the condensed messages
@@ -189,13 +203,26 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
 
     "! adds the messages of a log to the condensed ones: a message of a type
     "! selected counts once more where class, number, type, variables and
-    "! text are the same, else it is a row of its own
+    "! text are the same, else it is a row of its own. With sel-no_vars a
+    "! message of a message class is the same whatever its variables are.
+    "! @parameter log | the log the messages belong to - for the number of
+    "!                  logs a message occurs in, and the first and the last
     CLASS-METHODS condense_log
       IMPORTING
         messages  TYPE z2ui5_cl_utk_util_context=>ty_t_msg
         sel       TYPE ty_s_cond_sel
+        log       TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header OPTIONAL
       CHANGING
         condensed TYPE ty_t_cond_key.
+
+    "! the text of a message with its variables left out: every variable
+    "! that occurs in the text gives way to its placeholder (&1 ... &4), the
+    "! longest first, so a short one does not cut into a longer one
+    CLASS-METHODS text_without_vars
+      IMPORTING
+        msg           TYPE z2ui5_cl_utk_util_context=>ty_s_msg
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! the condensed messages shown: of a category (empty: all), with a text
     "! (in the message or its class, case does not matter), in an order
@@ -431,7 +458,13 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
     DATA ls_msg TYPE z2ui5_cl_utk_util_context=>ty_s_msg.
     DATA ls_cond TYPE ty_s_cond.
+    DATA ls_key TYPE ty_s_cond.
+    DATA lv_stamp TYPE string.
     FIELD-SYMBOLS <cond> TYPE ty_s_cond.
+
+    IF log-log_date IS NOT INITIAL.
+      lv_stamp = |{ log-log_date DATE = ISO } { log-log_time TIME = ISO }|.
+    ENDIF.
 
     LOOP AT messages INTO ls_msg.
       IF type_selected( type = ls_msg-type
@@ -439,33 +472,110 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
+      CLEAR ls_key.
+      ls_key-type = ls_msg-type.
+      ls_key-id   = ls_msg-id.
+      ls_key-no   = ls_msg-no.
+      IF sel-no_vars = abap_true AND ls_msg-id IS NOT INITIAL.
+        " a message of a class: its number says what it is, the variables
+        " and with them the text are left out of the key
+        ls_key-text = text_without_vars( ls_msg ).
+      ELSE.
+        ls_key-v1       = ls_msg-v1.
+        ls_key-v2       = ls_msg-v2.
+        ls_key-v3       = ls_msg-v3.
+        ls_key-v4       = ls_msg-v4.
+        ls_key-text     = ls_msg-text.
+        ls_key-key_text = ls_msg-text.
+      ENDIF.
+
       READ TABLE condensed ASSIGNING <cond>
-           WITH TABLE KEY type = ls_msg-type
-                          id   = ls_msg-id
-                          no   = ls_msg-no
-                          v1   = ls_msg-v1
-                          v2   = ls_msg-v2
-                          v3   = ls_msg-v3
-                          v4   = ls_msg-v4
-                          text = ls_msg-text.
+           WITH TABLE KEY type     = ls_key-type
+                          id       = ls_key-id
+                          no       = ls_key-no
+                          v1       = ls_key-v1
+                          v2       = ls_key-v2
+                          v3       = ls_key-v3
+                          v4       = ls_key-v4
+                          key_text = ls_key-key_text.
       IF sy-subrc = 0.
         <cond>-count = <cond>-count + 1.
+        IF log-log_handle IS NOT INITIAL AND log-log_handle <> <cond>-last_log.
+          <cond>-logs     = <cond>-logs + 1.
+          <cond>-last_log = log-log_handle.
+        ENDIF.
+        IF lv_stamp IS NOT INITIAL.
+          IF <cond>-first IS INITIAL OR lv_stamp < <cond>-first.
+            <cond>-first = lv_stamp.
+          ENDIF.
+          IF lv_stamp > <cond>-last.
+            <cond>-last = lv_stamp.
+          ENDIF.
+        ENDIF.
         CONTINUE.
       ENDIF.
 
       ls_cond = category( ls_msg-type ).
-      ls_cond-count = 1.
-      ls_cond-text  = ls_msg-text.
-      ls_cond-id    = ls_msg-id.
-      ls_cond-no    = ls_msg-no.
-      ls_cond-v1    = ls_msg-v1.
-      ls_cond-v2    = ls_msg-v2.
-      ls_cond-v3    = ls_msg-v3.
-      ls_cond-v4    = ls_msg-v4.
+      ls_cond-count    = 1.
+      ls_cond-text     = ls_key-text.
+      ls_cond-key_text = ls_key-key_text.
+      ls_cond-id       = ls_key-id.
+      ls_cond-no       = ls_key-no.
+      ls_cond-v1       = ls_key-v1.
+      ls_cond-v2       = ls_key-v2.
+      ls_cond-v3       = ls_key-v3.
+      ls_cond-v4       = ls_key-v4.
       IF ls_msg-id IS NOT INITIAL.
         ls_cond-msgno = |{ ls_msg-id } { ls_msg-no }|.
       ENDIF.
+      IF log-log_handle IS NOT INITIAL.
+        ls_cond-logs     = 1.
+        ls_cond-last_log = log-log_handle.
+      ENDIF.
+      ls_cond-first = lv_stamp.
+      ls_cond-last  = lv_stamp.
       INSERT ls_cond INTO TABLE condensed.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD text_without_vars.
+
+    TYPES:
+      BEGIN OF ty_s_var,
+        length TYPE i,
+        value  TYPE string,
+        name   TYPE string,
+      END OF ty_s_var.
+    DATA lt_var TYPE STANDARD TABLE OF ty_s_var WITH DEFAULT KEY.
+    DATA ls_var TYPE ty_s_var.
+
+    result = msg-text.
+
+    ls_var-value = condense( msg-v1 ).
+    ls_var-name  = `&1`.
+    INSERT ls_var INTO TABLE lt_var.
+    ls_var-value = condense( msg-v2 ).
+    ls_var-name  = `&2`.
+    INSERT ls_var INTO TABLE lt_var.
+    ls_var-value = condense( msg-v3 ).
+    ls_var-name  = `&3`.
+    INSERT ls_var INTO TABLE lt_var.
+    ls_var-value = condense( msg-v4 ).
+    ls_var-name  = `&4`.
+    INSERT ls_var INTO TABLE lt_var.
+
+    DELETE lt_var WHERE value IS INITIAL.
+    LOOP AT lt_var INTO ls_var.
+      ls_var-length = strlen( ls_var-value ).
+      MODIFY lt_var FROM ls_var.
+    ENDLOOP.
+    SORT lt_var BY length DESCENDING name ASCENDING.
+
+    LOOP AT lt_var INTO ls_var.
+      IF result CS ls_var-value.
+        REPLACE FIRST OCCURRENCE OF ls_var-value IN result WITH ls_var-name.
+      ENDIF.
     ENDLOOP.
 
   ENDMETHOD.
@@ -609,6 +719,7 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
   METHOD on_condense.
 
     DATA lt_log TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
+    DATA lt_log_by_handle TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
     DATA ls_log TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header.
     DATA lt_head TYPE ty_t_head.
     DATA ls_head TYPE ty_s_head.
@@ -664,6 +775,10 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
+    " the date and time of a log, for the first and the last occurrence
+    lt_log_by_handle = lt_log.
+    SORT lt_log_by_handle BY log_handle.
+
     lv_pack = ms_cond_sel-pack.
     IF lv_pack <= 0.
       lv_pack = mc_max_rows.
@@ -673,8 +788,11 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     LOOP AT lt_handle INTO lv_handle.
       TRY.
           lt_msg = z2ui5_cl_utk_util_context=>bal_read_by_handle( lv_handle ).
+          CLEAR ls_log.
+          READ TABLE lt_log_by_handle INTO ls_log WITH KEY log_handle = lv_handle BINARY SEARCH.
           condense_log( EXPORTING messages  = lt_msg
                                   sel       = ms_cond_sel
+                                  log       = ls_log
                         CHANGING  condensed = lt_key ).
           lv_read = lv_read + 1.
         CATCH z2ui5_cx_utk_util_error.
@@ -1012,6 +1130,15 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
             )->a( n = `width` v = `9rem` ).
 
     form->ele( `VBox`
+        )->a( n = `class` v = `sapUiSmallMarginEnd`
+        )->tag( `Label`
+            )->a( n = `text` v = `Variables`
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `Leave out`
+            )->a( n = `tooltip`  v = `A message counts as the same whatever its variables are`
+            )->a( n = `selected` v = client->_bind( ms_cond_sel-no_vars ) ).
+
+    form->ele( `VBox`
         )->tag( `Label`
             )->a( n = `text` v = `Message Types`
         )->ele( `HBox`
@@ -1126,8 +1253,30 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                 )->a( n = `text` v = `Count`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `5rem`
+            )->a( n = `hAlign`         v = `End`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
+            )->tag( `Text`
+                )->a( n = `text` v = `Logs`
+        )->end(
+        )->ele( `Column`
             )->tag( `Text`
                 )->a( n = `text` v = `Message`
+        )->end(
+        )->ele( `Column`
+            )->a( n = `width`          v = `11rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
+            )->tag( `Text`
+                )->a( n = `text` v = `First Log`
+        )->end(
+        )->ele( `Column`
+            )->a( n = `width`          v = `11rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
+            )->tag( `Text`
+                )->a( n = `text` v = `Last Log`
         )->end(
         )->ele( `Column`
             )->a( n = `width`          v = `11rem`
@@ -1146,7 +1295,13 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                 )->tag( `ObjectNumber`
                     )->a( n = `number` v = `{COUNT}`
                 )->tag( `Text`
+                    )->a( n = `text` v = `{LOGS}`
+                )->tag( `Text`
                     )->a( n = `text` v = `{TEXT}`
+                )->tag( `Text`
+                    )->a( n = `text` v = `{FIRST}`
+                )->tag( `Text`
+                    )->a( n = `text` v = `{LAST}`
                 )->tag( `Text`
                     )->a( n = `text` v = `{MSGNO}` ).
 
