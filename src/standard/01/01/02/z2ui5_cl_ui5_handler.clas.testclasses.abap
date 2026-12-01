@@ -4336,10 +4336,6 @@ CLASS ltcl_07_timer DEFINITION FINAL INHERITING FROM ltcl_00_base
     " an unchanged tick of the declared timer still answers the draft it
     " continued
     METHODS tick_reuses_draft         FOR TESTING RAISING cx_static_check.
-    " a START_TIMER / STOP_TIMER wired in the view took the slot over
-    " (S_FRONT.TIMER_TAKEN): the declaration goes, and the same timer_set( )
-    " arms it again
-    METHODS wired_takeover_drops      FOR TESTING RAISING cx_static_check.
 
     METHODS count_in
       IMPORTING
@@ -4633,43 +4629,6 @@ CLASS ltcl_07_timer IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD wired_takeover_drops.
-
-    DATA lo_start TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA temp41 TYPE REF TO ltcl_app_timer.
-    DATA lo_same TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA lo_taken TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA lo_quiet TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT temp41 TYPE ltcl_app_timer.
-    lo_start = started_with( temp41 ).
-
-    " without the report, the same declaration is not sent again
-    lo_same = event_on( iv_id    = lo_start->ms_response-s_front-id
-                              iv_event = `SAME` ).
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = count_in( iv_text = lo_same->mv_response
-                                                        iv_sub  = c_any ) ).
-
-    " a wired STOP_TIMER ended it in the browser: the request says so, and
-    " the same declaration arms it again
-    CREATE OBJECT lo_taken TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && lo_same->ms_response-s_front-id && `","EVENT":"SAME","TIMER_TAKEN":true}}}`.
-    lo_taken->main_begin( ).
-    lo_taken->main_loop( ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = count_in( iv_text = lo_taken->mv_response
-                                                        iv_sub  = c_armed ) ).
-
-    " a report and no new declaration: nothing armed, nothing stopped - the
-    " browser's slot is the wired action's
-    CREATE OBJECT lo_quiet TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && lo_taken->ms_response-s_front-id && `","EVENT":"NONE","TIMER_TAKEN":true}}}`.
-    lo_quiet->main_begin( ).
-    lo_quiet->main_loop( ).
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = count_in( iv_text = lo_quiet->mv_response
-                                                        iv_sub  = c_any ) ).
-
-  ENDMETHOD.
-
 ENDCLASS.
 
 
@@ -4790,7 +4749,7 @@ CLASS ltcl_08_harness IMPLEMENTATION.
   METHOD cell_edit_behind_ref.
 
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp42 TYPE REF TO ltcl_app_harness.
+    DATA temp41 TYPE REF TO ltcl_app_harness.
     DATA temp106 TYPE REF TO ltcl_app_harness.
     DATA lo_app LIKE temp106.
     FIELD-SYMBOLS <tab> TYPE ltcl_app_harness=>ty_t_row.
@@ -4798,8 +4757,8 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     DATA temp108 LIKE sy-tabix.
     FIELD-SYMBOLS <temp109> LIKE LINE OF <tab>.
     DATA temp110 LIKE sy-tabix.
-    CREATE OBJECT temp42 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp42 ).
+    CREATE OBJECT temp41 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp41 ).
     cl_abap_unit_assert=>assert_equals( exp = `two`
                                         act = lo_test->model( `/MR_TAB/*/1/NAME` ) ).
 
@@ -4831,7 +4790,7 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     " the first start renders the table, the model carries its rows
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp43 TYPE REF TO ltcl_app_harness.
+    DATA temp42 TYPE REF TO ltcl_app_harness.
     DATA temp83 TYPE xsdboolean.
     DATA temp84 TYPE xsdboolean.
     DATA temp111 TYPE REF TO ltcl_app_harness.
@@ -4846,8 +4805,8 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     FIELD-SYMBOLS <temp118> LIKE LINE OF lt_message.
     DATA temp119 LIKE sy-tabix.
     DATA temp85 TYPE xsdboolean.
-    CREATE OBJECT temp43 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp43 ).
+    CREATE OBJECT temp42 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp42 ).
     temp83 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp83 ).
     cl_abap_unit_assert=>assert_equals( exp = `two`
@@ -4904,7 +4863,7 @@ CLASS ltcl_08_harness IMPLEMENTATION.
   METHOD bool_edit_and_args.
 
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp44 TYPE REF TO ltcl_app_harness.
+    DATA temp43 TYPE REF TO ltcl_app_harness.
     DATA temp120 TYPE string_table.
     DATA temp122 TYPE REF TO ltcl_app_harness.
     DATA lt_message TYPE z2ui5_cl_ui5_test=>ty_t_message.
@@ -4917,8 +4876,8 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     DATA lt_action TYPE z2ui5_cl_ui5_test=>ty_t_action.
     FIELD-SYMBOLS <temp129> LIKE LINE OF lt_action.
     DATA temp130 LIKE sy-tabix.
-    CREATE OBJECT temp44 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp44 ).
+    CREATE OBJECT temp43 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp43 ).
     CLEAR temp120.
     INSERT `from the view` INTO TABLE temp120.
     lo_test->set_model( path = `/MV_FLAG`
@@ -4969,12 +4928,12 @@ CLASS ltcl_08_harness IMPLEMENTATION.
   METHOD restore_from_draft.
 
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp45 TYPE REF TO ltcl_app_harness.
+    DATA temp44 TYPE REF TO ltcl_app_harness.
     DATA temp131 TYPE REF TO ltcl_app_harness.
     DATA lo_app LIKE temp131.
     DATA temp86 TYPE xsdboolean.
-    CREATE OBJECT temp45 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp45 )->event( `COUNT` ).
+    CREATE OBJECT temp44 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp44 )->event( `COUNT` ).
     lo_test->restore( ).
 
     " a reload: the app comes back from its draft, navigated and not new
@@ -4993,10 +4952,10 @@ CLASS ltcl_08_harness IMPLEMENTATION.
   METHOD timer_tick_one_shot.
 
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp46 TYPE REF TO ltcl_app_harness.
+    DATA temp45 TYPE REF TO ltcl_app_harness.
     DATA temp132 TYPE REF TO ltcl_app_harness.
-    CREATE OBJECT temp46 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp46 )->event( `TIMER_ON` ).
+    CREATE OBJECT temp45 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp45 )->event( `TIMER_ON` ).
     cl_abap_unit_assert=>assert_equals( exp = `TICK`
                                         act = lo_test->timer_event( ) ).
 
@@ -5019,9 +4978,9 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     " client->timer_set( ) in check_on_init: the declared timer is armed
     " once and keeps ticking - every tick is a roundtrip for its event
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp47 TYPE REF TO ltcl_app_timer.
-    CREATE OBJECT temp47 TYPE ltcl_app_timer.
-    lo_test = z2ui5_cl_ui5_test=>start( temp47 ).
+    DATA temp46 TYPE REF TO ltcl_app_timer.
+    CREATE OBJECT temp46 TYPE ltcl_app_timer.
+    lo_test = z2ui5_cl_ui5_test=>start( temp46 ).
     cl_abap_unit_assert=>assert_equals( exp = `REFRESH`
                                         act = lo_test->timer_event( ) ).
     lo_test->timer( )->timer( ).
@@ -5037,13 +4996,13 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     " the popup app as the target of a call - its leave goes back
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp48 TYPE REF TO ltcl_app_popup_bound.
+    DATA temp47 TYPE REF TO ltcl_app_popup_bound.
     DATA temp133 TYPE REF TO ltcl_app_popup_bound.
     DATA temp87 TYPE xsdboolean.
     DATA temp134 TYPE REF TO ltcl_app_popup_bound.
     DATA lo_left LIKE temp134.
-    CREATE OBJECT temp48 TYPE ltcl_app_popup_bound.
-    lo_test = z2ui5_cl_ui5_test=>start_called( temp48 ).
+    CREATE OBJECT temp47 TYPE ltcl_app_popup_bound.
+    lo_test = z2ui5_cl_ui5_test=>start_called( temp47 ).
     temp133 ?= lo_test->nav_called( ).
     cl_abap_unit_assert=>assert_bound( temp133 ).
     temp87 = boolc( lo_test->popup_xml( ) CS `<Dialog>` ).
@@ -5063,14 +5022,14 @@ CLASS ltcl_08_harness IMPLEMENTATION.
   METHOD sticky_keeps_instance.
 
     DATA lo_test TYPE REF TO z2ui5_cl_ui5_test.
-    DATA temp49 TYPE REF TO ltcl_app_harness.
+    DATA temp48 TYPE REF TO ltcl_app_harness.
     DATA li_first TYPE REF TO z2ui5_if_app.
     DATA li_sticky TYPE REF TO z2ui5_if_app.
     DATA temp88 TYPE xsdboolean.
     DATA temp89 TYPE xsdboolean.
     DATA temp135 TYPE REF TO ltcl_app_harness.
-    CREATE OBJECT temp49 TYPE ltcl_app_harness.
-    lo_test = z2ui5_cl_ui5_test=>start( temp49 ).
+    CREATE OBJECT temp48 TYPE ltcl_app_harness.
+    lo_test = z2ui5_cl_ui5_test=>start( temp48 ).
     li_first = lo_test->event( `COUNT` )->app( ).
     " a stateless app is restored from its draft - a new instance
     li_sticky = lo_test->event( `STICKY` )->app( ).

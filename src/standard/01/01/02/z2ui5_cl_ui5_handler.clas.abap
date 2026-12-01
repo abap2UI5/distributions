@@ -490,7 +490,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
     " a flag, nothing else: whatever is not the JSON true reads as false
     result-s_front-check_timer = lo_ajson->get_boolean( lv_front && `/TIMER` ).
-    result-s_front-check_timer_taken = lo_ajson->get_boolean( lv_front && `/TIMER_TAKEN` ).
 
     lv_config = lv_front && `/CONFIG`.
     IF lo_ajson->exists( lv_config ) = abap_true.
@@ -955,7 +954,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA lv_url TYPE string.
     DATA lv_app_start TYPE string.
     DATA temp144 TYPE string.
-    DATA temp50 TYPE string.
+    DATA temp49 TYPE string.
     DATA temp2 TYPE string.
     DATA temp1 TYPE string.
     DATA temp90 TYPE string.
@@ -1001,11 +1000,11 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       CLEAR temp144.
     ENDIF.
     IF mv_request_parsed = abap_false.
-      temp50 = |, request not parsed|.
+      temp49 = |, request not parsed|.
     ELSEIF lv_event IS NOT INITIAL.
-      temp50 = |, event { lv_event }|.
+      temp49 = |, event { lv_event }|.
     ELSE.
-      temp50 = |, no event (initial rendering)|.
+      temp49 = |, no event (initial rendering)|.
     ENDIF.
     IF lv_draft IS NOT INITIAL.
       temp2 = |, draft { lv_draft }|.
@@ -1024,7 +1023,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
     result = |Request failed| &&
              temp144 &&
-             temp50 &&
+             temp49 &&
              temp2 &&
              temp1 &&
              temp90.
@@ -1100,17 +1099,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     IF ms_request-s_front-id IS NOT INITIAL.
       mo_action = mo_action->factory_by_frontend( ).
-      " a START_TIMER / STOP_TIMER wired in the view took the timer over in
-      " the browser, without a roundtrip: the declaration of timer_set( ) -
-      " and the record that it was sent - go, as they do when the app
-      " queues the same action itself (z2ui5_cl_ui5_client=>
-      " z2ui5_if_client~follow_up_action). Without it the backend believed
-      " the declared timer still ran and never armed it again, not even
-      " for a later timer_set( ) with the same values
-      IF ms_request-s_front-check_timer_taken = abap_true AND mo_action->mo_app IS BOUND.
-        CLEAR: mo_action->mo_app->ms_timer,
-               mo_action->mo_app->ms_timer_sent.
-      ENDIF.
 
     " an app-state bookmark is a first start too when the URL names no
     " app: app_state_get_href keeps the page's own query, and a session
@@ -1352,11 +1340,11 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA lo_app LIKE mo_action->mo_app.
     DATA lo_front TYPE REF TO z2ui5_cl_ui5_frontend.
         DATA ls_stop TYPE z2ui5_if_ui5_types=>ty_s_queued_action.
-        FIELD-SYMBOLS <temp51> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
-        DATA temp52 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp50> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
+        DATA temp51 LIKE sy-tabix.
     DATA temp146 TYPE string_table.
-    DATA temp53 LIKE LINE OF temp146.
-    DATA temp54 TYPE string.
+    DATA temp52 LIKE LINE OF temp146.
+    DATA temp53 TYPE string.
     lo_app = mo_action->mo_app.
     CREATE OBJECT lo_front TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = mo_action.
 
@@ -1369,13 +1357,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       IF lo_app->ms_timer_sent IS NOT INITIAL
           OR mo_action->ms_next-check_timer_end = abap_true.
         lo_front->queue_app_event( z2ui5_if_client=>cs_event-stop_timer ).
-        temp52 = sy-tabix.
-        READ TABLE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ) ASSIGNING <temp51>.
-        sy-tabix = temp52.
+        temp51 = sy-tabix.
+        READ TABLE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ) ASSIGNING <temp50>.
+        sy-tabix = temp51.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        ls_stop = <temp51>.
+        ls_stop = <temp50>.
         DELETE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ).
         INSERT ls_stop INTO mo_action->ms_next-s_action-t_custom INDEX 1.
         CLEAR lo_app->ms_timer_sent.
@@ -1391,14 +1379,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     CLEAR temp146.
     INSERT lo_app->ms_timer-event INTO TABLE temp146.
-    temp53 = |{ lo_app->ms_timer-delay_ms }|.
-    INSERT temp53 INTO TABLE temp146.
+    temp52 = |{ lo_app->ms_timer-delay_ms }|.
+    INSERT temp52 INTO TABLE temp146.
     IF lo_app->ms_timer-no_busy = abap_true.
-      temp54 = `X`.
+      temp53 = `X`.
     ELSE.
-      CLEAR temp54.
+      CLEAR temp53.
     ENDIF.
-    INSERT temp54 INTO TABLE temp146.
+    INSERT temp53 INTO TABLE temp146.
     INSERT `X` INTO TABLE temp146.
     lo_front->queue_app_event( val   = z2ui5_if_client=>cs_event-start_timer
                                t_arg = temp146 ).
@@ -1411,7 +1399,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA li_views TYPE REF TO z2ui5_if_ui5_ajs.
     DATA lv_model TYPE string.
     DATA lv_check_display TYPE abap_bool.
-    DATA temp55 LIKE sy-subrc.
+    DATA temp54 LIKE sy-subrc.
     DATA temp3 TYPE xsdboolean.
     DATA li_nav TYPE REF TO z2ui5_if_ui5_ajs.
 
@@ -1434,8 +1422,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " later voided by a destroy (slot_reset) counts as no view.
     lv_model = `{}`.
     READ TABLE mo_action->ms_next-t_action_front WITH KEY method = z2ui5_if_ui5_types=>cs_slot_action-display TRANSPORTING NO FIELDS.
-    temp55 = sy-subrc.
-    temp3 = boolc( temp55 = 0 ).
+    temp54 = sy-subrc.
+    temp3 = boolc( temp54 = 0 ).
     lv_check_display = temp3. "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
       lv_model = mo_action->mo_app->model_json_stringify( ).
@@ -1591,8 +1579,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA li_app LIKE temp150.
         DATA ls_window TYPE z2ui5_if_client=>ty_s_window_request.
         DATA temp151 TYPE string_table.
+        DATA temp55 LIKE LINE OF temp151.
         DATA temp56 LIKE LINE OF temp151.
-        DATA temp57 LIKE LINE OF temp151.
     CREATE OBJECT temp149 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
     li_client = temp149.
     temp150 ?= mo_action->mo_app->mo_app.
@@ -1641,10 +1629,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         mo_action->ms_actual-event = z2ui5_cl_ui5_srv_window=>event( mo_action->ms_actual-t_event_arg ).
         CLEAR temp151.
         INSERT ls_window-reason INTO TABLE temp151.
-        temp56 = |{ ls_window-skip }|.
+        temp55 = |{ ls_window-skip }|.
+        INSERT temp55 INTO TABLE temp151.
+        temp56 = |{ ls_window-top }|.
         INSERT temp56 INTO TABLE temp151.
-        temp57 = |{ ls_window-top }|.
-        INSERT temp57 INTO TABLE temp151.
         mo_action->ms_actual-t_event_arg = temp151.
         mo_action->ms_actual-r_data = z2ui5_cl_ui5_util_context=>conv_copy_ref_data( ls_window ).
         li_app->main( li_client ).
