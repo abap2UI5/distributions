@@ -162,6 +162,9 @@ CLASS z2ui5_cl_cci_pdf_designer DEFINITION
     "! @parameter values   | bind of a ty_t_value table: what the placeholders show
     "! @parameter change   | raised when the user changed the drawing - once
     "!                       for a gesture, shortly after it ended
+    "! @parameter select   | raised when the user clicked an element that is
+    "!                       a row of the table; its parameter index is the
+    "!                       position of that row, counted from 0
     "! @parameter width    | a CSS size, default 100%
     "! @parameter height   | a CSS size, default 100%
     "! @parameter liburl   | where to load pdfme from; default: see LibUrls
@@ -173,6 +176,7 @@ CLASS z2ui5_cl_cci_pdf_designer DEFINITION
         elements      TYPE string
         values        TYPE string OPTIONAL
         change        TYPE string OPTIONAL
+        select        TYPE string OPTIONAL
         width         TYPE string OPTIONAL
         height        TYPE string OPTIONAL
         liburl        TYPE string OPTIONAL
@@ -198,6 +202,7 @@ CLASS z2ui5_cl_cci_pdf_designer IMPLEMENTATION.
     DATA temp6 LIKE LINE OF temp1.
     DATA temp7 LIKE LINE OF temp1.
     DATA temp8 LIKE LINE OF temp1.
+    DATA temp9 LIKE LINE OF temp1.
     CLEAR temp1.
     temp2 = |page={ page }|.
     INSERT temp2 INTO TABLE temp1.
@@ -207,12 +212,14 @@ CLASS z2ui5_cl_cci_pdf_designer IMPLEMENTATION.
     INSERT temp4 INTO TABLE temp1.
     temp5 = |change={ change }|.
     INSERT temp5 INTO TABLE temp1.
-    temp6 = |width={ width }|.
+    temp6 = |select={ select }|.
     INSERT temp6 INTO TABLE temp1.
-    temp7 = |height={ height }|.
+    temp7 = |width={ width }|.
     INSERT temp7 INTO TABLE temp1.
-    temp8 = |libUrl={ liburl }|.
+    temp8 = |height={ height }|.
     INSERT temp8 INTO TABLE temp1.
+    temp9 = |libUrl={ liburl }|.
+    INSERT temp9 INTO TABLE temp1.
     result = z2ui5_cl_cci=>tag( view = view
                                 name = `PdfDesigner`
                                 a    = temp1 ).
