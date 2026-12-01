@@ -47,7 +47,7 @@ CLASS z2ui5_cl_asc_mass_tr DEFINITION
     TYPES ty_t_table TYPE STANDARD TABLE OF ty_s_table WITH DEFAULT KEY.
 
     "! The select-option of a text, one entry per line (or separated by a
-    "! comma, a semicolon or a blank): `ZTAB` the table, `/KRO/UI5*` a
+    "! comma, a semicolon or a blank): `ZTAB` the table, `/ABC/TAB*` a
     "! pattern (`*` any characters, `+` one), `-ZTAB_LOG` or `-ZTAB*`
     "! excluded. Upper case, an entry named twice is taken once. Raises
     "! z2ui5_cx_utk_util_error for an entry that is no table name or pattern
@@ -150,7 +150,7 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
     REPLACE ALL OCCURRENCES OF `;` IN lv_text WITH ` `.
     CONDENSE lv_text.
     IF lv_text = ``.
-      raise( `Enter the tables - a name, or a pattern such as /KRO/UI5*` ).
+      raise( `Enter the tables - a name, or a pattern such as /ABC/TAB*` ).
     ENDIF.
     SPLIT lv_text AT ` ` INTO TABLE lt_entry.
 

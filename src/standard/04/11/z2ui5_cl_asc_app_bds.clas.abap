@@ -52,7 +52,7 @@ CLASS z2ui5_cl_asc_app_bds DEFINITION
     "! before every main( ); unbound, the app displays a view of its own
     DATA mo_parent_view TYPE REF TO z2ui5_cl_ui5_view_builder. " abap2ui5lint-disable-line nonserializable-attribute -- set by the embedder each roundtrip
 
-    "! the BDS class, e.g. /FLEXUS/YAR2_SIGNATURE
+    "! the BDS class, e.g. /ABC/SIGNATURE
     DATA mv_classname   TYPE string.
     "! OT (other objects), BO (business object) or CL (class)
     DATA mv_classtype   TYPE string VALUE `OT`.

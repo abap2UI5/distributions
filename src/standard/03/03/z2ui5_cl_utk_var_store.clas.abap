@@ -103,6 +103,40 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
 
+    "! the current values of the attributes names of an object - an app
+    "! whose selection fields are its public attributes: an attribute that
+    "! is a table is a select-option (see values_of_range( )), any other a
+    "! parameter with its value in low. A name the object has no attribute
+    "! for is left out
+    CLASS-METHODS values_of_object
+      IMPORTING
+        app           TYPE REF TO object
+        names         TYPE string_table
+      RETURNING
+        VALUE(result) TYPE ty_t_value.
+
+    "! the lines of a range as the values of the select-option name - one
+    "! line per range line, and one without sign when the range is empty,
+    "! so that values_to_object( ) clears it
+    CLASS-METHODS values_of_range
+      IMPORTING
+        name          TYPE string
+        !range        TYPE ANY TABLE
+      RETURNING
+        VALUE(result) TYPE ty_t_value.
+
+    "! values into the attributes of an object, their dynamic dates resolved
+    "! on today (the system date when initial). The attribute decides what a
+    "! value is: one that is no table takes low, a table is cleared by the
+    "! first line of its name and takes a range line per value with a sign
+    "! (a parameter as I EQ). A value whose attribute is gone or that does
+    "! not convert into it is left out
+    CLASS-METHODS values_to_object
+      IMPORTING
+        app     TYPE REF TO object
+        !values TYPE ty_t_value
+        today   TYPE d OPTIONAL.
+
     "! the variant name of app as the current user sees it, its dynamic
     "! dates resolved - initial when there is none. A central variant read
     "! by name, for a selection that runs without a screen
@@ -274,19 +308,19 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
     DATA lt_head TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
     DATA ls_head LIKE LINE OF lt_head.
 
-    DATA temp5 TYPE z2ui5_cl_utk_layo_db=>ty_r_control.
-    DATA temp6 LIKE LINE OF temp5.
+    DATA temp59 TYPE z2ui5_cl_utk_layo_db=>ty_r_control.
+    DATA temp60 LIKE LINE OF temp59.
     DATA temp1 TYPE z2ui5_cl_utk_layo_db=>ty_r_handle.
     DATA temp2 LIKE LINE OF temp1.
     DATA temp3 TYPE z2ui5_cl_utk_layo_db=>ty_r_handle.
     DATA temp4 LIKE LINE OF temp3.
-    DATA temp7 TYPE z2ui5_cl_utk_layo_db=>ty_r_layout.
-    DATA temp8 LIKE LINE OF temp7.
-    CLEAR temp5.
-    temp6-sign = `I`.
-    temp6-option = `EQ`.
-    temp6-low = z2ui5_cl_utk_layo_db=>cv_control_variant.
-    INSERT temp6 INTO TABLE temp5.
+    DATA temp5 TYPE z2ui5_cl_utk_layo_db=>ty_r_layout.
+    DATA temp6 LIKE LINE OF temp5.
+    CLEAR temp59.
+    temp60-sign = `I`.
+    temp60-option = `EQ`.
+    temp60-low = z2ui5_cl_utk_layo_db=>cv_control_variant.
+    INSERT temp60 INTO TABLE temp59.
     CLEAR temp1.
     temp2-sign = `I`.
     temp2-option = `EQ`.
@@ -297,16 +331,16 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
     temp4-option = `EQ`.
     temp4-low = cv_kind.
     INSERT temp4 INTO TABLE temp3.
-    CLEAR temp7.
-    temp8-sign = `I`.
-    temp8-option = `EQ`.
-    temp8-low = name.
-    INSERT temp8 INTO TABLE temp7.
+    CLEAR temp5.
+    temp6-sign = `I`.
+    temp6-option = `EQ`.
+    temp6-low = name.
+    INSERT temp6 INTO TABLE temp5.
     lt_head = z2ui5_cl_utk_layo_db=>select(
-        control  = temp5
+        control  = temp59
         handle01 = temp1
         handle04 = temp3
-        layout   = temp7 ).
+        layout   = temp5 ).
     READ TABLE lt_head INTO ls_head INDEX 1.
     IF sy-subrc = 0.
       result = z2ui5_cl_utk_layo_db=>variant_of_head( ls_head ).
@@ -336,8 +370,8 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
     DATA lt_head    TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
     DATA ls_head    LIKE LINE OF lt_head.
     DATA lv_user    TYPE string.
-    DATA temp7 TYPE z2ui5_cl_utk_layo_db=>ty_r_control.
-    DATA temp8 LIKE LINE OF temp7.
+    DATA temp61 TYPE z2ui5_cl_utk_layo_db=>ty_r_control.
+    DATA temp62 LIKE LINE OF temp61.
     DATA temp3 TYPE z2ui5_cl_utk_layo_db=>ty_r_handle.
     DATA temp4 LIKE LINE OF temp3.
     DATA temp5 TYPE z2ui5_cl_utk_layo_db=>ty_r_handle.
@@ -345,11 +379,11 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
     lv_user = user( ).
 
-    CLEAR temp7.
-    temp8-sign = `I`.
-    temp8-option = `EQ`.
-    temp8-low = z2ui5_cl_utk_layo_db=>cv_control_variant.
-    INSERT temp8 INTO TABLE temp7.
+    CLEAR temp61.
+    temp62-sign = `I`.
+    temp62-option = `EQ`.
+    temp62-low = z2ui5_cl_utk_layo_db=>cv_control_variant.
+    INSERT temp62 INTO TABLE temp61.
     CLEAR temp3.
     temp4-sign = `I`.
     temp4-option = `EQ`.
@@ -361,7 +395,7 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
     temp6-low = cv_kind.
     INSERT temp6 INTO TABLE temp5.
     lt_head = z2ui5_cl_utk_layo_db=>select(
-        control  = temp7
+        control  = temp61
         handle01 = temp3
         handle04 = temp5 ).
     SORT lt_head BY layout.
@@ -580,6 +614,141 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
         lr_value->high = dynamic_value( dynamic = lr_value->dynamic_high
                                         today   = today ).
       ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD values_of_object.
+
+    FIELD-SYMBOLS <attri> TYPE any.
+    FIELD-SYMBOLS <range> TYPE ANY TABLE.
+    DATA lv_name LIKE LINE OF names.
+        DATA temp63 TYPE z2ui5_cl_utk_var_store=>ty_s_value.
+
+    IF app IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    LOOP AT names INTO lv_name.
+      UNASSIGN <attri>.
+      ASSIGN app->(lv_name) TO <attri>.
+      IF <attri> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+
+      IF cl_abap_typedescr=>describe_by_data( <attri> )->kind = cl_abap_typedescr=>kind_table.
+        ASSIGN <attri> TO <range>.
+        INSERT LINES OF values_of_range( name  = lv_name
+                                         range = <range> ) INTO TABLE result.
+      ELSE.
+        CLEAR temp63.
+        temp63-name = lv_name.
+        temp63-kind = cs_kind-parameter.
+        temp63-low = <attri>.
+        INSERT temp63 INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD values_of_range.
+
+    FIELD-SYMBOLS <line> TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA ls_value TYPE ty_s_value.
+      DATA temp64 TYPE z2ui5_cl_utk_var_store=>ty_s_value.
+
+    LOOP AT range ASSIGNING <line>.
+      CLEAR ls_value.
+      ls_value-name = name.
+      ls_value-kind = cs_kind-select_option.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `SIGN` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-sign = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `OPTION` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-option = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `LOW` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-low = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `HIGH` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-high = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      INSERT ls_value INTO TABLE result.
+    ENDLOOP.
+
+    IF result IS INITIAL.
+      CLEAR temp64.
+      temp64-name = name.
+      temp64-kind = cs_kind-select_option.
+      INSERT temp64 INTO TABLE result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD values_to_object.
+
+    FIELD-SYMBOLS <attri> TYPE any.
+    FIELD-SYMBOLS <range> TYPE STANDARD TABLE.
+    DATA lv_last  TYPE string.
+    DATA ls_value TYPE ty_s_value.
+    DATA temp65 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+
+    IF app IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    temp65 = resolve( values = values today = today ).
+    LOOP AT temp65 INTO ls_value.
+      UNASSIGN <attri>.
+      ASSIGN app->(ls_value-name) TO <attri>.
+      IF <attri> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+
+      TRY.
+          " the attribute decides whether the value is a parameter or a
+          " range line - a caller names a select-option like a parameter
+          " when it does not know the object
+          IF cl_abap_typedescr=>describe_by_data( <attri> )->kind <> cl_abap_typedescr=>kind_table.
+            IF ls_value-kind = cs_kind-parameter OR ls_value-sign IS NOT INITIAL.
+              <attri> = ls_value-low.
+            ENDIF.
+            CONTINUE.
+          ENDIF.
+
+          ASSIGN <attri> TO <range>.
+          " the first line of a select-option clears it
+          IF ls_value-name <> lv_last.
+            CLEAR <range>.
+            lv_last = ls_value-name.
+          ENDIF.
+          IF ls_value-kind = cs_kind-parameter.
+            IF ls_value-sign IS INITIAL.
+              ls_value-sign = `I`.
+            ENDIF.
+            IF ls_value-option IS INITIAL.
+              ls_value-option = `EQ`.
+            ENDIF.
+          ENDIF.
+          IF ls_value-sign IS INITIAL.
+            CONTINUE.
+          ENDIF.
+
+          z2ui5_cl_utk_pop_range=>line_append( EXPORTING sign   = ls_value-sign
+                                                         option = ls_value-option
+                                                         low    = ls_value-low
+                                                         high   = ls_value-high
+                                               CHANGING  range  = <range> ).
+        CATCH cx_root ##NO_HANDLER.
+      ENDTRY.
     ENDLOOP.
 
   ENDMETHOD.

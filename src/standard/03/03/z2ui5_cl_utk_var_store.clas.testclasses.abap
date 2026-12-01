@@ -488,3 +488,431 @@ CLASS ltcl_dynamic IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+
+CLASS ltcl_screen DEFINITION FINAL.
+
+  PUBLIC SECTION.
+    TYPES ty_t_range TYPE RANGE OF i.
+    DATA p_carrid TYPE c LENGTH 3.
+    DATA p_date   TYPE d.
+    DATA s_connid TYPE ty_t_range.
+
+ENDCLASS.
+
+
+CLASS ltcl_screen IMPLEMENTATION.
+ENDCLASS.
+
+
+CLASS ltcl_object DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS values_read FOR TESTING.
+    METHODS values_read_empty_range FOR TESTING.
+    METHODS values_written FOR TESTING.
+    METHODS values_clear_range FOR TESTING.
+    METHODS values_dynamic FOR TESTING.
+    METHODS values_left_out FOR TESTING.
+    METHODS round_trip FOR TESTING.
+
+ENDCLASS.
+
+
+CLASS ltcl_object IMPLEMENTATION.
+
+  METHOD values_read.
+
+    DATA lo_screen TYPE REF TO ltcl_screen.
+    DATA temp5 TYPE ltcl_screen=>ty_t_range.
+    DATA temp6 LIKE LINE OF temp5.
+    DATA temp7 TYPE string_table.
+    DATA lt_value TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    FIELD-SYMBOLS <temp9> LIKE LINE OF lt_value.
+    DATA temp10 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp11> LIKE LINE OF lt_value.
+    DATA temp12 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp13> LIKE LINE OF lt_value.
+    DATA temp14 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp15> LIKE LINE OF lt_value.
+    DATA temp16 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp17> LIKE LINE OF lt_value.
+    DATA temp18 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp19> LIKE LINE OF lt_value.
+    DATA temp20 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp21> LIKE LINE OF lt_value.
+    DATA temp22 LIKE sy-tabix.
+    CREATE OBJECT lo_screen TYPE ltcl_screen.
+    lo_screen->p_carrid = `LH`.
+    CLEAR temp5.
+    CLEAR temp6.
+    temp6-sign = `I`.
+    temp6-option = `BT`.
+    temp6-low = 400.
+    temp6-high = 500.
+    INSERT temp6 INTO TABLE temp5.
+    CLEAR temp6.
+    temp6-sign = `E`.
+    temp6-option = `EQ`.
+    temp6-low = 450.
+    INSERT temp6 INTO TABLE temp5.
+    lo_screen->s_connid = temp5.
+
+    CLEAR temp7.
+    INSERT `P_CARRID` INTO TABLE temp7.
+    INSERT `S_CONNID` INTO TABLE temp7.
+    INSERT `P_UNKNOWN` INTO TABLE temp7.
+    lt_value = z2ui5_cl_utk_var_store=>values_of_object(
+                         app   = lo_screen
+                         names = temp7 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lt_value ) ).
+    temp10 = sy-tabix.
+    READ TABLE lt_value INDEX 1 ASSIGNING <temp9>.
+    sy-tabix = temp10.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_store=>cs_kind-parameter
+                                        act = <temp9>-kind ).
+    temp12 = sy-tabix.
+    READ TABLE lt_value INDEX 1 ASSIGNING <temp11>.
+    sy-tabix = temp12.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = <temp11>-low ).
+    temp14 = sy-tabix.
+    READ TABLE lt_value INDEX 1 ASSIGNING <temp13>.
+    sy-tabix = temp14.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_initial( <temp13>-sign ).
+    temp16 = sy-tabix.
+    READ TABLE lt_value INDEX 2 ASSIGNING <temp15>.
+    sy-tabix = temp16.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_store=>cs_kind-select_option
+                                        act = <temp15>-kind ).
+    temp18 = sy-tabix.
+    READ TABLE lt_value INDEX 2 ASSIGNING <temp17>.
+    sy-tabix = temp18.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `BT`
+                                        act = <temp17>-option ).
+    temp20 = sy-tabix.
+    READ TABLE lt_value INDEX 2 ASSIGNING <temp19>.
+    sy-tabix = temp20.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `500`
+                                        act = condense( <temp19>-high ) ).
+    temp22 = sy-tabix.
+    READ TABLE lt_value INDEX 3 ASSIGNING <temp21>.
+    sy-tabix = temp22.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `E`
+                                        act = <temp21>-sign ).
+
+  ENDMETHOD.
+
+  METHOD values_read_empty_range.
+
+    DATA lo_none TYPE REF TO ltcl_screen.
+
+    " an empty select-option is one line without sign - loading it clears
+    DATA temp23 TYPE string_table.
+    DATA lt_value TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp1 TYPE REF TO ltcl_screen.
+    FIELD-SYMBOLS <temp25> LIKE LINE OF lt_value.
+    DATA temp26 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp27> LIKE LINE OF lt_value.
+    DATA temp28 LIKE sy-tabix.
+    DATA temp29 TYPE string_table.
+    CLEAR temp23.
+    INSERT `S_CONNID` INTO TABLE temp23.
+    CREATE OBJECT temp1 TYPE ltcl_screen.
+    lt_value = z2ui5_cl_utk_var_store=>values_of_object( app   = temp1
+                                                               names = temp23 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_value ) ).
+    temp26 = sy-tabix.
+    READ TABLE lt_value INDEX 1 ASSIGNING <temp25>.
+    sy-tabix = temp26.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `S_CONNID`
+                                        act = <temp25>-name ).
+    temp28 = sy-tabix.
+    READ TABLE lt_value INDEX 1 ASSIGNING <temp27>.
+    sy-tabix = temp28.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_initial( <temp27>-sign ).
+
+    " no object, no values
+    CLEAR temp29.
+    INSERT `S_CONNID` INTO TABLE temp29.
+    lt_value = z2ui5_cl_utk_var_store=>values_of_object( app   = lo_none
+                                                         names = temp29 ).
+    cl_abap_unit_assert=>assert_initial( lt_value ).
+
+  ENDMETHOD.
+
+  METHOD values_written.
+
+    DATA lo_screen TYPE REF TO ltcl_screen.
+    DATA temp31 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp32 LIKE LINE OF temp31.
+    FIELD-SYMBOLS <temp33> LIKE LINE OF lo_screen->s_connid.
+    DATA temp34 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp35> LIKE LINE OF lo_screen->s_connid.
+    DATA temp36 LIKE sy-tabix.
+    DATA temp37 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp38 LIKE LINE OF temp37.
+    FIELD-SYMBOLS <temp39> LIKE LINE OF lo_screen->s_connid.
+    DATA temp40 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp41> LIKE LINE OF lo_screen->s_connid.
+    DATA temp42 LIKE sy-tabix.
+    CREATE OBJECT lo_screen TYPE ltcl_screen.
+    CLEAR temp31.
+    CLEAR temp32.
+    temp32-name = `P_CARRID`.
+    temp32-kind = `P`.
+    temp32-low = `AA`.
+    INSERT temp32 INTO TABLE temp31.
+    CLEAR temp32.
+    temp32-name = `S_CONNID`.
+    temp32-kind = `S`.
+    temp32-sign = `I`.
+    temp32-option = `EQ`.
+    temp32-low = `17`.
+    INSERT temp32 INTO TABLE temp31.
+    CLEAR temp32.
+    temp32-name = `S_CONNID`.
+    temp32-kind = `S`.
+    temp32-sign = `I`.
+    temp32-option = `BT`.
+    temp32-low = `20`.
+    temp32-high = `30`.
+    INSERT temp32 INTO TABLE temp31.
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = temp31 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `AA`
+                                        act = lo_screen->p_carrid ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lo_screen->s_connid ) ).
+    temp34 = sy-tabix.
+    READ TABLE lo_screen->s_connid INDEX 1 ASSIGNING <temp33>.
+    sy-tabix = temp34.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = 17
+                                        act = <temp33>-low ).
+    temp36 = sy-tabix.
+    READ TABLE lo_screen->s_connid INDEX 2 ASSIGNING <temp35>.
+    sy-tabix = temp36.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = 30
+                                        act = <temp35>-high ).
+
+    " a parameter value for a select-option is one line I EQ
+    CLEAR temp37.
+    temp38-name = `S_CONNID`.
+    temp38-kind = `P`.
+    temp38-low = `99`.
+    INSERT temp38 INTO TABLE temp37.
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = temp37 ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_screen->s_connid ) ).
+    temp40 = sy-tabix.
+    READ TABLE lo_screen->s_connid INDEX 1 ASSIGNING <temp39>.
+    sy-tabix = temp40.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `EQ`
+                                        act = <temp39>-option ).
+    temp42 = sy-tabix.
+    READ TABLE lo_screen->s_connid INDEX 1 ASSIGNING <temp41>.
+    sy-tabix = temp42.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = 99
+                                        act = <temp41>-low ).
+
+  ENDMETHOD.
+
+  METHOD values_clear_range.
+
+    DATA lo_screen TYPE REF TO ltcl_screen.
+    DATA temp43 TYPE ltcl_screen=>ty_t_range.
+    DATA temp44 LIKE LINE OF temp43.
+    DATA temp45 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp46 LIKE LINE OF temp45.
+    CREATE OBJECT lo_screen TYPE ltcl_screen.
+    CLEAR temp43.
+    temp44-sign = `I`.
+    temp44-option = `EQ`.
+    temp44-low = 1.
+    INSERT temp44 INTO TABLE temp43.
+    lo_screen->s_connid = temp43.
+    lo_screen->p_carrid = `LH`.
+
+    CLEAR temp45.
+    temp46-name = `S_CONNID`.
+    temp46-kind = `S`.
+    INSERT temp46 INTO TABLE temp45.
+    temp46-name = `P_CARRID`.
+    temp46-kind = `S`.
+    INSERT temp46 INTO TABLE temp45.
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = temp45 ).
+
+    cl_abap_unit_assert=>assert_initial( lo_screen->s_connid ).
+    " a line without sign for a field that is no table changes nothing
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = lo_screen->p_carrid ).
+
+  ENDMETHOD.
+
+  METHOD values_dynamic.
+
+    DATA lv_today TYPE d VALUE '20260315'.
+    DATA lv_exp   TYPE d VALUE '20260301'.
+
+    DATA lo_screen TYPE REF TO ltcl_screen.
+    DATA temp47 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp48 LIKE LINE OF temp47.
+    CREATE OBJECT lo_screen TYPE ltcl_screen.
+    CLEAR temp47.
+    temp48-name = `P_DATE`.
+    temp48-kind = `P`.
+    temp48-low = `19990101`.
+    temp48-dynamic = z2ui5_cl_utk_var_store=>cs_dynamic-month_start.
+    INSERT temp48 INTO TABLE temp47.
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        today  = lv_today
+        values = temp47 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = lv_exp
+                                        act = lo_screen->p_date ).
+
+  ENDMETHOD.
+
+  METHOD values_left_out.
+
+    DATA lo_none TYPE REF TO ltcl_screen.
+
+    " an attribute that is gone and a value that does not convert are left out
+    DATA lo_screen TYPE REF TO ltcl_screen.
+    DATA temp49 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp50 LIKE LINE OF temp49.
+    DATA temp51 TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA temp52 LIKE LINE OF temp51.
+    CREATE OBJECT lo_screen TYPE ltcl_screen.
+    CLEAR temp49.
+    CLEAR temp50.
+    temp50-name = `P_GONE`.
+    temp50-kind = `P`.
+    temp50-low = `X`.
+    INSERT temp50 INTO TABLE temp49.
+    CLEAR temp50.
+    temp50-name = `S_CONNID`.
+    temp50-kind = `S`.
+    temp50-sign = `I`.
+    temp50-option = `EQ`.
+    temp50-low = `no number`.
+    INSERT temp50 INTO TABLE temp49.
+    CLEAR temp50.
+    temp50-name = `P_CARRID`.
+    temp50-kind = `P`.
+    temp50-low = `UA`.
+    INSERT temp50 INTO TABLE temp49.
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = temp49 ).
+
+    cl_abap_unit_assert=>assert_initial( lo_screen->s_connid ).
+    cl_abap_unit_assert=>assert_equals( exp = `UA`
+                                        act = lo_screen->p_carrid ).
+
+    " no object: nothing happens
+    CLEAR temp51.
+    temp52-name = `P_CARRID`.
+    temp52-kind = `P`.
+    temp52-low = `UA`.
+    INSERT temp52 INTO TABLE temp51.
+    z2ui5_cl_utk_var_store=>values_to_object( app    = lo_none
+                                              values = temp51 ).
+
+  ENDMETHOD.
+
+  METHOD round_trip.
+
+    DATA temp53 TYPE string_table.
+    DATA lt_name LIKE temp53.
+    DATA lo_from TYPE REF TO ltcl_screen.
+    DATA temp55 TYPE ltcl_screen=>ty_t_range.
+    DATA temp56 LIKE LINE OF temp55.
+    DATA lo_to TYPE REF TO ltcl_screen.
+    DATA temp57 TYPE ltcl_screen=>ty_t_range.
+    DATA temp58 LIKE LINE OF temp57.
+    CLEAR temp53.
+    INSERT `P_CARRID` INTO TABLE temp53.
+    INSERT `S_CONNID` INTO TABLE temp53.
+    lt_name = temp53.
+    CREATE OBJECT lo_from TYPE ltcl_screen.
+    lo_from->p_carrid = `LH`.
+    CLEAR temp55.
+    temp56-sign = `I`.
+    temp56-option = `BT`.
+    temp56-low = 400.
+    temp56-high = 500.
+    INSERT temp56 INTO TABLE temp55.
+    lo_from->s_connid = temp55.
+
+    CREATE OBJECT lo_to TYPE ltcl_screen.
+    CLEAR temp57.
+    temp58-sign = `I`.
+    temp58-option = `EQ`.
+    temp58-low = 1.
+    INSERT temp58 INTO TABLE temp57.
+    lo_to->s_connid = temp57.
+    z2ui5_cl_utk_var_store=>values_to_object( app    = lo_to
+                                              values = z2ui5_cl_utk_var_store=>values_of_object( app   = lo_from
+                                                                                               names = lt_name ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = lo_from->p_carrid
+                                        act = lo_to->p_carrid ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_from->s_connid
+                                        act = lo_to->s_connid ).
+
+  ENDMETHOD.
+
+ENDCLASS.

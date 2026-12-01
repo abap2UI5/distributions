@@ -67,12 +67,12 @@ CLASS ltcl_bds IMPLEMENTATION.
 
     DATA lo_app TYPE REF TO z2ui5_cl_asc_app_bds.
 
-    lo_app = z2ui5_cl_asc_app_bds=>factory( i_classname  = `/flexus/yar2_signature`
+    lo_app = z2ui5_cl_asc_app_bds=>factory( i_classname  = `/abc/signature`
                                             i_classtype  = `ot`
                                             i_object_key = `0000123` ).
 
     cl_abap_unit_assert=>assert_equals( act = lo_app->mv_classname
-                                        exp = `/FLEXUS/YAR2_SIGNATURE` ).
+                                        exp = `/ABC/SIGNATURE` ).
     cl_abap_unit_assert=>assert_equals( act = lo_app->mv_classtype
                                         exp = `OT` ).
     cl_abap_unit_assert=>assert_equals( act = lo_app->mv_object_key

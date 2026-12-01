@@ -62,7 +62,7 @@ CLASS ltcl_mass_tr IMPLEMENTATION.
     DATA lt_range TYPE z2ui5_cl_asc_mass_tr=>ty_t_range.
     DATA ls_range TYPE z2ui5_cl_asc_mass_tr=>ty_s_range.
 
-    lt_range = z2ui5_cl_asc_mass_tr=>parse_selection( |/kro/ui5*\nztab, z+b| ).
+    lt_range = z2ui5_cl_asc_mass_tr=>parse_selection( |/abc/tab*\nztab, z+b| ).
 
     cl_abap_unit_assert=>assert_equals( act = lines( lt_range )
                                         exp = 3 ).
@@ -72,7 +72,7 @@ CLASS ltcl_mass_tr IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = ls_range-option
                                         exp = `CP` ).
     cl_abap_unit_assert=>assert_equals( act = ls_range-low
-                                        exp = `/KRO/UI5*` ).
+                                        exp = `/ABC/TAB*` ).
     READ TABLE lt_range INTO ls_range INDEX 2.
     cl_abap_unit_assert=>assert_equals( act = ls_range-option
                                         exp = `EQ` ).

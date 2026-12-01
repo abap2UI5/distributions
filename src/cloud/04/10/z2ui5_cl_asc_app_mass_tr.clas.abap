@@ -1,11 +1,11 @@
 "! Mass transport - all entries of many tables on one transport request, in
-"! one step: the tables by name or pattern (`/KRO/UI5*`, `-ZTAB_LOG` to
+"! one step: the tables by name or pattern (`/ABC/TAB*`, `-ZTAB_LOG` to
 "! leave one out), a test run that lists every table with its number of
 "! entries and what stands in its way, the request chosen in the popup of
 "! ui-toolkit, and per table R3TR TABU with the generic key `*` (the client and `*`
 "! for a client-dependent table) recorded on it - see z2ui5_cl_asc_mass_tr.
-"! The successor of the SAP GUI report /KRO/UI501_001, which wrote into a
-"! hard-coded request.
+"! The successor of a SAP GUI report for the mass transport, which wrote
+"! into a hard-coded request.
 "!
 "! Fenced in like the table transfer: the authorization hook is asked for
 "! every table (z2ui5_if_asc_auth table_transport) at the test run and
@@ -535,7 +535,7 @@ CLASS z2ui5_cl_asc_app_mass_tr IMPLEMENTATION.
 
       content->tag( `MessageStrip`
           )->a( n = `text`     t = |The tables whose entries go on a transport request, one per line: ZTABLE, a pattern such as | &&
-                                   |/KRO/UI5*, or -ZTABLE to leave one out. Transparent tables only. Each is recorded whole | &&
+                                   |/ABC/TAB*, or -ZTABLE to leave one out. Transparent tables only. Each is recorded whole | &&
                                    |(R3TR TABU, key *) - for a client-dependent table the entries of client { sy-mandt }.|
           )->a( n = `type`     v = `Information`
           )->a( n = `showIcon` b = abap_true
