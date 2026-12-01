@@ -25,9 +25,9 @@
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "702",
-        "commit": "ae5d59f2461f36d20163601112b046207d043b1b",
-        "tree": "201ebb64401e117ed256743388448c8990347ed3",
-        "date": "2026-12-01T08:32:21Z"
+        "commit": "245fa972d8d247ce744fd04103d5c4f1b42ca7eb",
+        "tree": "5b5766fa146f4df66a0ef36afa90faf89995976b",
+        "date": "2026-12-01T08:54:47Z"
       }
     },
     "cloud": {
@@ -55,9 +55,9 @@
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "main",
-        "commit": "8e186db2a66ea26e288a19667703380aefa95510",
-        "tree": "2769ef08e8c4a3969997c11899b796824a2684ff",
-        "date": "2026-12-01T09:45:55+01:00"
+        "commit": "0ad402d05738b182d4bd0a5e0eda3fe48b0643c0",
+        "tree": "003921f9e79e7170ddb89ab2f870cc2e5be2ff77",
+        "date": "2026-12-01T09:51:24+01:00"
       }
     }
   }

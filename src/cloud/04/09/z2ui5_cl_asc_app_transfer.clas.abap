@@ -16,10 +16,17 @@
 "!   imported that was not tested with the modes chosen;
 "! - the tables are backed up as a package of their own first, unless the
 "!   user switches that off;
+"! - the rows written and deleted are recorded on a transport request,
+"!   unless the user switches that off (Standard ABAP) - on request also
+"!   the rows of the package the table has already, unchanged;
 "! - the user confirms by typing system and client;
 "! - the tables are locked while they are written, the import refuses to
 "!   run when the rows changed since the test run, and all tables are
 "!   written in one LUW - all of them, or none.
+"!
+"! The tables of an export are kept as a selection variant of ui-toolkit
+"! (Load Variant, Save Variant): a line of the list is a value of the
+"! variant, so the same tables are exported again without typing them.
 "!
 "! Start with ?app_start=z2ui5_cl_asc_app_transfer. Embedded like
 "! z2ui5_cl_asc_app_maint (mo_parent_view, mv_view_display).
@@ -80,6 +87,12 @@ CLASS z2ui5_cl_asc_app_transfer DEFINITION
     DATA mt_export TYPE ty_t_export_row.
     DATA mt_import TYPE ty_t_import_row.
     DATA mv_no_backup TYPE abap_bool.
+    "! the import runs without a transport request - where the client
+    "! settings do not ask for one anyway
+    DATA mv_no_transport TYPE abap_bool.
+    "! the rows of the package the table has already, unchanged, are
+    "! recorded on the transport request as well
+    DATA mv_record_unchanged TYPE abap_bool.
     "! where the package comes from and where it goes
     DATA mv_package_text TYPE string.
     "! why nothing can be imported here at all - empty when it can
@@ -99,13 +112,36 @@ CLASS z2ui5_cl_asc_app_transfer DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! the tables typed as the selection a variant keeps: one field, a
+    "! line of the list (table and condition, as typed) per value
+    CLASS-METHODS get_variant_filter
+      IMPORTING
+        tables        TYPE string
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+
+    "! the tables of a variant as they are typed, one per line - empty for
+    "! a selection that is none of get_variant_filter( )
+    CLASS-METHODS get_variant_tables
+      IMPORTING
+        filter        TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
     CONSTANTS:
       BEGIN OF cs_pending,
         upload    TYPE string VALUE `UPLOAD`,
         confirm   TYPE string VALUE `CONFIRM`,
         transport TYPE string VALUE `TRANSPORT`,
+        var_read  TYPE string VALUE `VAR_READ`,
+        var_save  TYPE string VALUE `VAR_SAVE`,
       END OF cs_pending.
+
+    "! the variants of the export among the selection variants (HANDLE01)
+    CONSTANTS cv_variant_handle TYPE string VALUE `ZASC_TRANSFER`.
+    "! the field of the variant that holds the lines of the list
+    CONSTANTS cv_variant_field TYPE string VALUE `TABLES`.
 
     TYPES ty_t_plan TYPE STANDARD TABLE OF z2ui5_cl_asc_transfer=>ty_s_plan WITH DEFAULT KEY.
     TYPES ty_t_info TYPE STANDARD TABLE OF z2ui5_cl_asc_transfer=>ty_s_info WITH DEFAULT KEY.
@@ -144,6 +180,8 @@ CLASS z2ui5_cl_asc_app_transfer DEFINITION
       RETURNING
         VALUE(result) TYPE i.
     METHODS run_export.
+    "! the save popup of the selection variants, for the tables typed
+    METHODS save_variant.
 
     METHODS on_upload.
     METHODS clear_package.
@@ -236,6 +274,13 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
       WHEN `EXPORT_RUN`.
         run_export( ).
 
+      WHEN `EXPORT_VAR_LOAD`.
+        mv_pending = cs_pending-var_read.
+        client->nav_app_call( z2ui5_cl_utk_var_pop_read=>factory( var_handle1 = cv_variant_handle ) ).
+
+      WHEN `EXPORT_VAR_SAVE`.
+        save_variant( ).
+
       WHEN `IMPORT_UPLOAD`.
         mv_pending = cs_pending-upload.
         client->nav_app_call( z2ui5_cl_utk_pop_file_ul=>factory( i_title     = `Table Transfer Package`
@@ -272,6 +317,8 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
     DATA lo_upload TYPE REF TO z2ui5_cl_utk_pop_file_ul.
     DATA lo_input TYPE REF TO z2ui5_cl_utk_pop_input.
     DATA lo_transport TYPE REF TO z2ui5_cl_utk_pop_show_tr.
+    DATA lo_variant TYPE REF TO z2ui5_cl_utk_var_pop_read.
+    DATA ls_variant TYPE z2ui5_cl_utk_var_pop_read=>ty_s_result.
     DATA lv_pending TYPE string.
     DATA lv_typed TYPE string.
 
@@ -286,6 +333,16 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
             IF lo_upload->result( )-check_confirmed = abap_true.
               on_upload( ).
             ENDIF.
+
+          WHEN cs_pending-var_read.
+            lo_variant ?= client->get_app_prev( ).
+            ls_variant = lo_variant->result( ).
+            IF ls_variant-check_confirmed = abap_true.
+              " the list of the last check belongs to the tables typed before
+              mv_tables = get_variant_tables( ls_variant-t_filter ).
+              CLEAR mt_export.
+            ENDIF.
+            " cs_pending-var_save: the popup has stored its variant itself
 
           WHEN cs_pending-transport.
             lo_transport ?= client->get_app_prev( ).
@@ -317,6 +374,74 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
     ENDTRY.
 
     view_display( ).
+
+  ENDMETHOD.
+
+  METHOD get_variant_filter.
+
+    DATA lv_text TYPE string.
+    DATA lt_line TYPE string_table.
+    DATA lv_line TYPE string.
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    lv_text = replace( val  = tables
+                       sub  = |\r|
+                       with = ``
+                       occ  = 0 ).
+    SPLIT lv_text AT |\n| INTO TABLE lt_line.
+
+    ls_filter-name = cv_variant_field.
+    LOOP AT lt_line INTO lv_line.
+      " a line as typed - a condition keeps the blanks of its literals
+      IF condense( lv_line ) = ``.
+        CONTINUE.
+      ENDIF.
+      CLEAR ls_range.
+      ls_range-sign   = `I`.
+      ls_range-option = `EQ`.
+      ls_range-low    = lv_line.
+      INSERT ls_range INTO TABLE ls_filter-t_range.
+    ENDLOOP.
+    ls_filter-t_token = z2ui5_cl_utk_util_context=>filter_get_token_t_by_range_t( ls_filter-t_range ).
+    INSERT ls_filter INTO TABLE result.
+
+  ENDMETHOD.
+
+  METHOD get_variant_tables.
+
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+    DATA lt_line TYPE string_table.
+
+    READ TABLE filter WITH KEY name = cv_variant_field INTO ls_filter.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    LOOP AT ls_filter-t_range INTO ls_range.
+      INSERT ls_range-low INTO TABLE lt_line.
+    ENDLOOP.
+    result = concat_lines_of( table = lt_line
+                              sep   = |\n| ).
+
+  ENDMETHOD.
+
+  METHOD save_variant.
+
+    DATA ls_selection TYPE z2ui5_cl_utk_var_filter=>ty_s_result.
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+
+    ls_selection-tab_name = `Tables`.
+    ls_selection-t_filter = get_variant_filter( mv_tables ).
+    READ TABLE ls_selection-t_filter INDEX 1 INTO ls_filter.
+    IF ls_filter-t_range IS INITIAL.
+      client->message_toast_display( `Type the tables to export first` ).
+      RETURN.
+    ENDIF.
+
+    mv_pending = cs_pending-var_save.
+    client->nav_app_call( z2ui5_cl_utk_var_pop_save=>factory( val         = ls_selection
+                                                              var_handle1 = cv_variant_handle ) ).
 
   ENDMETHOD.
 
@@ -451,7 +576,8 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
   METHOD clear_package.
 
     CLEAR: mv_package, mv_package_name, mv_package_text, mv_block_text,
-           mt_import, mt_plan, mv_backup_done, mv_no_backup, mv_confirm_token.
+           mt_import, mt_plan, mv_backup_done, mv_no_backup, mv_no_transport,
+           mv_record_unchanged, mv_confirm_token.
 
   ENDMETHOD.
 
@@ -768,6 +894,15 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " ABAP Cloud records nothing on a transport request (README)
+    IF mv_check_cloud = abap_false AND mv_no_transport = abap_false
+        AND ( ms_transport-task IS INITIAL OR ms_transport-locl = abap_true ).
+      client->message_box_display( text = `Choose the transport request the rows are recorded on first - ` &&
+                                          `or switch on "Import without transport request".`
+                                   type = `warning` ).
+      RETURN.
+    ENDIF.
+
     mv_confirm_token = |{ sy-sysid }/{ sy-mandt }|.
     mv_pending = cs_pending-confirm.
     client->nav_app_call( z2ui5_cl_utk_pop_input=>factory(
@@ -819,11 +954,12 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
               lv_message = |You are not authorized to import into { ls_plan-tabname }|.
               EXIT.
             ENDIF.
-            ls_done = z2ui5_cl_asc_transfer=>import_table( package   = ls_package
-                                                           tabname   = ls_plan-tabname
-                                                           mode      = ls_plan-mode
-                                                           expected  = ls_plan
-                                                           transport = ms_transport ).
+            ls_done = z2ui5_cl_asc_transfer=>import_table( package          = ls_package
+                                                           tabname          = ls_plan-tabname
+                                                           mode             = ls_plan-mode
+                                                           expected         = ls_plan
+                                                           transport        = ms_transport
+                                                           record_unchanged = mv_record_unchanged ).
             INSERT ls_done INTO TABLE lt_done.
           ENDLOOP.
         ENDIF.
@@ -948,7 +1084,17 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
           )->a( n = `text`  v = `Export`
           )->a( n = `icon`  v = `sap-icon://download`
           )->a( n = `type`  v = `Emphasized`
-          )->a( n = `press` v = client->_event( `EXPORT_RUN` ) ).
+          )->a( n = `press` v = client->_event( `EXPORT_RUN` )
+          )->a( n = `class` v = `sapUiSmallMarginEnd` ).
+      bar->tag( `Button`
+          )->a( n = `text`  v = `Load Variant`
+          )->a( n = `icon`  v = `sap-icon://download-from-cloud`
+          )->a( n = `press` v = client->_event( `EXPORT_VAR_LOAD` )
+          )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+      bar->tag( `Button`
+          )->a( n = `text`  v = `Save Variant`
+          )->a( n = `icon`  v = `sap-icon://save`
+          )->a( n = `press` v = client->_event( `EXPORT_VAR_SAVE` ) ).
 
       list = content->ele( `Table`
           )->a( n = `class`      v = `sapUiSmallMarginTop`
@@ -1026,6 +1172,20 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
               )->a( n = `class`    v = `sapUiSmallMarginBottom` ).
         ENDIF.
 
+        IF mv_check_cloud = abap_false.
+          " shown with the switch, without a roundtrip
+          content->tag( `MessageStrip`
+              )->a( n = `text`     t = `Record unchanged rows: the rows of the package this table has already, with the ` &&
+                                       `same values, are not written - but their keys are recorded on the transport ` &&
+                                       `request as well, so the request carries every row of the package. Not the rows ` &&
+                                       `Insert new skips: the table keeps other values for them. The request gets larger, ` &&
+                                       `and its import overwrites these rows in the systems that follow.`
+              )->a( n = `type`     v = `Warning`
+              )->a( n = `showIcon` b = abap_true
+              )->a( n = `visible`  v = client->_bind( mv_record_unchanged )
+              )->a( n = `class`    v = `sapUiSmallMarginBottom` ).
+        ENDIF.
+
         list = content->ele( `Table`
             )->a( n = `items` v = client->_bind( mt_import ) ).
 
@@ -1052,6 +1212,12 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
               )->a( n = `text`  t = lv_transport
               )->a( n = `icon`  v = `sap-icon://shipping-status`
               )->a( n = `press` v = client->_event( `IMPORT_TRANSPORT` ) ).
+          bar->tag( `CheckBox`
+              )->a( n = `text`     v = `Import without transport request`
+              )->a( n = `selected` v = client->_bind( mv_no_transport ) ).
+          bar->tag( `CheckBox`
+              )->a( n = `text`     v = `Record unchanged rows`
+              )->a( n = `selected` v = client->_bind( mv_record_unchanged ) ).
         ENDIF.
         bar->tag( `ToolbarSpacer` ).
         bar->tag( `Button`

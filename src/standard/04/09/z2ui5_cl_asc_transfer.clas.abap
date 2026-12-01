@@ -316,16 +316,21 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
     "! z2ui5_cx_utk_util_error when the table cannot be imported, when the
     "! write fails, and when the import would no longer do what expected
     "! says (the plan of the test run the user confirmed). With a transport
-    "! request the keys of the rows written and deleted are recorded on it.
+    "! request the keys of the rows written and deleted are recorded on it -
+    "! with record_unchanged also the keys of the rows of the package the
+    "! table has already, unchanged: the request then carries every row of
+    "! the package that is in the table after the import. Never the rows
+    "! insert_new skipped - the table keeps other values for them.
     CLASS-METHODS import_table
       IMPORTING
-        package       TYPE ty_s_package
-        tabname       TYPE clike
-        mode          TYPE clike
-        expected      TYPE ty_s_plan OPTIONAL
-        transport     TYPE z2ui5_cl_utk_util_context=>ty_s_transport OPTIONAL
+        package          TYPE ty_s_package
+        tabname          TYPE clike
+        mode             TYPE clike
+        expected         TYPE ty_s_plan OPTIONAL
+        transport        TYPE z2ui5_cl_utk_util_context=>ty_s_transport OPTIONAL
+        record_unchanged TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(result) TYPE ty_s_plan.
+        VALUE(result)    TYPE ty_s_plan.
 
     "! Locks the whole table for this session (E_TABLE, in the logon client
     "! for a client-dependent table), as the maintenance does. Empty when
@@ -405,7 +410,8 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
       IMPORTING
         val TYPE string.
 
-    "! the plan of an import and the rows it writes and deletes
+    "! the plan of an import and the rows it writes and deletes - and, when
+    "! asked for, the rows of the package the table has already, unchanged
     CLASS-METHODS prepare
       IMPORTING
         package     TYPE ty_s_package
@@ -415,7 +421,8 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
         plan        TYPE ty_s_plan
         info        TYPE ty_s_info
         rows_write  TYPE REF TO data
-        rows_delete TYPE REF TO data.
+        rows_delete TYPE REF TO data
+        rows_same   TYPE REF TO data.
 
     CLASS-METHODS lock_params
       IMPORTING
@@ -1438,14 +1445,16 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     DATA lv_same TYPE i.
     DATA lv_duplicates TYPE i.
     DATA lv_index TYPE i.
+    DATA lt_differs TYPE ty_t_index.
     DATA lx_error TYPE REF TO cx_root.
     FIELD-SYMBOLS <file> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <db> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <write> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <delete> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <same> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row> TYPE any.
 
-    CLEAR: plan, info, rows_write, rows_delete.
+    CLEAR: plan, info, rows_write, rows_delete, rows_same.
 
     lv_tabname = tabname.
     lv_tabname = to_upper( lv_tabname ).
@@ -1585,6 +1594,22 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
+    " the rows of the package that are neither new nor changed
+    IF rows_same IS REQUESTED.
+      rows_same = z2ui5_cl_utk_util_context=>rtti_create_tab_by_name( lv_tabname ).
+      ASSIGN rows_same->* TO <same>.
+      lt_differs = lt_new.
+      INSERT LINES OF lt_changed INTO TABLE lt_differs.
+      SORT lt_differs BY table_line.
+      LOOP AT <file> ASSIGNING <row>.
+        lv_index = sy-tabix.
+        READ TABLE lt_differs WITH KEY table_line = lv_index BINARY SEARCH TRANSPORTING NO FIELDS.
+        IF sy-subrc <> 0.
+          INSERT <row> INTO TABLE <same>.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
   ENDMETHOD.
 
   METHOD simulate_table.
@@ -1601,6 +1626,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     DATA ls_info TYPE ty_s_info.
     DATA lr_write TYPE REF TO data.
     DATA lr_delete TYPE REF TO data.
+    DATA lr_same TYPE REF TO data.
     DATA lv_tabname TYPE string.
     DATA lv_message TYPE string.
     DATA lv_subrc TYPE i.
@@ -1614,7 +1640,8 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
              IMPORTING plan        = result
                        info        = ls_info
                        rows_write  = lr_write
-                       rows_delete = lr_delete ).
+                       rows_delete = lr_delete
+                       rows_same   = lr_same ).
     lv_tabname = result-tabname.
 
     IF result-check_error = abap_true.
@@ -1673,6 +1700,12 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
                                                         iv_tabname   = lv_tabname
                                                         is_transport = transport
                                                         iv_commit    = abap_false ).
+        IF record_unchanged = abap_true.
+          z2ui5_cl_utk_pop_show_tr=>add_data_to_tranport( ir_data      = lr_same
+                                                          iv_tabname   = lv_tabname
+                                                          is_transport = transport
+                                                          iv_commit    = abap_false ).
+        ENDIF.
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname }: the transport request did not take the rows - { lx_error->get_text( ) }| ).
     ENDTRY.

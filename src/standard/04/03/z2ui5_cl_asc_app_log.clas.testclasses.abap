@@ -151,6 +151,9 @@ CLASS ltcl_condense DEFINITION FINAL FOR TESTING
     METHODS categories FOR TESTING.
     METHODS same_message_counted FOR TESTING.
     METHODS variables_keep_apart FOR TESTING.
+    METHODS variables_left_out FOR TESTING.
+    METHODS text_without_variables FOR TESTING.
+    METHODS logs_first_and_last FOR TESTING.
     METHODS types_not_selected_left_out FOR TESTING.
     METHODS list_filter_and_sort FOR TESTING.
     METHODS heads_by_tcode_and_program FOR TESTING.
@@ -239,6 +242,98 @@ CLASS ltcl_condense IMPLEMENTATION.
                                         exp = `Error` ).
     cl_abap_unit_assert=>assert_equals( act = ls_cond-msgno
                                         exp = `ZMSG 001` ).
+
+  ENDMETHOD.
+
+  METHOD variables_left_out.
+
+    DATA lt_msg TYPE z2ui5_cl_utk_util_context=>ty_t_msg.
+    DATA lt_key TYPE z2ui5_cl_asc_app_log=>ty_t_cond_key.
+    DATA ls_cond TYPE z2ui5_cl_asc_app_log=>ty_s_cond.
+
+    ms_sel-no_vars = abap_true.
+    INSERT msg( type = `E` id = `ZMSG` no = `001` v1 = `4711` text = `HU 4711 is locked` ) INTO TABLE lt_msg.
+    INSERT msg( type = `E` id = `ZMSG` no = `001` v1 = `4712` text = `HU 4712 is locked` ) INTO TABLE lt_msg.
+    " another number of the class, and another type, stay rows of their own
+    INSERT msg( type = `E` id = `ZMSG` no = `002` v1 = `4711` text = `HU 4711 is empty` ) INTO TABLE lt_msg.
+    INSERT msg( type = `W` id = `ZMSG` no = `001` v1 = `4711` text = `HU 4711 is locked` ) INTO TABLE lt_msg.
+    " free texts have nothing but their text
+    INSERT msg( type = `I` text = `Done 1` ) INTO TABLE lt_msg.
+    INSERT msg( type = `I` text = `Done 2` ) INTO TABLE lt_msg.
+
+    z2ui5_cl_asc_app_log=>condense_log( EXPORTING messages  = lt_msg
+                                                  sel       = ms_sel
+                                        CHANGING  condensed = lt_key ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_key )
+                                        exp = 5 ).
+    READ TABLE lt_key INTO ls_cond WITH KEY type = `E` id = `ZMSG` no = `001`.
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-count
+                                        exp = 2 ).
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-text
+                                        exp = `HU &1 is locked` ).
+
+  ENDMETHOD.
+
+  METHOD text_without_variables.
+
+    DATA ls_msg TYPE z2ui5_cl_utk_util_context=>ty_s_msg.
+
+    ls_msg-text = `Task 10 of order 1000 failed`.
+    ls_msg-v1   = `10`.
+    ls_msg-v2   = `1000`.
+    " the longer variable first: 10 does not cut into 1000
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_app_log=>text_without_vars( ls_msg )
+                                        exp = `Task &1 of order &2 failed` ).
+
+    " a variable that is not in the text, and no variable at all
+    ls_msg-text = `Nothing to do`.
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_app_log=>text_without_vars( ls_msg )
+                                        exp = `Nothing to do` ).
+    CLEAR: ls_msg-v1, ls_msg-v2.
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_app_log=>text_without_vars( ls_msg )
+                                        exp = `Nothing to do` ).
+
+  ENDMETHOD.
+
+  METHOD logs_first_and_last.
+
+    DATA lt_msg TYPE z2ui5_cl_utk_util_context=>ty_t_msg.
+    DATA lt_key TYPE z2ui5_cl_asc_app_log=>ty_t_cond_key.
+    DATA ls_cond TYPE z2ui5_cl_asc_app_log=>ty_s_cond.
+    DATA ls_log TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header.
+
+    " twice in the first log, once in an older one
+    INSERT msg( type = `E` id = `ZMSG` no = `001` v1 = `A` text = `Order A failed` ) INTO TABLE lt_msg.
+    INSERT msg( type = `E` id = `ZMSG` no = `001` v1 = `A` text = `Order A failed` ) INTO TABLE lt_msg.
+    ls_log-log_handle = `LOG2`.
+    ls_log-log_date   = '20240305'.
+    ls_log-log_time   = '101500'.
+    z2ui5_cl_asc_app_log=>condense_log( EXPORTING messages  = lt_msg
+                                                  sel       = ms_sel
+                                                  log       = ls_log
+                                        CHANGING  condensed = lt_key ).
+    CLEAR lt_msg.
+    INSERT msg( type = `E` id = `ZMSG` no = `001` v1 = `A` text = `Order A failed` ) INTO TABLE lt_msg.
+    ls_log-log_handle = `LOG1`.
+    ls_log-log_date   = '20240301'.
+    ls_log-log_time   = '080000'.
+    z2ui5_cl_asc_app_log=>condense_log( EXPORTING messages  = lt_msg
+                                                  sel       = ms_sel
+                                                  log       = ls_log
+                                        CHANGING  condensed = lt_key ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_key )
+                                        exp = 1 ).
+    READ TABLE lt_key INTO ls_cond INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-count
+                                        exp = 3 ).
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-logs
+                                        exp = 2 ).
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-first
+                                        exp = `2024-03-01 08:00:00` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_cond-last
+                                        exp = `2024-03-05 10:15:00` ).
 
   ENDMETHOD.
 
