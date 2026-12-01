@@ -17,7 +17,12 @@
   "ui5": "1.71",
   "distribution": "sapui5",
   "rules": {
-    "non-released-api": false
+    "non-released-api": false,
+    // the downport moves `t_arg = VALUE #( ... )` of client->_event( ) into a
+    // helper table filled line by line (temp8), which the rule does not
+    // follow: it counts 0 arguments and reports every get_event_arg( ) of the
+    // handler. src/cloud holds the same classes undownported, with the rule on
+    "event-arg-out-of-range": false
   },
   "render": false,
   "failOn": "error"
