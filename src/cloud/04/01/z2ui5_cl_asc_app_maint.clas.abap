@@ -1156,14 +1156,11 @@ DATA key_set     TYPE temp11.
 
         " past the table buffer, as the check before the save reads it -
         " the rows of the selection
-        " INTO before WHERE (abaplint.jsonc, strict_sql): the 702 downport
-        " of abap2UI5's unit run leaves a trailing BYPASSING BUFFER behind
-        " ORDER BY, where 7.02 takes no addition
         SELECT *
           FROM (mv_table) BYPASSING BUFFER
-          INTO CORRESPONDING FIELDS OF TABLE @<table>
           WHERE (mv_where)
-          ORDER BY PRIMARY KEY.
+          ORDER BY PRIMARY KEY
+          INTO CORRESPONDING FIELDS OF TABLE @<table>.
 
         SORT <table>.
 
@@ -1263,14 +1260,11 @@ DATA key_set     TYPE temp11.
     " before another server's change, and the save compares with the
     " database
     TRY.
-        " INTO before WHERE (abaplint.jsonc, strict_sql): the 702 downport
-        " of abap2UI5's unit run leaves a trailing BYPASSING BUFFER behind
-        " ORDER BY, where 7.02 takes no addition
         SELECT *
           FROM (mv_table) BYPASSING BUFFER
-          INTO CORRESPONDING FIELDS OF TABLE @<db>
           WHERE (where_clause)
-          ORDER BY PRIMARY KEY.
+          ORDER BY PRIMARY KEY
+          INTO CORRESPONDING FIELDS OF TABLE @<db>.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.

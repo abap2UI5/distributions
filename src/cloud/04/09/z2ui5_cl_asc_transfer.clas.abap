@@ -1346,15 +1346,14 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     ASSIGN result->* TO <rows>.
 
     " past the table buffer: what is exported, compared and backed up is
-    " what the database holds. INTO stays behind FROM in this statement, as
-    " in the maintenance (z2ui5_cl_asc_app_maint->get_data): where BYPASSING
-    " BUFFER goes once INTO stands last is not settled for the 702 downport
+    " what the database holds
     TRY.
         SELECT *
           FROM (lv_tabname) BYPASSING BUFFER
-          INTO TABLE @<rows> UP TO @max_rows ROWS
           WHERE (lv_where)
-          ORDER BY PRIMARY KEY.
+          ORDER BY PRIMARY KEY
+          INTO TABLE @<rows>
+          UP TO @max_rows ROWS.
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname } cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.

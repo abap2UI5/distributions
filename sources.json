@@ -55,9 +55,9 @@
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "main",
-        "commit": "1f6c3007b4714acb3cd471a6ddb814e479928fb6",
-        "tree": "13d13b780b6eff71bf57c0dbedd53a39596d67ae",
-        "date": "2026-11-30T23:02:58Z"
+        "commit": "b93504320c72555b1dd92d2a3c19004107750655",
+        "tree": "51237a85d4a959d423bc4fd7a5dc3acb752880b7",
+        "date": "2026-12-01T09:22:44+01:00"
       }
     }
   }

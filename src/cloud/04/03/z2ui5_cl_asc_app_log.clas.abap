@@ -95,15 +95,15 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
     TYPES ty_t_cond_key TYPE SORTED TABLE OF ty_s_cond
           WITH UNIQUE KEY type id no v1 v2 v3 v4 text.
 
-    "! the modes: the list of logs, the condensed messages
     CONSTANTS:
+      "! the modes: the list of logs, the condensed messages
       BEGIN OF cs_mode,
         logs      TYPE string VALUE `LOGS`,
         condensed TYPE string VALUE `CONDENSED`,
       END OF cs_mode.
 
-    "! the orders of the condensed messages
     CONSTANTS:
+      "! the orders of the condensed messages
       BEGIN OF cs_sort,
         count    TYPE string VALUE `COUNT`,
         category TYPE string VALUE `CATEGORY`,
@@ -542,9 +542,9 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     SELECT log_handle, altcode, alprog, almode, probclass,
            msg_cnt_al, msg_cnt_a, msg_cnt_e, msg_cnt_w, msg_cnt_i, msg_cnt_s
       FROM (lv_balhdr)
-      INTO CORRESPONDING FIELDS OF TABLE @lt_row
       FOR ALL ENTRIES IN @lt_key
-      WHERE log_handle = @lt_key-table_line.
+      WHERE log_handle = @lt_key-table_line
+      INTO CORRESPONDING FIELDS OF TABLE @lt_row.
 
     LOOP AT lt_row INTO ls_row.
       CLEAR ls_head.

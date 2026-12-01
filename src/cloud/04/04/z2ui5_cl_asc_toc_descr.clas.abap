@@ -2,7 +2,7 @@
 "! zcl_zabap_toc_description of abapToC (https://github.com/Kaszub09/abapToC,
 "! MIT licence, Copyright (c) 2023 Marcin Kaszuba) by way of its abap2UI5
 "! fork abap2UI5-addons/fork-abapToC. Three modes:
-"!   toc      - `ToC <request>`
+"!   toc      - `ToC &lt;request&gt;`
 "!   original - the description of the request copied
 "!   custom   - a text the user typed for the request, numbered `#n` for
 "!              every further copy where use_counter is set
