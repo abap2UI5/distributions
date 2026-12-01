@@ -39,8 +39,10 @@ Below each, the four folders above (`01` .. `04`), holding `src/` of that
 repository. A delivery needs no new syntax, so the downported sources are the
 standard ones: one code line for every on-premise release.
 
-Nothing in `src/` or `upstream/` is edited here - `node build.mjs sync`
+Nothing in `src/`, `upstream/` or `notices/` is edited here - `node build.mjs sync`
 replaces it, and `sources.json` names the commits it was taken from.
+`notices/<variant>/<folder>` holds `LICENSE` and `LICENSES-THIRD-PARTY.txt` of
+each component, as its repository has them.
 `upstream/` is what a rename needs of abap2UI5's own tooling (its rename
 config, `rename-literal-gate`, `tools/bsp_rename`).
 
@@ -63,9 +65,11 @@ npm test
 every variant, on the branch `<name>-<variant>` (`#` for the `/` of a
 namespace, as abapGit writes it).
 
-A branch holds `.abapgit.xml`, `LICENSE`, a `README.md` with the install
-steps, `src/` and the `abaplint.jsonc` it is checked with; the outcome is the
-badge of its README.
+A branch holds `.abapgit.xml`, `LICENSE`, `LICENSES-THIRD-PARTY.txt`, a
+`README.md` with the install steps, `src/` and the `abaplint.jsonc` it is
+checked with; the outcome is the badge of its README. `LICENSE` is abap2UI5's;
+`LICENSES-THIRD-PARTY.txt` is put together from `notices/` - the licence of
+every addon and the notices of the work of others in the sources.
 
 ```bash
 node build.mjs deliver zabap2ui5 standard     # src/standard -> out/zabap2ui5-standard
@@ -115,3 +119,13 @@ delivery branch that changed. On a pull request it lints and builds, and pushes
 nothing. The jobs that run npm hold a read-only token; what they built goes as
 an artifact to the two jobs that push (`push-sources`, `publish`), which run
 git only. To add a delivery, add its name to `deliveries.json`.
+
+## License
+
+MIT - see [LICENSE](LICENSE). The sources are those of abap2UI5 and its addons,
+each under the MIT License; they carry the work of others
+([ajson](https://github.com/sbcgua/ajson),
+[S-RTTI](https://github.com/sandraros/S-RTTI), the utility classes of
+[abap-util](https://github.com/abap-util/technical-api), the frontend libraries
+of custom-controls), whose notices and licences are in `notices/` on `main` and
+in `LICENSES-THIRD-PARTY.txt` of every delivery.

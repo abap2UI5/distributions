@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { VARIANTS, badge, cloudServicePatterns, deriveNames, lintConfig, outRefusal, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
+import { COMPONENTS, NOTICES, VARIANTS, badge, cloudServicePatterns, deriveNames, lintConfig, noticeFile, outRefusal, readNotices, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const strip = (text) => JSON.parse(text.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"));
@@ -154,5 +154,37 @@ test("the cloud service renamed", { skip: !existsSync(join(root, "src/cloud/01/0
   } finally {
     console.log = log;
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// a delivery is a copy of every component: the licence of each and the
+// notices of the work it copied in go along, unchanged
+test("the notice file of a delivery names every component and keeps its texts", () => {
+  const parts = [
+    { id: "abap2UI5", repository: "abap2UI5/abap2UI5", folder: "01", license: "MIT License\r\n\r\nCopyright (c) one\r\n", thirdParty: "ajson\nCopyright (c) two\n" },
+    { id: "addon", repository: "abap2UI5-addons/addon", folder: "02", license: "MIT License\n\nCopyright (c) three\n", thirdParty: undefined },
+    { id: "bare", repository: "abap2UI5-addons/bare", folder: "03", license: undefined, thirdParty: undefined },
+  ];
+  const text = noticeFile(parts, "/KRO/");
+  assert.match(text, /abap2UI5 as \/KRO\//);
+  for (const line of ["Copyright (c) one", "Copyright (c) two", "Copyright (c) three", "src/01  -  abap2UI5", "src/02  -  addon", "https://github.com/abap2UI5-addons/addon", "LICENSES-THIRD-PARTY.txt of abap2UI5"]) {
+    assert.ok(text.split("\n").includes(line), line);
+  }
+  assert.doesNotMatch(text, /LICENSES-THIRD-PARTY.txt of addon/);
+  // a component without any file is said so rather than passed over
+  assert.match(text, /src\/03 {2}-  bare\n.*\n#+\n\nNo licence or notice file was found/);
+  assert.doesNotMatch(text, /\r|[ \t]\n/);
+  assert.ok(text.endsWith("\n") && !text.endsWith("\n\n"));
+});
+
+// what sync left in notices/: every component states its licence in both
+// variants - a delivery without one would be a copy without its notice
+test("notices/ holds the licence of every component of every variant", () => {
+  for (const variant of Object.keys(VARIANTS)) {
+    const parts = readNotices(variant);
+    assert.deepEqual(parts.map((p) => p.id), COMPONENTS.map((c) => c.id));
+    for (const p of parts) assert.match(p.license ?? "", /Copyright \(c\)/, `notices/${variant}/${p.folder}/${NOTICES[0]}`);
+    // custom-controls bundles frontend libraries and lists them
+    assert.match(parts.find((p) => p.id === "custom-controls").thirdParty ?? "", /pdfme/i, `notices/${variant}/02/${NOTICES[1]}`);
   }
 });

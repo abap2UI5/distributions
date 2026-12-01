@@ -18,6 +18,8 @@
 //   upstream/      what a rename needs of abap2UI5's tooling (its rename
 //                  config, rename-literal-gate, tools/bsp_rename), LICENSE and
 //                  .abapgit.xml - taken from the branch 702
+//   notices/       LICENSE and LICENSES-THIRD-PARTY.txt of each component,
+//                  as its repository has them: notices/<variant>/<folder>/
 //   sources.json   the commits all of that was taken from
 // Nothing in there is edited here: `sync` replaces it.
 //
@@ -36,8 +38,12 @@
 //      inbound service, IAM app and handler come with step 1 (abaplint's
 //      renamers of HTTP, SCO2 and SIA6) and are checked here - see
 //      renameCloudService for what a renamed cloud delivery does not carry
-//   4. .abapgit.xml, LICENSE, README.md, abaplint.jsonc and src/ in <out>:
-//      src/01 abap2UI5, src/02.. the addons
+//   4. .abapgit.xml, LICENSE, LICENSES-THIRD-PARTY.txt, README.md,
+//      abaplint.jsonc and src/ in <out>: src/01 abap2UI5, src/02.. the
+//      addons. LICENSE is abap2UI5's; LICENSES-THIRD-PARTY.txt is put
+//      together from notices/ - the licence of every addon and the notices
+//      of the work of others each component carries (ajson, S-RTTI, the
+//      abap-util classes, the frontend libraries of custom-controls)
 //   5. abaplint over <out> with that abaplint.jsonc; the outcome is
 //      .badges/abaplint.json, the badge of the branch README. Issues are
 //      reported, the result is written anyway (the badge says so)
@@ -49,7 +55,7 @@
 // Options:
 //   --out <dir>           deliver: where the result goes (default: out/<branch>);
 //                         deleted first, so never this repository, a folder
-//                         above it, or src/, upstream/, test/, .git, .github
+//                         above it, or src/, upstream/, notices/, test/, .git, .github
 //   --abaplint <path>     the abaplint binary (default: node_modules/.bin/abaplint)
 //
 // Needs: node >= 22, git, and `npm ci` here.
@@ -86,6 +92,10 @@ const TOOLING = [
   "LICENSE",
   ".abapgit.xml",
 ];
+// the files of a component's root that say whose work its src/ is: its own
+// licence and the notices of what it copied in. A delivery is a copy of all
+// of it, and the MIT License asks for the notices in every copy
+export const NOTICES = ["LICENSE", "LICENSES-THIRD-PARTY.txt"];
 // the repository the branches are pushed to: the badge's url points there
 const REPOSITORY = process.env.GITHUB_REPOSITORY || "abap2UI5/distributions";
 
@@ -248,7 +258,7 @@ export function outRefusal(out, root = here) {
     return r === "" || (!r.startsWith("..") && !isAbsolute(r));
   };
   if (inside(root, out)) return `--out ${out} is this repository or a folder above it`;
-  for (const k of ["src", "upstream", "test", "node_modules", ".git", ".github"].map((d) => join(root, d))) {
+  for (const k of ["src", "upstream", "notices", "test", "node_modules", ".git", ".github"].map((d) => join(root, d))) {
     if (inside(out, k) || inside(k, out)) return `--out ${out} overlaps ${relative(root, k)}, which the build reads`;
   }
   return undefined;
@@ -267,6 +277,7 @@ function sync() {
   const sources = {};
   for (const variant of Object.keys(VARIANTS)) sources[variant] = {};
   let tooling;
+  rmSync(join(here, "notices"), { recursive: true, force: true });
   for (const c of COMPONENTS) {
     const repo = join(here, "work/sync", c.id);
     rmSync(repo, { recursive: true, force: true });
@@ -287,6 +298,12 @@ function sync() {
       sources[variant][c.id] = before?.tree === tree
         ? before
         : { repository: c.repository, branch, commit, tree, date: git(repo, "log", "-1", "--format=%cI", commit) };
+      // the notices next to src/, as far as the repository has them
+      const listed = git(repo, "ls-tree", "--name-only", commit).split("\n");
+      for (const file of NOTICES.filter((f) => listed.includes(f))) {
+        mkdirSync(join(here, "notices", variant, c.folder), { recursive: true });
+        writeFileSync(join(here, "notices", variant, c.folder, file), execFileSync("git", ["-C", repo, "show", `${commit}:${file}`], { maxBuffer: 1 << 28 }));
+      }
       console.log(`src/${variant}/${c.folder}: ${c.repository} ${branch} ${commit.slice(0, 7)}, ${[...walk(target)].length} files`);
       if (c === CORE && variant === "standard") tooling = { repo, commit };
     }
@@ -621,6 +638,42 @@ const devcXml = (text) => `\uFEFF<?xml version="1.0" encoding="utf-8"?>
 </abapGit>
 `;
 
+// LICENSES-THIRD-PARTY.txt of a delivery: what the components say about the
+// work in them, one after the other and unchanged. `parts` is one entry per
+// component - { id, repository, folder, license, thirdParty } with the text
+// of its LICENSE and of its LICENSES-THIRD-PARTY.txt, undefined where the
+// repository has none. The names in those texts are the original ones
+// (z2ui5_*); the delivery holds the same objects under its own name
+export function noticeFile(parts, label) {
+  const bar = "#".repeat(76);
+  const out = [
+    `The work in this delivery of abap2UI5 as ${label}.`,
+    "",
+    "This repository is a renamed copy of abap2UI5 and of addons to it. LICENSE is",
+    "the licence of abap2UI5. Below, per component: the licence of the addon and",
+    "the notices and licences of the work of others that is in its sources, as",
+    "the component's own repository states them. Object names in these texts are",
+    "the original ones (z2ui5_*); here the same objects carry the new name.",
+    "",
+  ];
+  for (const p of parts) {
+    out.push(bar, `src/${p.folder}  -  ${p.id}`, `https://github.com/${p.repository}`, bar, "");
+    if (p.license === undefined && p.thirdParty === undefined) out.push("No licence or notice file was found in this repository.", "");
+    if (p.license !== undefined) out.push(p.license.replace(/\r\n/g, "\n").trim(), "");
+    if (p.thirdParty !== undefined) out.push("-".repeat(76), `LICENSES-THIRD-PARTY.txt of ${p.id}`, "-".repeat(76), "", p.thirdParty.replace(/\r\n/g, "\n").trim(), "");
+  }
+  return `${out.join("\n").replace(/[ \t]+$/gm, "").trimEnd()}\n`;
+}
+
+// the notices of a variant as sync left them in notices/<variant>/<folder>
+export function readNotices(variant, root = here) {
+  const text = (c, file) => {
+    const path = join(root, "notices", variant, c.folder, file);
+    return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+  };
+  return COMPONENTS.map((c) => ({ id: c.id, repository: c.repository, folder: c.folder, license: text(c, NOTICES[0]), thirdParty: text(c, NOTICES[1]) }));
+}
+
 function assemble(N, variant, out, src, checkout) {
   console.log(`\n== assemble ${out}`);
   rmSync(out, { recursive: true, force: true });
@@ -632,6 +685,7 @@ function assemble(N, variant, out, src, checkout) {
   for (const c of ADDONS) cpSync(join(src, staged(c)), join(out, "src", c.folder), { recursive: true });
   writeFileSync(join(out, "src/package.devc.xml"), devcXml(`abap2UI5 ${N.label}`));
   cpSync(join(checkout, "LICENSE"), join(out, "LICENSE"));
+  writeFileSync(join(out, NOTICES[1]), noticeFile(readNotices(variant), N.label));
   // abap2UI5's descriptor; an object it names (a version constant) is renamed with the rest
   const abapgit = readFileSync(join(checkout, ".abapgit.xml"), "utf8");
   writeFileSync(join(out, ".abapgit.xml"), abapgit.replace(/Z2UI5_(?=[A-Z])/g, N.prefix.toUpperCase()));
@@ -677,7 +731,11 @@ ${COMPONENTS.map((c) => `| \`src/${c.folder}\` | ${c.id}${c === CORE ? ` - the f
 
 ## Install
 
-${namespace}${pull}${run}`);
+${namespace}${pull}${run}
+## License
+
+MIT - [LICENSE](LICENSE) is abap2UI5's. The licences of the addons and the notices of the work of others in the sources (ajson, S-RTTI, the abap-util classes, the frontend libraries of custom-controls) are in [${NOTICES[1]}](${NOTICES[1]}).
+`);
   console.log(`   ${[...walk(out)].length} files`);
 }
 
