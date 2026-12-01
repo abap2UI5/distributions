@@ -1157,10 +1157,11 @@ DATA key_set     TYPE temp11.
         " past the table buffer, as the check before the save reads it -
         " the rows of the selection
         SELECT *
-          FROM (mv_table) BYPASSING BUFFER
+          FROM (mv_table)
           WHERE (mv_where)
           ORDER BY PRIMARY KEY
-          INTO CORRESPONDING FIELDS OF TABLE @<table>.
+          INTO CORRESPONDING FIELDS OF TABLE @<table>
+          BYPASSING BUFFER.
 
         SORT <table>.
 
@@ -1261,10 +1262,11 @@ DATA key_set     TYPE temp11.
     " database
     TRY.
         SELECT *
-          FROM (mv_table) BYPASSING BUFFER
+          FROM (mv_table)
           WHERE (where_clause)
           ORDER BY PRIMARY KEY
-          INTO CORRESPONDING FIELDS OF TABLE @<db>.
+          INTO CORRESPONDING FIELDS OF TABLE @<db>
+          BYPASSING BUFFER.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.

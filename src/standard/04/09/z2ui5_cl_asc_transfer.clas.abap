@@ -1213,8 +1213,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
           FROM (lv_dd02l) INTO CORRESPONDING FIELDS OF ls_dd02l
           WHERE tabname  = lv_tabname
             AND as4local = 'A'
-            AND as4vers  = '0000'
-          .
+            AND as4vers  = '0000'.
         IF sy-subrc = 0.
           lv_dictionary   = abap_true.
           result-tabclass = ls_dd02l-tabclass.
@@ -1293,8 +1292,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     TRY.
         SELECT SINGLE cccategory cccoractiv
           FROM (lv_t000) INTO CORRESPONDING FIELDS OF ls_t000
-          WHERE (lv_where)
-          .
+          WHERE (lv_where).
         IF sy-subrc = 0.
           result-role          = ls_t000-cccategory.
           result-change_option = ls_t000-cccoractiv.
@@ -1322,8 +1320,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     TRY.
         SELECT COUNT(*)
           FROM (lv_tabname) INTO result
-          WHERE (lv_where)
-          .
+          WHERE (lv_where).
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname } cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.
@@ -1356,11 +1353,9 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     " what the database holds
     TRY.
         SELECT *
-          FROM (lv_tabname) UP TO max_rows ROWS INTO TABLE <rows> BYPASSING BUFFER
+          FROM (lv_tabname) BYPASSING BUFFER UP TO max_rows ROWS INTO TABLE <rows>
           WHERE (lv_where)
-          ORDER BY PRIMARY KEY
-
-          .
+          ORDER BY PRIMARY KEY.
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname } cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.

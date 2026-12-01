@@ -291,9 +291,7 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
             AND tabclass = 'TRANSP'
             AND as4local = 'A'
             AND as4vers  = '0000'
-          ORDER BY tabname
-
-          .
+          ORDER BY tabname.
       CATCH cx_root INTO lx_error.
         raise( |The dictionary cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.

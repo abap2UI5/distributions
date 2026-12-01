@@ -43,6 +43,16 @@ CLASS z2ui5_cl_asc_sel DEFINITION
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_range.
 
+    "! the range of several values a user types into one input field,
+    "! separated by commas: each one as range_by_input( ) reads it, `A..B`
+    "! an interval (BT), a leading `!` excludes what follows
+    "! (`VA*, !VA05, ZA..ZC`) - empty for an empty value
+    CLASS-METHODS ranges_by_input
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
@@ -114,6 +124,52 @@ CLASS z2ui5_cl_asc_sel IMPLEMENTATION.
     ENDIF.
     ls_range-low = lv_value.
     INSERT ls_range INTO TABLE result.
+
+  ENDMETHOD.
+
+  METHOD ranges_by_input.
+
+    DATA lt_part  TYPE string_table.
+    DATA lv_part  TYPE string.
+    DATA lv_low   TYPE string.
+    DATA lv_high  TYPE string.
+    DATA lv_sign  TYPE string.
+    DATA lt_one   TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    SPLIT val AT `,` INTO TABLE lt_part.
+    LOOP AT lt_part INTO lv_part.
+      CONDENSE lv_part.
+      lv_sign = `I`.
+      IF strlen( lv_part ) > 1 AND lv_part(1) = `!`.
+        lv_sign = `E`.
+        lv_part = lv_part+1.
+        CONDENSE lv_part.
+      ENDIF.
+      IF lv_part IS INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      IF lv_part CS `..`.
+        SPLIT lv_part AT `..` INTO lv_low lv_high.
+        CONDENSE: lv_low, lv_high.
+        IF lv_low IS NOT INITIAL AND lv_high IS NOT INITIAL.
+          CLEAR ls_range.
+          ls_range-sign   = lv_sign.
+          ls_range-option = `BT`.
+          ls_range-low    = lv_low.
+          ls_range-high   = lv_high.
+          INSERT ls_range INTO TABLE result.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+
+      lt_one = range_by_input( lv_part ).
+      LOOP AT lt_one INTO ls_range.
+        ls_range-sign = lv_sign.
+        INSERT ls_range INTO TABLE result.
+      ENDLOOP.
+    ENDLOOP.
 
   ENDMETHOD.
 

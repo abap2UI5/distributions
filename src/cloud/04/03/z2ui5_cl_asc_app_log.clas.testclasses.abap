@@ -154,6 +154,9 @@ CLASS ltcl_condense DEFINITION FINAL FOR TESTING
     METHODS variables_left_out FOR TESTING.
     METHODS text_without_variables FOR TESTING.
     METHODS logs_first_and_last FOR TESTING.
+    METHODS problem_class_of_message FOR TESTING.
+    METHODS time_of_first_and_last_day FOR TESTING.
+    METHODS export_with_total FOR TESTING.
     METHODS types_not_selected_left_out FOR TESTING.
     METHODS list_filter_and_sort FOR TESTING.
     METHODS heads_by_tcode_and_program FOR TESTING.
@@ -334,6 +337,135 @@ CLASS ltcl_condense IMPLEMENTATION.
                                         exp = `2024-03-01 08:00:00` ).
     cl_abap_unit_assert=>assert_equals( act = ls_cond-last
                                         exp = `2024-03-05 10:15:00` ).
+
+  ENDMETHOD.
+
+  METHOD problem_class_of_message.
+
+    DATA lt_msg TYPE z2ui5_cl_utk_util_context=>ty_t_msg.
+    DATA ls_msg TYPE z2ui5_cl_utk_util_context=>ty_s_msg.
+    DATA ls_meta TYPE z2ui5_cl_utk_util_context=>ty_s_name_value.
+    DATA lt_key TYPE z2ui5_cl_asc_app_log=>ty_t_cond_key.
+
+    " very important, less important, and one whose class is not handed over
+    ls_meta-n = `PROBCLASS`.
+    ls_msg = msg( type = `E` text = `Very important` ).
+    ls_meta-v = `1`.
+    INSERT ls_meta INTO TABLE ls_msg-t_meta.
+    INSERT ls_msg INTO TABLE lt_msg.
+    ls_msg = msg( type = `E` text = `Less important` ).
+    ls_meta-v = `3`.
+    INSERT ls_meta INTO TABLE ls_msg-t_meta.
+    INSERT ls_msg INTO TABLE lt_msg.
+    INSERT msg( type = `E` text = `Class unknown` ) INTO TABLE lt_msg.
+
+    ms_sel-probclass     = `2`.
+    ms_sel-probclass_msg = abap_true.
+    z2ui5_cl_asc_app_log=>condense_log( EXPORTING messages  = lt_msg
+                                                  sel       = ms_sel
+                                        CHANGING  condensed = lt_key ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_key )
+                                        exp = 2 ).
+    READ TABLE lt_key TRANSPORTING NO FIELDS WITH KEY text = `Less important`.
+    cl_abap_unit_assert=>assert_subrc( exp = 4 ).
+
+    " the class of the log: every message of a log that was read counts
+    CLEAR lt_key.
+    ms_sel-probclass_msg = abap_false.
+    z2ui5_cl_asc_app_log=>condense_log( EXPORTING messages  = lt_msg
+                                                  sel       = ms_sel
+                                        CHANGING  condensed = lt_key ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_key )
+                                        exp = 3 ).
+
+  ENDMETHOD.
+
+  METHOD time_of_first_and_last_day.
+
+    DATA lt_log TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
+    DATA ls_log TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header.
+
+    ls_log-log_handle = `EARLY`.
+    ls_log-log_date   = '20240301'.
+    ls_log-log_time   = '055900'.
+    INSERT ls_log INTO TABLE lt_log.
+    ls_log-log_handle = `FIRST`.
+    ls_log-log_time   = '060000'.
+    INSERT ls_log INTO TABLE lt_log.
+    " a day in between counts whatever its time
+    ls_log-log_handle = `BETWEEN`.
+    ls_log-log_date   = '20240302'.
+    ls_log-log_time   = '235900'.
+    INSERT ls_log INTO TABLE lt_log.
+    ls_log-log_handle = `LAST`.
+    ls_log-log_date   = '20240303'.
+    ls_log-log_time   = '140000'.
+    INSERT ls_log INTO TABLE lt_log.
+    ls_log-log_handle = `LATE`.
+    ls_log-log_time   = '140001'.
+    INSERT ls_log INTO TABLE lt_log.
+
+    z2ui5_cl_asc_app_log=>filter_time( EXPORTING date_from = '20240301'
+                                                 time_from = `060000`
+                                                 date_to   = '20240303'
+                                                 time_to   = `140000`
+                                       CHANGING  logs      = lt_log ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_log )
+                                        exp = 3 ).
+    READ TABLE lt_log TRANSPORTING NO FIELDS WITH KEY log_handle = `EARLY`.
+    cl_abap_unit_assert=>assert_subrc( exp = 4 ).
+    READ TABLE lt_log TRANSPORTING NO FIELDS WITH KEY log_handle = `LATE`.
+    cl_abap_unit_assert=>assert_subrc( exp = 4 ).
+
+    " the whole day, and a time that is none, restrict nothing
+    z2ui5_cl_asc_app_log=>filter_time( EXPORTING date_from = '20240301'
+                                                 time_from = `000000`
+                                                 date_to   = '20240303'
+                                                 time_to   = `25`
+                                       CHANGING  logs      = lt_log ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_log )
+                                        exp = 3 ).
+
+  ENDMETHOD.
+
+  METHOD export_with_total.
+
+    DATA lt_cond TYPE z2ui5_cl_asc_app_log=>ty_t_cond.
+    DATA ls_cond TYPE z2ui5_cl_asc_app_log=>ty_s_cond.
+    DATA lt_row TYPE z2ui5_cl_asc_app_log=>ty_t_export.
+    DATA ls_row TYPE z2ui5_cl_asc_app_log=>ty_s_export.
+
+    ls_cond-category = `Error`.
+    ls_cond-count    = 5.
+    ls_cond-logs     = 2.
+    ls_cond-text     = `HU &1 is locked`.
+    ls_cond-id       = `ZMSG`.
+    ls_cond-no       = `001`.
+    INSERT ls_cond INTO TABLE lt_cond.
+    CLEAR ls_cond.
+    ls_cond-category = `Info`.
+    ls_cond-count    = 7.
+    ls_cond-text     = `Done`.
+    INSERT ls_cond INTO TABLE lt_cond.
+
+    lt_row = z2ui5_cl_asc_app_log=>export_rows( lt_cond ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_row )
+                                        exp = 3 ).
+    READ TABLE lt_row INTO ls_row INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_row-msg_class
+                                        exp = `ZMSG` ).
+    READ TABLE lt_row INTO ls_row INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = ls_row-category
+                                        exp = `Total` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_row-count
+                                        exp = 12 ).
+
+    " nothing to export: no total either
+    CLEAR lt_cond.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_app_log=>export_rows( lt_cond ) ).
 
   ENDMETHOD.
 

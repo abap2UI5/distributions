@@ -15,6 +15,7 @@ CLASS ltcl_sel DEFINITION FINAL FOR TESTING
     METHODS date_both_forms FOR TESTING.
     METHODS date_invalid FOR TESTING.
     METHODS input_eq_and_cp FOR TESTING.
+    METHODS input_several_values FOR TESTING.
 ENDCLASS.
 
 
@@ -131,6 +132,32 @@ CLASS ltcl_sel IMPLEMENTATION.
                                         exp = `CP` ).
     cl_abap_unit_assert=>assert_equals( act = ls_range-low
                                         exp = `*fix*` ).
+
+  ENDMETHOD.
+
+  METHOD input_several_values.
+
+    DATA lt_range TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    lt_range = z2ui5_cl_asc_sel=>ranges_by_input( `VA*, !VA05 , ZA..ZC,, MM01` ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_range )
+                                        exp = 4 ).
+    READ TABLE lt_range INTO ls_range INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option }{ ls_range-low }|
+                                        exp = `ICPVA*` ).
+    READ TABLE lt_range INTO ls_range INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option }{ ls_range-low }|
+                                        exp = `EEQVA05` ).
+    READ TABLE lt_range INTO ls_range INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option }{ ls_range-low }-{ ls_range-high }|
+                                        exp = `IBTZA-ZC` ).
+    READ TABLE lt_range INTO ls_range INDEX 4.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option }{ ls_range-low }|
+                                        exp = `IEQMM01` ).
+
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>ranges_by_input( `  ` ) ).
 
   ENDMETHOD.
 

@@ -33,12 +33,19 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
       "! the selection of the mode Condensed - beside the select-options
       BEGIN OF ty_s_cond_sel,
         "! transaction and program of the log header (BALHDR-ALTCODE,
-        "! -ALPROG), `*` makes a pattern - Standard ABAP only
+        "! -ALPROG): several values separated by commas, `*` makes a pattern,
+        "! `A..B` an interval, a leading `!` excludes
+        "! (z2ui5_cl_asc_sel=>ranges_by_input) - Standard ABAP only
         tcode     TYPE string,
         program   TYPE string,
         "! problem class: 1 very important, 2 also important, 3 also less
         "! important logs, empty all logs (BALHDR-PROBCLASS) - Standard ABAP only
         probclass TYPE string,
+        "! the problem class is that of each message (BALM-PROBCLASS), not of
+        "! the log: a log is read whatever its class, and a message counts
+        "! where its own class is selected - for a message whose class the
+        "! utility layer does not hand over the log header decides
+        probclass_msg TYPE abap_bool,
         "! log mode: D dialog, B batch, I batch input, empty any
         "! (BALHDR-ALMODE) - Standard ABAP only
         mode      TYPE string,
@@ -137,6 +144,11 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
     "! the time span, as the DatePicker writes it (yyyyMMdd)
     DATA mv_date_from TYPE string.
     DATA mv_date_to   TYPE string.
+    "! the time of the first and of the last day, as the TimePicker writes
+    "! it (HHmmss) - a log counts from the time on the first day to the
+    "! time on the last
+    DATA mv_time_from TYPE string.
+    DATA mv_time_to   TYPE string.
     "! the logs found
     DATA mt_log       TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
     "! the messages of the chosen log, embedded below the list
@@ -175,6 +187,39 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
         more     TYPE abap_bool
       CHANGING
         logs     TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
+
+    "! the logs between the time of the first day and the time of the last
+    "! day - a time that is no time (HHmmss) does not restrict its day
+    CLASS-METHODS filter_time
+      IMPORTING
+        date_from TYPE d
+        time_from TYPE clike
+        date_to   TYPE d
+        time_to   TYPE clike
+      CHANGING
+        logs      TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header.
+
+    TYPES:
+      "! a row of the export of the condensed messages
+      BEGIN OF ty_s_export,
+        category  TYPE string,
+        count     TYPE i,
+        logs      TYPE i,
+        message   TYPE string,
+        msg_class TYPE string,
+        msg_no    TYPE string,
+        first_log TYPE string,
+        last_log  TYPE string,
+      END OF ty_s_export.
+    TYPES ty_t_export TYPE STANDARD TABLE OF ty_s_export WITH EMPTY KEY.
+
+    "! the condensed messages as they are exported, and a last row with the
+    "! total of the counts
+    CLASS-METHODS export_rows
+      IMPORTING
+        condensed     TYPE ty_t_cond
+      RETURNING
+        VALUE(result) TYPE ty_t_export.
 
     "! the category of a message type: Error (E, A, X), Warning (W),
     "! Success (S), Info (I and any other) - with its state, icon and rank
@@ -396,10 +441,10 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
     " transaction and program as a select-option takes them
     ls_filter-name    = `TCODE`.
-    ls_filter-t_range = z2ui5_cl_asc_sel=>range_by_input( to_upper( condense( sel-tcode ) ) ).
+    ls_filter-t_range = z2ui5_cl_asc_sel=>ranges_by_input( to_upper( sel-tcode ) ).
     INSERT ls_filter INTO TABLE lt_filter.
     ls_filter-name    = `PROGRAM`.
-    ls_filter-t_range = z2ui5_cl_asc_sel=>range_by_input( to_upper( condense( sel-program ) ) ).
+    ls_filter-t_range = z2ui5_cl_asc_sel=>ranges_by_input( to_upper( sel-program ) ).
     INSERT ls_filter INTO TABLE lt_filter.
     z2ui5_cl_utk_util_context=>filter_itab( EXPORTING filter = lt_filter
                                             CHANGING  val    = heads ).
@@ -410,7 +455,7 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
       " the problem class: 1 the very important logs only, 2 also the
       " important ones, 3 also the less important ones - a log without
       " one is of the least important class, 4
-      IF sel-probclass IS NOT INITIAL.
+      IF sel-probclass IS NOT INITIAL AND sel-probclass_msg = abap_false.
         lv_probclass = ls_head-probclass.
         IF lv_probclass IS INITIAL.
           lv_probclass = `4`.
@@ -459,6 +504,7 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     DATA ls_msg TYPE z2ui5_cl_utk_util_context=>ty_s_msg.
     DATA ls_cond TYPE ty_s_cond.
     DATA ls_key TYPE ty_s_cond.
+    DATA ls_meta TYPE z2ui5_cl_utk_util_context=>ty_s_name_value.
     DATA lv_stamp TYPE string.
     FIELD-SYMBOLS <cond> TYPE ty_s_cond.
 
@@ -470,6 +516,21 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
       IF type_selected( type = ls_msg-type
                         sel  = sel ) = abap_false.
         CONTINUE.
+      ENDIF.
+
+      " the problem class of the message itself, where the utility layer
+      " hands it over (PROBCLASS in the meta data): 1 very important ... 4,
+      " and a message without one is of the least important class
+      IF sel-probclass_msg = abap_true AND sel-probclass IS NOT INITIAL.
+        READ TABLE ls_msg-t_meta INTO ls_meta WITH KEY n = `PROBCLASS`.
+        IF sy-subrc = 0.
+          IF ls_meta-v IS INITIAL.
+            ls_meta-v = `4`.
+          ENDIF.
+          IF ls_meta-v > sel-probclass.
+            CONTINUE.
+          ENDIF.
+        ENDIF.
       ENDIF.
 
       CLEAR ls_key.
@@ -904,6 +965,8 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     lv_from = z2ui5_cl_utk_util_context=>sy_get( )-datum - 7.
     mv_date_from = lv_from.
     mv_date_to   = z2ui5_cl_utk_util_context=>sy_get( )-datum.
+    mv_time_from = `000000`.
+    mv_time_to   = `235959`.
 
     IF mv_check_authorized = abap_true AND ms_preset IS NOT INITIAL.
       on_search( ).
@@ -914,6 +977,8 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event.
+
+    DATA lx_error TYPE REF TO cx_root.
 
     CASE client->get_event( ).
 
@@ -939,6 +1004,19 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                                   search    = mv_cond_search
                                   sort      = mv_cond_sort ).
         view_display( ).
+
+      WHEN `LOG_EXPORT`.
+        " the list as it is shown - category, text and order applied
+        TRY.
+            z2ui5_cl_asc_file=>download( client = client
+                                        file   = z2ui5_cl_asc_file=>get_file(
+                                                     val    = export_rows( mt_cond )
+                                                     format = z2ui5_cl_asc_file=>cs_format-xlsx
+                                                     name   = `log_condensed` ) ).
+          CATCH cx_root INTO lx_error.
+            client->message_box_display( text = lx_error->get_text( )
+                                         type = `error` ).
+        ENDTRY.
 
       WHEN z2ui5_cl_utk_pop_log=>cs_event-filter.
         " the type filter of the message list - it reacts while rendering
@@ -998,10 +1076,82 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                user      = z2ui5_cl_asc_sel=>single( filter = lt_filter
                                                      name   = `USER` ) ).
 
+    filter_time( EXPORTING date_from = lv_from
+                           time_from = mv_time_from
+                           date_to   = lv_to
+                           time_to   = mv_time_to
+                 CHANGING  logs      = logs ).
+
     filter_logs( EXPORTING filter   = lt_filter
                            max_rows = max_rows
                  IMPORTING more     = more
                  CHANGING  logs     = logs ).
+
+  ENDMETHOD.
+
+  METHOD filter_time.
+
+    DATA ls_log TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header.
+    DATA lv_index TYPE i.
+    DATA lv_from TYPE t.
+    DATA lv_to TYPE t.
+    DATA lv_check_from TYPE abap_bool.
+    DATA lv_check_to TYPE abap_bool.
+    DATA lv_text TYPE string.
+
+    lv_text = condense( time_from ).
+    IF strlen( lv_text ) = 6 AND lv_text CO `0123456789` AND lv_text <> `000000` AND date_from IS NOT INITIAL.
+      lv_from = lv_text.
+      lv_check_from = abap_true.
+    ENDIF.
+    lv_text = condense( time_to ).
+    IF strlen( lv_text ) = 6 AND lv_text CO `0123456789` AND lv_text <> `235959` AND date_to IS NOT INITIAL.
+      lv_to = lv_text.
+      lv_check_to = abap_true.
+    ENDIF.
+    IF lv_check_from = abap_false AND lv_check_to = abap_false.
+      RETURN.
+    ENDIF.
+
+    LOOP AT logs INTO ls_log.
+      lv_index = sy-tabix.
+      IF lv_check_from = abap_true AND ls_log-log_date = date_from AND ls_log-log_time < lv_from.
+        DELETE logs INDEX lv_index.
+        CONTINUE.
+      ENDIF.
+      IF lv_check_to = abap_true AND ls_log-log_date = date_to AND ls_log-log_time > lv_to.
+        DELETE logs INDEX lv_index.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD export_rows.
+
+    DATA ls_cond TYPE ty_s_cond.
+    DATA ls_row TYPE ty_s_export.
+    DATA lv_total TYPE i.
+
+    LOOP AT condensed INTO ls_cond.
+      CLEAR ls_row.
+      ls_row-category  = ls_cond-category.
+      ls_row-count     = ls_cond-count.
+      ls_row-logs      = ls_cond-logs.
+      ls_row-message   = ls_cond-text.
+      ls_row-msg_class = ls_cond-id.
+      ls_row-msg_no    = ls_cond-no.
+      ls_row-first_log = ls_cond-first.
+      ls_row-last_log  = ls_cond-last.
+      INSERT ls_row INTO TABLE result.
+      lv_total = lv_total + ls_cond-count.
+    ENDLOOP.
+
+    IF result IS NOT INITIAL.
+      CLEAR ls_row.
+      ls_row-category = `Total`.
+      ls_row-count    = lv_total.
+      INSERT ls_row INTO TABLE result.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1060,9 +1210,10 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
             )->a( n = `text` v = `Transaction`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_cond_sel-tcode )
-            )->a( n = `placeholder` v = `e.g. VA01 or VA*`
+            )->a( n = `placeholder` v = `e.g. VA01, VA*, !VA05`
+            )->a( n = `tooltip`     v = `Several values with commas, * for a pattern, A..B for an interval, ! to exclude`
             )->a( n = `enabled`     b = lv_header
-            )->a( n = `width`       v = `10rem` ).
+            )->a( n = `width`       v = `12rem` ).
 
     form->ele( `VBox`
         )->a( n = `class` v = `sapUiSmallMarginEnd`
@@ -1070,7 +1221,8 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
             )->a( n = `text` v = `Program`
         )->tag( `Input`
             )->a( n = `value`       v = client->_bind( ms_cond_sel-program )
-            )->a( n = `placeholder` v = `e.g. Z*`
+            )->a( n = `placeholder` v = `e.g. Z*, !ZTEST*`
+            )->a( n = `tooltip`     v = `Several values with commas, * for a pattern, A..B for an interval, ! to exclude`
             )->a( n = `enabled`     b = lv_header
             )->a( n = `width`       v = `12rem` ).
 
@@ -1097,6 +1249,16 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                     )->a( n = `key`     v = `3`
                     )->a( n = `text`    v = `Less important`
                     )->a( n = `tooltip` v = `Also the less important logs` ).
+
+    form->ele( `VBox`
+        )->a( n = `class` v = `sapUiSmallMarginEnd`
+        )->tag( `Label`
+            )->a( n = `text` v = `Class of`
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `Each message`
+            )->a( n = `tooltip`  v = `The problem class of each message decides, not that of its log`
+            )->a( n = `enabled`  b = lv_header
+            )->a( n = `selected` v = client->_bind( ms_cond_sel-probclass_msg ) ).
 
     form->ele( `VBox`
         )->a( n = `class` v = `sapUiSmallMarginEnd`
@@ -1232,7 +1394,15 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                     )->a( n = `text` v = `Text`
                 )->tag( `SegmentedButtonItem`
                     )->a( n = `key`  v = cs_sort-message
-                    )->a( n = `text` v = `Message Class` ).
+                    )->a( n = `text` v = `Message Class`
+            )->end(
+        )->end(
+        )->tag( `Button`
+            )->a( n = `text`    v = `Export`
+            )->a( n = `icon`    v = `sap-icon://excel-attachment`
+            )->a( n = `tooltip` v = `The list as shown, with the total of the counts (.xlsx)`
+            )->a( n = `class`   v = `sapUiSmallMarginBegin`
+            )->a( n = `press`   v = client->_event( `LOG_EXPORT` ) ).
 
     list = content->ele( `Table`
         )->a( n = `headerText` v = `Condensed Messages`
@@ -1376,7 +1546,14 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
               )->a( n = `value`       v = client->_bind( mv_date_from )
               )->a( n = `valueFormat` v = `yyyyMMdd`
               )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
+              )->a( n = `class`       v = `sapUiTinyMarginEnd`
+          )->tag( `TimePicker`
+              )->a( n = `value`         v = client->_bind( mv_time_from )
+              )->a( n = `valueFormat`   v = `HHmmss`
+              )->a( n = `displayFormat` v = `HH:mm`
+              )->a( n = `tooltip`       v = `From this time on the first day`
+              )->a( n = `width`         v = `7rem`
+              )->a( n = `class`         v = `sapUiSmallMarginEnd`
           )->tag( `Label`
               )->a( n = `text`  v = `To`
               )->a( n = `class` v = `sapUiTinyMarginEnd`
@@ -1384,7 +1561,14 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
               )->a( n = `value`       v = client->_bind( mv_date_to )
               )->a( n = `valueFormat` v = `yyyyMMdd`
               )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
+              )->a( n = `class`       v = `sapUiTinyMarginEnd`
+          )->tag( `TimePicker`
+              )->a( n = `value`         v = client->_bind( mv_time_to )
+              )->a( n = `valueFormat`   v = `HHmmss`
+              )->a( n = `displayFormat` v = `HH:mm`
+              )->a( n = `tooltip`       v = `Up to this time on the last day`
+              )->a( n = `width`         v = `7rem`
+              )->a( n = `class`         v = `sapUiSmallMarginEnd`
           )->tag( `Button`
               )->a( n = `text`  t = lv_button_text
               )->a( n = `icon`  v = `sap-icon://search`

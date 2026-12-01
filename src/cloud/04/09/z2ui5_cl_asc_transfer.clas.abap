@@ -1356,11 +1356,12 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     " what the database holds
     TRY.
         SELECT *
-          FROM (lv_tabname) BYPASSING BUFFER
+          FROM (lv_tabname)
           WHERE (lv_where)
           ORDER BY PRIMARY KEY
           INTO TABLE @<rows>
-          UP TO @max_rows ROWS.
+          UP TO @max_rows ROWS
+          BYPASSING BUFFER.
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname } cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.

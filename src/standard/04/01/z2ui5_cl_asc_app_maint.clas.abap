@@ -947,8 +947,7 @@ DATA key_set     TYPE temp11.
           FROM (lv_dd02l) INTO lv_contflag
           WHERE tabname  = mv_table
             AND as4local = 'A'
-            AND as4vers  = '0000'
-          .
+            AND as4vers  = '0000'.
         IF sy-subrc <> 0 OR ( lv_contflag <> 'C' AND lv_contflag <> 'G' ).
           RETURN.
         ENDIF.
@@ -960,8 +959,7 @@ DATA key_set     TYPE temp11.
         lv_where = |MANDT = '{ sy-mandt }'|.
         SELECT SINGLE cccoractiv
           FROM (lv_t000) INTO lv_option
-          WHERE (lv_where)
-          .
+          WHERE (lv_where).
         IF sy-subrc = 0.
           result = lv_option.
         ENDIF.
@@ -1157,10 +1155,9 @@ DATA key_set     TYPE temp11.
         " past the table buffer, as the check before the save reads it -
         " the rows of the selection
         SELECT *
-          FROM (mv_table) INTO CORRESPONDING FIELDS OF TABLE <table> BYPASSING BUFFER
+          FROM (mv_table) BYPASSING BUFFER INTO CORRESPONDING FIELDS OF TABLE <table>
           WHERE (mv_where)
-          ORDER BY PRIMARY KEY
-          .
+          ORDER BY PRIMARY KEY.
 
         SORT <table>.
 
@@ -1261,10 +1258,9 @@ DATA key_set     TYPE temp11.
     " database
     TRY.
         SELECT *
-          FROM (mv_table) INTO CORRESPONDING FIELDS OF TABLE <db> BYPASSING BUFFER
+          FROM (mv_table) BYPASSING BUFFER INTO CORRESPONDING FIELDS OF TABLE <db>
           WHERE (where_clause)
-          ORDER BY PRIMARY KEY
-          .
+          ORDER BY PRIMARY KEY.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.
