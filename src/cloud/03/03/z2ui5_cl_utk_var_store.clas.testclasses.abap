@@ -472,3 +472,200 @@ CLASS ltcl_dynamic IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+
+CLASS ltcl_screen DEFINITION FINAL.
+
+  PUBLIC SECTION.
+    TYPES ty_t_range TYPE RANGE OF i.
+    DATA p_carrid TYPE c LENGTH 3.
+    DATA p_date   TYPE d.
+    DATA s_connid TYPE ty_t_range.
+
+ENDCLASS.
+
+
+CLASS ltcl_screen IMPLEMENTATION.
+ENDCLASS.
+
+
+CLASS ltcl_object DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS values_read FOR TESTING.
+    METHODS values_read_empty_range FOR TESTING.
+    METHODS values_written FOR TESTING.
+    METHODS values_clear_range FOR TESTING.
+    METHODS values_dynamic FOR TESTING.
+    METHODS values_left_out FOR TESTING.
+    METHODS round_trip FOR TESTING.
+
+ENDCLASS.
+
+
+CLASS ltcl_object IMPLEMENTATION.
+
+  METHOD values_read.
+
+    DATA(lo_screen) = NEW ltcl_screen( ).
+    lo_screen->p_carrid = `LH`.
+    lo_screen->s_connid = VALUE #( ( sign = `I` option = `BT` low = 400 high = 500 )
+                                   ( sign = `E` option = `EQ` low = 450 ) ).
+
+    DATA(lt_value) = z2ui5_cl_utk_var_store=>values_of_object(
+                         app   = lo_screen
+                         names = VALUE #( ( `P_CARRID` ) ( `S_CONNID` ) ( `P_UNKNOWN` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lt_value ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_store=>cs_kind-parameter
+                                        act = lt_value[ 1 ]-kind ).
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = lt_value[ 1 ]-low ).
+    cl_abap_unit_assert=>assert_initial( lt_value[ 1 ]-sign ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_store=>cs_kind-select_option
+                                        act = lt_value[ 2 ]-kind ).
+    cl_abap_unit_assert=>assert_equals( exp = `BT`
+                                        act = lt_value[ 2 ]-option ).
+    cl_abap_unit_assert=>assert_equals( exp = `500`
+                                        act = condense( lt_value[ 2 ]-high ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `E`
+                                        act = lt_value[ 3 ]-sign ).
+
+  ENDMETHOD.
+
+  METHOD values_read_empty_range.
+
+    DATA lo_none TYPE REF TO ltcl_screen.
+
+    " an empty select-option is one line without sign - loading it clears
+    DATA(lt_value) = z2ui5_cl_utk_var_store=>values_of_object( app   = NEW ltcl_screen( )
+                                                               names = VALUE #( ( `S_CONNID` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_value ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `S_CONNID`
+                                        act = lt_value[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_initial( lt_value[ 1 ]-sign ).
+
+    " no object, no values
+    lt_value = z2ui5_cl_utk_var_store=>values_of_object( app   = lo_none
+                                                         names = VALUE #( ( `S_CONNID` ) ) ).
+    cl_abap_unit_assert=>assert_initial( lt_value ).
+
+  ENDMETHOD.
+
+  METHOD values_written.
+
+    DATA(lo_screen) = NEW ltcl_screen( ).
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = VALUE #(
+            ( name = `P_CARRID` kind = `P` low = `AA` )
+            ( name = `S_CONNID` kind = `S` sign = `I` option = `EQ` low = `17` )
+            ( name = `S_CONNID` kind = `S` sign = `I` option = `BT` low = `20` high = `30` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `AA`
+                                        act = lo_screen->p_carrid ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lo_screen->s_connid ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 17
+                                        act = lo_screen->s_connid[ 1 ]-low ).
+    cl_abap_unit_assert=>assert_equals( exp = 30
+                                        act = lo_screen->s_connid[ 2 ]-high ).
+
+    " a parameter value for a select-option is one line I EQ
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = VALUE #( ( name = `S_CONNID` kind = `P` low = `99` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_screen->s_connid ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `EQ`
+                                        act = lo_screen->s_connid[ 1 ]-option ).
+    cl_abap_unit_assert=>assert_equals( exp = 99
+                                        act = lo_screen->s_connid[ 1 ]-low ).
+
+  ENDMETHOD.
+
+  METHOD values_clear_range.
+
+    DATA(lo_screen) = NEW ltcl_screen( ).
+    lo_screen->s_connid = VALUE #( ( sign = `I` option = `EQ` low = 1 ) ).
+    lo_screen->p_carrid = `LH`.
+
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = VALUE #( ( name = `S_CONNID` kind = `S` )
+                          ( name = `P_CARRID` kind = `S` ) ) ).
+
+    cl_abap_unit_assert=>assert_initial( lo_screen->s_connid ).
+    " a line without sign for a field that is no table changes nothing
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = lo_screen->p_carrid ).
+
+  ENDMETHOD.
+
+  METHOD values_dynamic.
+
+    DATA lv_today TYPE d VALUE '20260315'.
+    DATA lv_exp   TYPE d VALUE '20260301'.
+
+    DATA(lo_screen) = NEW ltcl_screen( ).
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        today  = lv_today
+        values = VALUE #( ( name    = `P_DATE`
+                            kind    = `P`
+                            low     = `19990101`
+                            dynamic = z2ui5_cl_utk_var_store=>cs_dynamic-month_start ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = lv_exp
+                                        act = lo_screen->p_date ).
+
+  ENDMETHOD.
+
+  METHOD values_left_out.
+
+    DATA lo_none TYPE REF TO ltcl_screen.
+
+    " an attribute that is gone and a value that does not convert are left out
+    DATA(lo_screen) = NEW ltcl_screen( ).
+    z2ui5_cl_utk_var_store=>values_to_object(
+        app    = lo_screen
+        values = VALUE #( ( name = `P_GONE` kind = `P` low = `X` )
+                          ( name = `S_CONNID` kind = `S` sign = `I` option = `EQ` low = `no number` )
+                          ( name = `P_CARRID` kind = `P` low = `UA` ) ) ).
+
+    cl_abap_unit_assert=>assert_initial( lo_screen->s_connid ).
+    cl_abap_unit_assert=>assert_equals( exp = `UA`
+                                        act = lo_screen->p_carrid ).
+
+    " no object: nothing happens
+    z2ui5_cl_utk_var_store=>values_to_object( app    = lo_none
+                                              values = VALUE #( ( name = `P_CARRID` kind = `P` low = `UA` ) ) ).
+
+  ENDMETHOD.
+
+  METHOD round_trip.
+
+    DATA(lt_name) = VALUE string_table( ( `P_CARRID` ) ( `S_CONNID` ) ).
+    DATA(lo_from) = NEW ltcl_screen( ).
+    lo_from->p_carrid = `LH`.
+    lo_from->s_connid = VALUE #( ( sign = `I` option = `BT` low = 400 high = 500 ) ).
+
+    DATA(lo_to) = NEW ltcl_screen( ).
+    lo_to->s_connid = VALUE #( ( sign = `I` option = `EQ` low = 1 ) ).
+    z2ui5_cl_utk_var_store=>values_to_object( app    = lo_to
+                                              values = z2ui5_cl_utk_var_store=>values_of_object( app   = lo_from
+                                                                                               names = lt_name ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = lo_from->p_carrid
+                                        act = lo_to->p_carrid ).
+    cl_abap_unit_assert=>assert_equals( exp = lo_from->s_connid
+                                        act = lo_to->s_connid ).
+
+  ENDMETHOD.
+
+ENDCLASS.

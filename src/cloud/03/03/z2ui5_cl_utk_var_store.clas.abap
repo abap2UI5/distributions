@@ -103,6 +103,40 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
 
+    "! the current values of the attributes names of an object - an app
+    "! whose selection fields are its public attributes: an attribute that
+    "! is a table is a select-option (see values_of_range( )), any other a
+    "! parameter with its value in low. A name the object has no attribute
+    "! for is left out
+    CLASS-METHODS values_of_object
+      IMPORTING
+        app           TYPE REF TO object
+        names         TYPE string_table
+      RETURNING
+        VALUE(result) TYPE ty_t_value.
+
+    "! the lines of a range as the values of the select-option name - one
+    "! line per range line, and one without sign when the range is empty,
+    "! so that values_to_object( ) clears it
+    CLASS-METHODS values_of_range
+      IMPORTING
+        name          TYPE string
+        !range        TYPE ANY TABLE
+      RETURNING
+        VALUE(result) TYPE ty_t_value.
+
+    "! values into the attributes of an object, their dynamic dates resolved
+    "! on today (the system date when initial). The attribute decides what a
+    "! value is: one that is no table takes low, a table is cleared by the
+    "! first line of its name and takes a range line per value with a sign
+    "! (a parameter as I EQ). A value whose attribute is gone or that does
+    "! not convert into it is left out
+    CLASS-METHODS values_to_object
+      IMPORTING
+        app     TYPE REF TO object
+        !values TYPE ty_t_value
+        today   TYPE d OPTIONAL.
+
     "! the variant name of app as the current user sees it, its dynamic
     "! dates resolved - initial when there is none. A central variant read
     "! by name, for a selection that runs without a screen
@@ -531,6 +565,133 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
         lr_value->high = dynamic_value( dynamic = lr_value->dynamic_high
                                         today   = today ).
       ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD values_of_object.
+
+    FIELD-SYMBOLS <attri> TYPE any.
+    FIELD-SYMBOLS <range> TYPE ANY TABLE.
+
+    IF app IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    LOOP AT names INTO DATA(lv_name).
+      UNASSIGN <attri>.
+      ASSIGN app->(lv_name) TO <attri>.
+      IF <attri> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+
+      IF cl_abap_typedescr=>describe_by_data( <attri> )->kind = cl_abap_typedescr=>kind_table.
+        ASSIGN <attri> TO <range>.
+        INSERT LINES OF values_of_range( name  = lv_name
+                                         range = <range> ) INTO TABLE result.
+      ELSE.
+        INSERT VALUE #( name = lv_name
+                        kind = cs_kind-parameter
+                        low  = <attri> ) INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD values_of_range.
+
+    FIELD-SYMBOLS <line> TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA ls_value TYPE ty_s_value.
+
+    LOOP AT range ASSIGNING <line>.
+      CLEAR ls_value.
+      ls_value-name = name.
+      ls_value-kind = cs_kind-select_option.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `SIGN` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-sign = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `OPTION` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-option = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `LOW` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-low = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      ASSIGN COMPONENT `HIGH` OF STRUCTURE <line> TO <comp>.
+      IF <comp> IS ASSIGNED.
+        ls_value-high = <comp>.
+      ENDIF.
+      UNASSIGN <comp>.
+      INSERT ls_value INTO TABLE result.
+    ENDLOOP.
+
+    IF result IS INITIAL.
+      INSERT VALUE #( name = name
+                      kind = cs_kind-select_option ) INTO TABLE result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD values_to_object.
+
+    FIELD-SYMBOLS <attri> TYPE any.
+    FIELD-SYMBOLS <range> TYPE STANDARD TABLE.
+    DATA lv_last  TYPE string.
+    DATA ls_value TYPE ty_s_value.
+
+    IF app IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    LOOP AT resolve( values = values
+                     today  = today ) INTO ls_value.
+      UNASSIGN <attri>.
+      ASSIGN app->(ls_value-name) TO <attri>.
+      IF <attri> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+
+      TRY.
+          " the attribute decides whether the value is a parameter or a
+          " range line - a caller names a select-option like a parameter
+          " when it does not know the object
+          IF cl_abap_typedescr=>describe_by_data( <attri> )->kind <> cl_abap_typedescr=>kind_table.
+            IF ls_value-kind = cs_kind-parameter OR ls_value-sign IS NOT INITIAL.
+              <attri> = ls_value-low.
+            ENDIF.
+            CONTINUE.
+          ENDIF.
+
+          ASSIGN <attri> TO <range>.
+          " the first line of a select-option clears it
+          IF ls_value-name <> lv_last.
+            CLEAR <range>.
+            lv_last = ls_value-name.
+          ENDIF.
+          IF ls_value-kind = cs_kind-parameter.
+            IF ls_value-sign IS INITIAL.
+              ls_value-sign = `I`.
+            ENDIF.
+            IF ls_value-option IS INITIAL.
+              ls_value-option = `EQ`.
+            ENDIF.
+          ENDIF.
+          IF ls_value-sign IS INITIAL.
+            CONTINUE.
+          ENDIF.
+
+          z2ui5_cl_utk_pop_range=>line_append( EXPORTING sign   = ls_value-sign
+                                                         option = ls_value-option
+                                                         low    = ls_value-low
+                                                         high   = ls_value-high
+                                               CHANGING  range  = <range> ).
+        CATCH cx_root ##NO_HANDLER.
+      ENDTRY.
     ENDLOOP.
 
   ENDMETHOD.
