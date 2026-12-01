@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           node build.mjs sync
-          git add -A src upstream sources.json
+          git add -A src upstream notices sources.json
           if git diff --cached --quiet; then
             echo "sources unchanged"
             exit 0
