@@ -53,6 +53,8 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
     CONSTANTS mc_version TYPE i VALUE 1.
     "! the name of the manifest in the archive
     CONSTANTS mc_manifest TYPE string VALUE `manifest.json`.
+    "! the most tables the patterns of an export may find
+    CONSTANTS mc_max_tables TYPE i VALUE 1000.
 
     TYPES:
       BEGIN OF ty_s_field,
@@ -91,6 +93,16 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
         condition TYPE string,
       END OF ty_s_request.
     TYPES ty_t_request TYPE STANDARD TABLE OF ty_s_request WITH DEFAULT KEY.
+
+    TYPES:
+      "! a select-option on the name of a table (DD02L-TABNAME)
+      BEGIN OF ty_s_name_range,
+        sign   TYPE c LENGTH 1,
+        option TYPE c LENGTH 2,
+        low    TYPE c LENGTH 30,
+        high   TYPE c LENGTH 30,
+      END OF ty_s_name_range.
+    TYPES ty_t_name_range TYPE STANDARD TABLE OF ty_s_name_range WITH DEFAULT KEY.
 
     TYPES:
       "! a table of a package, as the manifest lists it
@@ -153,7 +165,9 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
 
     "! The tables of a text, one per line (or separated by a comma or a
     "! semicolon): `ZTAB` or `ZTAB WHERE LAND1 = 'DE'`. Names in upper case,
-    "! a table named twice is taken once.
+    "! a table named twice is taken once. A pattern (`ZTAB*`) and an entry
+    "! to leave out (`-ZTAB_LOG`) come back as they are typed -
+    "! resolve_requests( ) makes tables of them.
     CLASS-METHODS parse_requests
       IMPORTING
         val           TYPE clike
@@ -167,6 +181,59 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
         tabname       TYPE clike
       RETURNING
         VALUE(result) TYPE abap_bool.
+
+    "! abap_true for a name pattern: the characters of a table name with at
+    "! least one `*` (any characters) or `+` (one character), 30 at most
+    CLASS-METHODS check_pattern
+      IMPORTING
+        tabname       TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! The patterns of the requests as a select-option on the table name:
+    "! `ZTAB*` included (I CP), an entry with a leading `-` excluded
+    "! (`-ZTAB_LOG` E EQ, `-ZTAB_T*` E CP). Empty when no request is a
+    "! pattern to include - then the dictionary is not asked.
+    CLASS-METHODS get_pattern_range
+      IMPORTING
+        requests      TYPE ty_t_request
+      RETURNING
+        VALUE(result) TYPE ty_t_name_range.
+
+    "! The requests with every pattern replaced by the tables of found that
+    "! match it, in their order and with the condition of the pattern, and
+    "! without the entries to leave out and the tables they name. A table
+    "! named itself is taken once, where it is named and with its own
+    "! condition. A pattern nothing of found matches stays as it is, and so
+    "! does an entry that is neither a name nor a pattern: the caller says
+    "! so. Pure - found comes from find_tables( ).
+    CLASS-METHODS expand_requests
+      IMPORTING
+        requests      TYPE ty_t_request
+        found         TYPE string_table
+      RETURNING
+        VALUE(result) TYPE ty_t_request.
+
+    "! The transparent tables of a select-option, sorted by name - at most
+    "! max_tables (0: all of them). Raises z2ui5_cx_utk_util_error when
+    "! DD02L cannot be read (ABAP Cloud).
+    CLASS-METHODS find_tables
+      IMPORTING
+        !range        TYPE ty_t_name_range
+        max_tables    TYPE i DEFAULT 0
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! The requests of parse_requests( ) with their patterns resolved
+    "! against the dictionary - expand_requests( ) with the transparent
+    "! tables of get_pattern_range( ). Raises z2ui5_cx_utk_util_error when
+    "! the dictionary cannot be read and when the patterns match more than
+    "! mc_max_tables tables.
+    CLASS-METHODS resolve_requests
+      IMPORTING
+        requests      TYPE ty_t_request
+      RETURNING
+        VALUE(result) TYPE ty_t_request.
 
     "! abap_true for a condition that names no other table: a subquery in a
     "! dynamic WHERE would read tables nobody was asked about
@@ -424,6 +491,15 @@ CLASS z2ui5_cl_asc_transfer DEFINITION
         rows_delete TYPE REF TO data
         rows_same   TYPE REF TO data.
 
+    "! the line of a select-option an entry of the export list stands for:
+    "! a pattern I CP, an entry with a leading `-` E EQ or E CP - initial
+    "! for a plain name and for what is neither
+    CLASS-METHODS get_range_line
+      IMPORTING
+        tabname       TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_s_name_range.
+
     CLASS-METHODS lock_params
       IMPORTING
         info          TYPE ty_s_info
@@ -541,6 +617,202 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     IF lv_name CO `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/`.
       result = abap_true.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_pattern.
+
+    DATA lv_name TYPE string.
+
+    lv_name = tabname.
+    IF lv_name = `` OR strlen( lv_name ) > 30.
+      RETURN.
+    ENDIF.
+    " the characters of a table name and the two of a pattern - nothing
+    " else reaches the WHERE of the dictionary read
+    IF lv_name CO `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/*+` AND lv_name CA `*+`.
+      result = abap_true.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_range_line.
+
+    DATA lv_name TYPE string.
+
+    lv_name = tabname.
+    IF lv_name = ``.
+      RETURN.
+    ENDIF.
+
+    IF lv_name(1) <> `-`.
+      IF check_pattern( lv_name ) = abap_true.
+        result-sign   = `I`.
+        result-option = `CP`.
+        result-low    = lv_name.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    lv_name = substring( val = lv_name
+                         off = 1 ).
+    IF check_pattern( lv_name ) = abap_true.
+      result-option = `CP`.
+    ELSEIF check_name( lv_name ) = abap_true.
+      result-option = `EQ`.
+    ELSE.
+      RETURN.
+    ENDIF.
+    result-sign = `E`.
+    result-low  = lv_name.
+
+  ENDMETHOD.
+
+  METHOD get_pattern_range.
+
+    DATA ls_request TYPE ty_s_request.
+    DATA ls_range TYPE ty_s_name_range.
+    DATA lv_include TYPE abap_bool.
+
+    LOOP AT requests INTO ls_request.
+      ls_range = get_range_line( ls_request-tabname ).
+      IF ls_range IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      INSERT ls_range INTO TABLE result.
+      IF ls_range-sign = `I`.
+        lv_include = abap_true.
+      ENDIF.
+    ENDLOOP.
+
+    " exclusions alone would select every table of the system
+    IF lv_include = abap_false.
+      CLEAR result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD expand_requests.
+
+    DATA ls_request TYPE ty_s_request.
+    DATA ls_new TYPE ty_s_request.
+    DATA lt_exclude TYPE ty_t_name_range.
+    DATA ls_range TYPE ty_s_name_range.
+    DATA lt_named TYPE string_table.
+    DATA lv_found TYPE string.
+    DATA lv_matched TYPE abap_bool.
+
+    " first what is left out, and what is named itself: a table named keeps
+    " its place and its condition, whatever pattern matches it as well
+    LOOP AT requests INTO ls_request.
+      ls_range = get_range_line( ls_request-tabname ).
+      IF ls_range-sign = `E`.
+        INSERT ls_range INTO TABLE lt_exclude.
+      ELSEIF ls_range IS INITIAL AND check_name( ls_request-tabname ) = abap_true.
+        INSERT ls_request-tabname INTO TABLE lt_named.
+      ENDIF.
+    ENDLOOP.
+
+    LOOP AT requests INTO ls_request.
+
+      ls_range = get_range_line( ls_request-tabname ).
+      IF ls_range-sign = `E`.
+        CONTINUE.
+      ENDIF.
+
+      IF ls_range IS INITIAL.
+        " a name - or what is neither a name nor a pattern, which stays in
+        " the list: the caller says so. A range of exclusions only: IN is
+        " true for what none of them names
+        IF ls_request-tabname IN lt_exclude.
+          READ TABLE result WITH KEY tabname = ls_request-tabname TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            INSERT ls_request INTO TABLE result.
+          ENDIF.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+
+      lv_matched = abap_false.
+      LOOP AT found INTO lv_found.
+        IF lv_found NP ls_request-tabname OR lv_found NOT IN lt_exclude.
+          CONTINUE.
+        ENDIF.
+        lv_matched = abap_true.
+        READ TABLE lt_named WITH KEY table_line = lv_found TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          CONTINUE.
+        ENDIF.
+        READ TABLE result WITH KEY tabname = lv_found TRANSPORTING NO FIELDS.
+        IF sy-subrc = 0.
+          CONTINUE.
+        ENDIF.
+        CLEAR ls_new.
+        ls_new-tabname   = lv_found.
+        ls_new-condition = ls_request-condition.
+        INSERT ls_new INTO TABLE result.
+      ENDLOOP.
+      " a pattern without a table: listed as it is
+      IF lv_matched = abap_false.
+        INSERT ls_request INTO TABLE result.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD find_tables.
+
+    DATA lv_dd02l TYPE string.
+    DATA lt_name TYPE STANDARD TABLE OF ty_s_name_range-low WITH DEFAULT KEY.
+    DATA lv_name TYPE ty_s_name_range-low.
+    DATA lv_text TYPE string.
+    DATA lx_error TYPE REF TO cx_root.
+
+    IF range IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " by name: DD02L is not released for ABAP Cloud, where the class has to
+    " compile as well
+    lv_dd02l = `DD02L`.
+    TRY.
+        SELECT tabname
+          FROM (lv_dd02l)
+          WHERE tabname  IN @range
+            AND tabclass = 'TRANSP'
+            AND as4local = 'A'
+            AND as4vers  = '0000'
+          ORDER BY tabname
+          INTO TABLE @lt_name
+          UP TO @max_tables ROWS.
+      CATCH cx_root INTO lx_error.
+        raise( |The dictionary cannot be read: { lx_error->get_text( ) }| ).
+    ENDTRY.
+
+    LOOP AT lt_name INTO lv_name.
+      lv_text = lv_name.
+      INSERT lv_text INTO TABLE result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD resolve_requests.
+
+    DATA lt_range TYPE ty_t_name_range.
+    DATA lt_found TYPE string_table.
+
+    lt_range = get_pattern_range( requests ).
+    IF lt_range IS NOT INITIAL.
+      " one more than the limit: only then are there more tables than that
+      lt_found = find_tables( range      = lt_range
+                              max_tables = mc_max_tables + 1 ).
+      IF lines( lt_found ) > mc_max_tables.
+        raise( |The patterns match more than { mc_max_tables } tables - narrow them down| ).
+      ENDIF.
+    ENDIF.
+    result = expand_requests( requests = requests
+                              found    = lt_found ).
 
   ENDMETHOD.
 

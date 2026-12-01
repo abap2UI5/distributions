@@ -1,5 +1,6 @@
-"! Sample: the start page of the popup samples - every popup of the
-"! toolkit, one click away. Opens the sample app of the chosen popup.
+"! Sample: the start page of the samples - every popup, layout and
+"! selection variant sample of the toolkit, one click away. Opens the
+"! sample app of the chosen entry.
 CLASS z2ui5_cl_utk_app_smp_00 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -67,9 +68,18 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `35` text = `Select-Options` info = `pop_range` )
                          ( key = `36` text = `Transport Request` info = `pop_show_tr` )
                          ( key = `37` text = `Get Values` info = `pop_values` )
+                         ( key = `41` text = `Layout - Table with cell controls` info = `layo_manager, layo_pop` )
+                         ( key = `42` text = `Layout - Simple form` info = `layo_manager, layo_pop` )
+                         ( key = `43` text = `Layout - Table from a database table` info = `layo_manager, layo_pop` )
+                         ( key = `44` text = `Layout - Form from a database record` info = `layo_manager, layo_pop` )
+                         ( key = `45` text = `Layout - Table and form on one page` info = `layo_manager, layo_pop` )
+                         ( key = `46` text = `Layout - Any view (generic mode)` info = `layo_manager, layo_builder` )
                          ( key = `47` text = `Popup Multi Select with Layout` info = `layo_pop_sel` )
+                         ( key = `48` text = `Layout store of a list` info = `layo_store` )
+                         ( key = `51` text = `Select-Options inline` info = `var_filter, var_pop_read, var_pop_save` )
                          ( key = `52` text = `Filter popup` info = `pop_filter` )
-                         ( key = `53` text = `Variant editor and selection by key` info = `var_pop_edit` ) ).
+                         ( key = `53` text = `Variant editor and selection by key` info = `var_pop_edit, var_sel` )
+                         ( key = `54` text = `Variants of the app's own fields` info = `var_store` ) ).
       view_display( ).
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
@@ -166,12 +176,30 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_36.
       WHEN `37`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
+      WHEN `41`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
+      WHEN `42`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_42.
+      WHEN `43`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_43.
+      WHEN `44`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_44.
+      WHEN `45`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_45.
+      WHEN `46`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_46.
       WHEN `47`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_47.
+      WHEN `48`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_48.
+      WHEN `51`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_51.
       WHEN `52`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_52.
       WHEN `53`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_53.
+      WHEN `54`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
       WHEN OTHERS.
         RETURN.
     ENDCASE.
@@ -193,11 +221,11 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
 
     view->ele( `Shell`
         )->ele( `Page`
-            )->a( n = `title`          v = `abap2UI5 - Popup Samples`
+            )->a( n = `title`          v = `abap2UI5 - ui-toolkit Samples`
             )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
             )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
             )->ele( `List`
-                )->a( n = `headerText` v = `Choose a popup`
+                )->a( n = `headerText` v = `Choose a sample`
                 )->a( n = `items`      v = client->_bind( mt_sample )
                 )->tag( `StandardListItem`
                     )->a( n = `title`       v = `{TEXT}`

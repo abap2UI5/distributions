@@ -11,23 +11,23 @@
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
         "branch": "702",
-        "commit": "22ff81d9a7d6fec4c20b78f6cd31ce091efc2cd9",
-        "tree": "82f52f48fef8de64907c760c0aac799f49052403",
-        "date": "2026-12-01T10:15:00Z"
+        "commit": "6f8de3afe30c4e59ff9163d2e761a569abf47ca2",
+        "tree": "59affe41405530f654a8868179c69e6545af7bec",
+        "date": "2026-12-01T13:28:33Z"
       },
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "702",
-        "commit": "4081dceb81da779f60d4229935658b7117516f7d",
-        "tree": "a2dd80dcc93567204c2de4099fca80146d262bf6",
-        "date": "2026-12-01T09:49:14Z"
+        "commit": "7a1cfaaae567b4302319bbbdc838c26d0555d58b",
+        "tree": "e871e5effaf67e3a91fb149e1bf6fecbe47cdf8c",
+        "date": "2026-12-01T10:56:03Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "702",
-        "commit": "e7205a17dbd40b022702ceb05e9a19c526f5a0b5",
-        "tree": "cef6ef4ece30a1839bf76ad78eb1663ee859bdf4",
-        "date": "2026-12-01T09:54:23Z"
+        "commit": "b383c4a76c042844609317932edd4c748baf4269",
+        "tree": "349217118b6c6489919ae9ad39ded072019cbaf0",
+        "date": "2026-12-01T12:34:22Z"
       }
     },
     "cloud": {
@@ -41,23 +41,23 @@
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
         "branch": "main",
-        "commit": "da317059e4316c1d9df5590bd6aab6c1bc7a3500",
-        "tree": "b09b8913564f021f0f3c4bc18f4740056003420e",
-        "date": "2026-12-01T11:14:09+01:00"
+        "commit": "55916d290b417a8325856b5e362504705a273200",
+        "tree": "11896662da2309000cd8d5dedee14a06768cc25a",
+        "date": "2026-12-01T15:29:50Z"
       },
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "main",
-        "commit": "c1b3943ba5f55e407b76d4300d0a9688f5b5f4d7",
-        "tree": "6aabfbc1aed6092fba32bd50099623935c142766",
-        "date": "2026-12-01T10:46:25+01:00"
+        "commit": "75e9c4aca32d4cae5b822e978fadaa3fab54f689",
+        "tree": "b64a4cb98198381b7944296844c6f879afb7dfdd",
+        "date": "2026-12-01T15:30:00Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "main",
-        "commit": "e416b159ef3e1b3bfe1be5387e234ac5c518e3ec",
-        "tree": "eea763a40de02123069b23ee94e4775a300e5685",
-        "date": "2026-12-01T10:49:03+01:00"
+        "commit": "cd7e4487ac60feb8c6e07a14ca5a95d63c72cff3",
+        "tree": "b5b2406a3fe58194ab25e4de9e47d980a77cbae0",
+        "date": "2026-12-01T13:30:40+01:00"
       }
     }
   }

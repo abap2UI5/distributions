@@ -257,7 +257,7 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     " CodeEditor has no row of its own - it has no demo of its own either. It
     " is the editor on the left of the Markdown demo, which is where it is
     " shown; a second row launching the very same app was noise.
-    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _19.
+    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _24.
     " Their names are derived from this class's own rather than written out,
     " so an installation renamed into another namespace launches its own demos
     " and not the original names (the rename rewrites no literal).
@@ -383,6 +383,36 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     temp4-description = `A page to draw a form on: texts, tables, images and barcodes, moved and resized with the mouse`.
     temp4-library = `pdfme`.
     temp4-app = |{ demo }19|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `WakeLock`.
+    temp4-module = `z2ui5_cci/cc/WakeLock`.
+    temp4-description = `Keeps the screen of the device on while the view is shown - wall screens, forklift terminals`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }20|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Speech`.
+    temp4-module = `z2ui5_cci/cc/Speech`.
+    temp4-description = `The browser reads a bound text aloud, and writes what it understood back`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }21|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Heatmap`.
+    temp4-module = `z2ui5_cci/cc/Heatmap`.
+    temp4-description = `A table of cells, each the darker the larger its value; a click reports row and column`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }22|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `FloorPlan routes`.
+    temp4-module = `z2ui5_cci/cc/FloorPlan`.
+    temp4-description = `Lines and markers on a FloorPlan, and the shortest way around its boxes worked out in ABAP`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }23|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `KeyPress`.
+    temp4-module = `z2ui5_cci/cc/KeyPress`.
+    temp4-description = `A key pressed while the focus is in one control - Delete in a list - and not while the user types in a field`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }24|.
     INSERT temp4 INTO TABLE temp3.
     t_controls = temp3.
 

@@ -18,15 +18,10 @@ CLASS z2ui5_cl_asc_mass_tr DEFINITION
     "! the most tables one selection may find
     CONSTANTS mc_max_tables TYPE i VALUE 1000.
 
-    TYPES:
-      "! a select-option on DD02L-TABNAME
-      BEGIN OF ty_s_range,
-        sign   TYPE c LENGTH 1,
-        option TYPE c LENGTH 2,
-        low    TYPE c LENGTH 30,
-        high   TYPE c LENGTH 30,
-      END OF ty_s_range.
-    TYPES ty_t_range TYPE STANDARD TABLE OF ty_s_range WITH DEFAULT KEY.
+    "! a select-option on DD02L-TABNAME - the one of the table transfer,
+    "! which reads the dictionary with it
+    TYPES ty_s_range TYPE z2ui5_cl_asc_transfer=>ty_s_name_range.
+    TYPES ty_t_range TYPE z2ui5_cl_asc_transfer=>ty_t_name_range.
 
     TYPES:
       "! what stands between a table and the request
@@ -269,39 +264,9 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
 
   METHOD find_tables.
 
-    DATA lv_dd02l TYPE string.
-    DATA lv_max TYPE i.
-    DATA lt_name TYPE STANDARD TABLE OF ty_s_range-low WITH DEFAULT KEY.
-    DATA lv_name TYPE ty_s_range-low.
-    DATA lv_text TYPE string.
-    DATA lx_error TYPE REF TO cx_root.
-
-    IF range IS INITIAL.
-      RETURN.
-    ENDIF.
-
-    " by name: DD02L is not released for ABAP Cloud, where the class has to
-    " compile as well
-    lv_dd02l = `DD02L`.
-    lv_max   = mc_max_tables + 1.
-    TRY.
-        SELECT tabname
-          FROM (lv_dd02l)
-          WHERE tabname  IN @range
-            AND tabclass = 'TRANSP'
-            AND as4local = 'A'
-            AND as4vers  = '0000'
-          ORDER BY tabname
-          INTO TABLE @lt_name
-          UP TO @lv_max ROWS.
-      CATCH cx_root INTO lx_error.
-        raise( |The dictionary cannot be read: { lx_error->get_text( ) }| ).
-    ENDTRY.
-
-    LOOP AT lt_name INTO lv_name.
-      lv_text = lv_name.
-      INSERT lv_text INTO TABLE result.
-    ENDLOOP.
+    " one read of the dictionary for both tools - the table transfer has it
+    result = z2ui5_cl_asc_transfer=>find_tables( range      = range
+                                                 max_tables = mc_max_tables + 1 ).
 
   ENDMETHOD.
 

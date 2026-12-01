@@ -1,5 +1,6 @@
-"! Sample: the start page of the popup samples - every popup of the
-"! toolkit, one click away. Opens the sample app of the chosen popup.
+"! Sample: the start page of the samples - every popup, layout and
+"! selection variant sample of the toolkit, one click away. Opens the
+"! sample app of the chosen entry.
 CLASS z2ui5_cl_utk_app_smp_00 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -171,9 +172,41 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Get Values`.
       temp2-info = `pop_values`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `41`.
+      temp2-text = `Layout - Table with cell controls`.
+      temp2-info = `layo_manager, layo_pop`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `42`.
+      temp2-text = `Layout - Simple form`.
+      temp2-info = `layo_manager, layo_pop`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `43`.
+      temp2-text = `Layout - Table from a database table`.
+      temp2-info = `layo_manager, layo_pop`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `44`.
+      temp2-text = `Layout - Form from a database record`.
+      temp2-info = `layo_manager, layo_pop`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `45`.
+      temp2-text = `Layout - Table and form on one page`.
+      temp2-info = `layo_manager, layo_pop`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `46`.
+      temp2-text = `Layout - Any view (generic mode)`.
+      temp2-info = `layo_manager, layo_builder`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `47`.
       temp2-text = `Popup Multi Select with Layout`.
       temp2-info = `layo_pop_sel`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `48`.
+      temp2-text = `Layout store of a list`.
+      temp2-info = `layo_store`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `51`.
+      temp2-text = `Select-Options inline`.
+      temp2-info = `var_filter, var_pop_read, var_pop_save`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `52`.
       temp2-text = `Filter popup`.
@@ -181,7 +214,11 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `53`.
       temp2-text = `Variant editor and selection by key`.
-      temp2-info = `var_pop_edit`.
+      temp2-info = `var_pop_edit, var_sel`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `54`.
+      temp2-text = `Variants of the app's own fields`.
+      temp2-info = `var_store`.
       INSERT temp2 INTO TABLE temp1.
       mt_sample = temp1.
       view_display( ).
@@ -288,12 +325,30 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_36.
       WHEN `37`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
+      WHEN `41`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
+      WHEN `42`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_42.
+      WHEN `43`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_43.
+      WHEN `44`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_44.
+      WHEN `45`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_45.
+      WHEN `46`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_46.
       WHEN `47`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_47.
+      WHEN `48`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_48.
+      WHEN `51`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_51.
       WHEN `52`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_52.
       WHEN `53`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_53.
+      WHEN `54`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
       WHEN OTHERS.
         RETURN.
     ENDCASE.
@@ -315,11 +370,11 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
 
     view->ele( `Shell`
         )->ele( `Page`
-            )->a( n = `title`          v = `abap2UI5 - Popup Samples`
+            )->a( n = `title`          v = `abap2UI5 - ui-toolkit Samples`
             )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
             )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
             )->ele( `List`
-                )->a( n = `headerText` v = `Choose a popup`
+                )->a( n = `headerText` v = `Choose a sample`
                 )->a( n = `items`      v = client->_bind( mt_sample )
                 )->tag( `StandardListItem`
                     )->a( n = `title`       v = `{TEXT}`

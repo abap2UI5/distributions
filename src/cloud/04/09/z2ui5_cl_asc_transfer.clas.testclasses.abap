@@ -50,6 +50,14 @@ CLASS ltcl_transfer DEFINITION FINAL FOR TESTING
     METHODS requests_with_condition FOR TESTING.
     METHODS requests_separators FOR TESTING.
     METHODS name_is_plain FOR TESTING.
+    METHODS pattern_is_recognized FOR TESTING.
+    METHODS requests_keep_patterns FOR TESTING.
+    METHODS pattern_range FOR TESTING.
+    METHODS pattern_range_needs_include FOR TESTING.
+    METHODS expand_pattern FOR TESTING.
+    METHODS expand_leaves_out FOR TESTING.
+    METHODS expand_named_keeps_condition FOR TESTING.
+    METHODS expand_without_match_stays FOR TESTING.
     METHODS condition_without_subquery FOR TESTING.
     METHODS filename_of_namespace FOR TESTING.
     METHODS file_has_no_client FOR TESTING.
@@ -205,6 +213,187 @@ CLASS ltcl_transfer IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_name( `ZTAB;` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_name( `ztab` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_name( `Z234567890123456789012345678901` ) ).
+
+  ENDMETHOD.
+
+  METHOD pattern_is_recognized.
+
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_asc_transfer=>check_pattern( `ZTAB*` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_asc_transfer=>check_pattern( `/NS/T+B*` ) ).
+    " a plain name is no pattern, and a pattern no plain name
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_pattern( `ZTAB` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_name( `ZTAB*` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_pattern( `` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_pattern( `ZTAB%` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_pattern( `ZTAB* OR 1 = 1` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_asc_transfer=>check_pattern( `Z23456789012345678901234567890*` ) ).
+
+  ENDMETHOD.
+
+  METHOD requests_keep_patterns.
+
+    DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+
+    lt_request = z2ui5_cl_asc_transfer=>parse_requests( |/ns/tab*\n-/ns/tab_log\nztab+ where land1 = 'DE'| ).
+
+    " as typed, in upper case - resolve_requests( ) makes tables of them
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_request )
+                                        exp = 3 ).
+    READ TABLE lt_request INTO ls_request INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `/NS/TAB*` ).
+    READ TABLE lt_request INTO ls_request INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `-/NS/TAB_LOG` ).
+    READ TABLE lt_request INTO ls_request INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB+` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_request-condition
+                                        exp = `land1 = 'DE'` ).
+
+  ENDMETHOD.
+
+  METHOD pattern_range.
+
+    DATA lt_range TYPE z2ui5_cl_asc_transfer=>ty_t_name_range.
+    DATA ls_range TYPE z2ui5_cl_asc_transfer=>ty_s_name_range.
+
+    lt_range = z2ui5_cl_asc_transfer=>get_pattern_range(
+                   z2ui5_cl_asc_transfer=>parse_requests( `ZPLAIN ZTAB* -ZTAB_LOG -ZTAB_T* -ZTAB%` ) ).
+
+    " the plain name is not read from the dictionary, the entry that is no
+    " name leaves nothing out
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_range )
+                                        exp = 3 ).
+    READ TABLE lt_range INTO ls_range INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option } { ls_range-low }|
+                                        exp = `ICP ZTAB*` ).
+    READ TABLE lt_range INTO ls_range INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option } { ls_range-low }|
+                                        exp = `EEQ ZTAB_LOG` ).
+    READ TABLE lt_range INTO ls_range INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = |{ ls_range-sign }{ ls_range-option } { ls_range-low }|
+                                        exp = `ECP ZTAB_T*` ).
+
+  ENDMETHOD.
+
+  METHOD pattern_range_needs_include.
+
+    " exclusions alone would select every table of the system
+    cl_abap_unit_assert=>assert_initial(
+        z2ui5_cl_asc_transfer=>get_pattern_range( z2ui5_cl_asc_transfer=>parse_requests( `ZPLAIN -ZTAB*` ) ) ).
+
+  ENDMETHOD.
+
+  METHOD expand_pattern.
+
+    DATA lt_found TYPE string_table.
+    DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+
+    INSERT `ZTAB_A` INTO TABLE lt_found.
+    INSERT `ZTAB_B` INTO TABLE lt_found.
+    INSERT `ZXAB_C` INTO TABLE lt_found.
+
+    lt_request = z2ui5_cl_asc_transfer=>expand_requests(
+                     requests = z2ui5_cl_asc_transfer=>parse_requests( |ZFIRST\nZTAB* WHERE spras = 'E'\nZ+AB_C\nZ*| )
+                     found    = lt_found ).
+
+    " the tables of a pattern where the pattern stood, each once
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_request )
+                                        exp = 4 ).
+    READ TABLE lt_request INTO ls_request INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZFIRST` ).
+    READ TABLE lt_request INTO ls_request INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB_A` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_request-condition
+                                        exp = `spras = 'E'` ).
+    READ TABLE lt_request INTO ls_request INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB_B` ).
+    READ TABLE lt_request INTO ls_request INDEX 4.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZXAB_C` ).
+    cl_abap_unit_assert=>assert_initial( ls_request-condition ).
+
+  ENDMETHOD.
+
+  METHOD expand_leaves_out.
+
+    DATA lt_found TYPE string_table.
+    DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+
+    INSERT `ZTAB_A` INTO TABLE lt_found.
+    INSERT `ZTAB_LOG` INTO TABLE lt_found.
+    INSERT `ZTAB_T1` INTO TABLE lt_found.
+
+    lt_request = z2ui5_cl_asc_transfer=>expand_requests(
+                     requests = z2ui5_cl_asc_transfer=>parse_requests( `ZTAB* ZOTHER ZGONE -ZTAB_LOG -ZTAB_T* -ZGONE` )
+                     found    = lt_found ).
+
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_request )
+                                        exp = 2 ).
+    READ TABLE lt_request INTO ls_request INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB_A` ).
+    READ TABLE lt_request INTO ls_request INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZOTHER` ).
+
+  ENDMETHOD.
+
+  METHOD expand_named_keeps_condition.
+
+    DATA lt_found TYPE string_table.
+    DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+
+    INSERT `ZTAB_A` INTO TABLE lt_found.
+    INSERT `ZTAB_B` INTO TABLE lt_found.
+
+    lt_request = z2ui5_cl_asc_transfer=>expand_requests(
+                     requests = z2ui5_cl_asc_transfer=>parse_requests( |ZTAB*\nZTAB_B WHERE land1 = 'DE'| )
+                     found    = lt_found ).
+
+    " the table named itself is not the one of the pattern as well
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_request )
+                                        exp = 2 ).
+    READ TABLE lt_request INTO ls_request INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB_A` ).
+    READ TABLE lt_request INTO ls_request INDEX 2.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZTAB_B` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_request-condition
+                                        exp = `land1 = 'DE'` ).
+
+  ENDMETHOD.
+
+  METHOD expand_without_match_stays.
+
+    DATA lt_found TYPE string_table.
+    DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+
+    INSERT `ZTAB_A` INTO TABLE lt_found.
+
+    lt_request = z2ui5_cl_asc_transfer=>expand_requests(
+                     requests = z2ui5_cl_asc_transfer=>parse_requests( `ZNONE* ZTAB_A -ZTAB%` )
+                     found    = lt_found ).
+
+    " the caller lists both with what is wrong with them
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_request )
+                                        exp = 3 ).
+    READ TABLE lt_request INTO ls_request INDEX 1.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `ZNONE*` ).
+    READ TABLE lt_request INTO ls_request INDEX 3.
+    cl_abap_unit_assert=>assert_equals( act = ls_request-tabname
+                                        exp = `-ZTAB%` ).
 
   ENDMETHOD.
 

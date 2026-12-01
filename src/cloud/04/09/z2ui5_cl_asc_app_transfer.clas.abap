@@ -24,9 +24,12 @@
 "!   run when the rows changed since the test run, and all tables are
 "!   written in one LUW - all of them, or none.
 "!
-"! The tables of an export are kept as a selection variant of ui-toolkit
-"! (Load Variant, Save Variant): a line of the list is a value of the
-"! variant, so the same tables are exported again without typing them.
+"! The tables of an export are names or patterns (ZTAB*, every transparent
+"! table whose name matches; -ZTAB_LOG leaves one out) - Check lists the
+"! tables a pattern stands for. They are kept as a selection variant of
+"! ui-toolkit (Load Variant, Save Variant): a line of the list is a value
+"! of the variant, so the same tables are exported again without typing
+"! them.
 "!
 "! Start with ?app_start=z2ui5_cl_asc_app_transfer. Embedded like
 "! z2ui5_cl_asc_app_maint (mo_parent_view, mv_view_display).
@@ -171,8 +174,9 @@ CLASS z2ui5_cl_asc_app_transfer DEFINITION
     METHODS on_navigated.
     METHODS view_display.
 
-    "! the tables typed, each with what an export would find - abap_true
-    "! when every one of them can be exported
+    "! the tables typed - those of a pattern from the dictionary -, each
+    "! with what an export would find - abap_true when every one of them
+    "! can be exported
     METHODS check_export
       RETURNING
         VALUE(result) TYPE abap_bool.
@@ -477,6 +481,19 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " a pattern is the transparent tables of this system it matches
+    TRY.
+        lt_request = z2ui5_cl_asc_transfer=>resolve_requests( lt_request ).
+      CATCH cx_root INTO lx_error.
+        client->message_box_display( text = lx_error->get_text( )
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
+    IF lt_request IS INITIAL.
+      client->message_toast_display( `Every table named is left out again - nothing to export` ).
+      RETURN.
+    ENDIF.
+
     result = abap_true.
     LOOP AT lt_request INTO ls_request.
 
@@ -486,7 +503,9 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
       ls_row-state     = `Error`.
 
       TRY.
-          IF z2ui5_cl_asc_transfer=>check_name( ls_request-tabname ) = abap_false.
+          IF z2ui5_cl_asc_transfer=>check_pattern( ls_request-tabname ) = abap_true.
+            ls_row-status = `No transparent table matches this pattern`.
+          ELSEIF z2ui5_cl_asc_transfer=>check_name( ls_request-tabname ) = abap_false.
             ls_row-status = `No table name`.
           ELSEIF z2ui5_cl_asc_auth=>check( action = z2ui5_if_asc_auth=>cs_action-table_export
                                            object = ls_request-tabname ) = abap_false.
@@ -537,6 +556,8 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
   METHOD run_export.
 
     DATA lt_request TYPE z2ui5_cl_asc_transfer=>ty_t_request.
+    DATA ls_request TYPE z2ui5_cl_asc_transfer=>ty_s_request.
+    DATA ls_row TYPE ty_s_export_row.
     DATA lx_error TYPE REF TO cx_root.
 
     IF check_export( ) = abap_false.
@@ -548,8 +569,16 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " the tables are those the check just listed - the ones of a pattern
+    " are not read from the dictionary a second time
+    LOOP AT mt_export INTO ls_row.
+      CLEAR ls_request.
+      ls_request-tabname   = ls_row-tabname.
+      ls_request-condition = ls_row-condition.
+      INSERT ls_request INTO TABLE lt_request.
+    ENDLOOP.
+
     TRY.
-        lt_request = z2ui5_cl_asc_transfer=>parse_requests( mv_tables ).
         download( package = z2ui5_cl_asc_transfer=>export_tables( requests = lt_request
                                                                   max_rows = get_max_rows( ) )
                   prefix  = `transfer` ).
@@ -1050,9 +1079,11 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
           )->ele( `VBox` ).
 
       content->tag( `MessageStrip`
-          )->a( n = `text`     t = |The tables to export, one per line - ZTABLE, or ZTABLE WHERE LAND1 = 'DE' for a part of | &&
-                                   |its rows. The package holds their rows of client { sy-mandt } of { sy-sysid }, | &&
-                                   |without the client column.|
+          )->a( n = `text`     t = |The tables to export, one per line - ZTABLE, ZTABLE WHERE LAND1 = 'DE' for a part of | &&
+                                   |its rows, or a pattern: ZTAB* stands for every transparent table whose name begins | &&
+                                   |with ZTAB (* any characters, + one), -ZTAB_LOG leaves a table out again. Check | &&
+                                   |lists the tables found. The package holds their rows of client { sy-mandt } of | &&
+                                   |{ sy-sysid }, without the client column.|
           )->a( n = `type`     v = `Information`
           )->a( n = `showIcon` b = abap_true
           )->a( n = `class`    v = `sapUiSmallMarginBottom` ).
@@ -1061,7 +1092,7 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
           )->a( n = `value`       v = client->_bind( mv_tables )
           )->a( n = `rows`        v = `6`
           )->a( n = `width`       v = `100%`
-          )->a( n = `placeholder` v = `Table names` ).
+          )->a( n = `placeholder` v = `Table names or patterns` ).
 
       bar = content->ele( `HBox`
           )->a( n = `alignItems` v = `Center`
@@ -1171,6 +1202,18 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
               )->a( n = `showIcon` b = abap_true
               )->a( n = `class`    v = `sapUiSmallMarginBottom` ).
         ENDIF.
+
+        " the question of every first import: what happens to the rows the
+        " table has already
+        content->tag( `MessageStrip`
+            )->a( n = `text`     t = `Mode, per table - what happens to the rows the table has already: Insert new adds ` &&
+                                     `the rows whose key is not in the table and leaves every existing row as it is. ` &&
+                                     `Insert + update also overwrites the rows whose key exists with the values of the ` &&
+                                     `package (MODIFY). Replace all also deletes the rows of the table that are not in ` &&
+                                     `the package. The test run counts each, before anything is written.`
+            )->a( n = `type`     v = `Information`
+            )->a( n = `showIcon` b = abap_true
+            )->a( n = `class`    v = `sapUiSmallMarginBottom` ).
 
         IF mv_check_cloud = abap_false.
           " shown with the switch, without a roundtrip
