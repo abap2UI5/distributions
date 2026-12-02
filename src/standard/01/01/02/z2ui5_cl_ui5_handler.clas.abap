@@ -812,6 +812,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " caller so no response can leave without it.
         li_ajson_result->set_integer( iv_path = `/PROTOCOL`
                                       iv_val  = z2ui5_if_ui5_types=>c_protocol ).
+        " check_hide_error_details of the exit, for the frontend's error
+        " dialog - only when it is set, like every other key that says
+        " nothing. The frontend keeps the last answer: the failure the
+        " switch is for (no response at all) cannot carry it
+        IF val-s_front-check_hide_error_details = abap_true.
+          li_ajson_result->set_boolean( iv_path = `/HIDE_ERROR_DETAILS`
+                                        iv_val  = abap_true ).
+        ENDIF.
 
         " The sections are taken over as they are: an action array carries
         " empty strings as positional placeholders and a display may carry
@@ -957,7 +965,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA temp49 TYPE string.
     DATA temp2 TYPE string.
     DATA temp1 TYPE string.
-    DATA temp90 TYPE string.
+    DATA temp92 TYPE string.
 
     " The request may have died before any of this existed - a bad JSON body
     " leaves the action without an app, an unknown app class leaves the app
@@ -1017,16 +1025,16 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       CLEAR temp1.
     ENDIF.
     IF lv_url IS NOT INITIAL.
-      temp90 = |, url { lv_url }|.
+      temp92 = |, url { lv_url }|.
     ELSE.
-      CLEAR temp90.
+      CLEAR temp92.
     ENDIF.
     result = |Request failed| &&
              temp144 &&
              temp49 &&
              temp2 &&
              temp1 &&
-             temp90.
+             temp92.
 
   ENDMETHOD.
 
@@ -1402,6 +1410,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA temp54 LIKE sy-subrc.
     DATA temp3 TYPE xsdboolean.
     DATA li_nav TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA temp148 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp148.
 
     ms_monitor_time-render_start = monitor_clock( ).
 
@@ -1462,12 +1472,20 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " names the id main_end_reuse settled on
     mv_draft_reused = main_end_reuse( ).
 
+    " the request's POST config - the exit has usually answered it already
+    " (the CSRF gate), then this is no call into customer code. Read before
+    " the response is built: check_hide_error_details travels with it
+    CLEAR temp148.
+    ls_config = temp148.
+    z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
+
     CLEAR ms_response.
     ms_response-s_front-s_action = mo_action->ms_next-s_action.
     ms_response-s_front-o_views = li_views.
     ms_response-s_front-o_nav = li_nav.
     ms_response-s_front-id = mo_action->mo_app->ms_draft-id.
     ms_response-s_front-app = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ).
+    ms_response-s_front-check_hide_error_details = ls_config-check_hide_error_details.
     ms_response-model = lv_model.
 
     mv_response = response_abap_to_json( ms_response ).
@@ -1518,10 +1536,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
   METHOD main_end_save.
 
-    DATA temp148 LIKE sy-subrc.
+    DATA temp149 LIKE sy-subrc.
       DATA lv_due TYPE timestampl.
     READ TABLE mo_action->mo_app->mt_draft_keep WITH KEY table_line = mo_action->mo_app->ms_draft-id TRANSPORTING NO FIELDS.
-    temp148 = sy-subrc.
+    temp149 = sy-subrc.
     IF mv_draft_reused = abap_true.
       " nothing to write - but cleanup( ) counts a draft's age from its
       " write, and a poll that finds nothing new for longer than
@@ -1538,7 +1556,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       mo_action->mo_app->db_save( ).
     ELSEIF mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep
         OR mo_action->mo_app->mv_app_state_active = abap_true
-        OR temp148 = 0. "#EC CI_SORTSEQ
+        OR temp149 = 0. "#EC CI_SORTSEQ
       " a sticky app whose route (KEEP) or app-state link carries this
       " draft id: the id is written into the URL and into copied links
       " either way, and without a saved draft every Back/Forward, reload or
@@ -1573,18 +1591,18 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
   METHOD main_process.
 
-    DATA temp149 TYPE REF TO z2ui5_if_client.
-    DATA li_client LIKE temp149.
-    DATA temp150 TYPE REF TO z2ui5_if_app.
-    DATA li_app LIKE temp150.
+    DATA temp150 TYPE REF TO z2ui5_if_client.
+    DATA li_client LIKE temp150.
+    DATA temp151 TYPE REF TO z2ui5_if_app.
+    DATA li_app LIKE temp151.
         DATA ls_window TYPE z2ui5_if_client=>ty_s_window_request.
-        DATA temp151 TYPE string_table.
-        DATA temp55 LIKE LINE OF temp151.
-        DATA temp56 LIKE LINE OF temp151.
-    CREATE OBJECT temp149 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
-    li_client = temp149.
-    temp150 ?= mo_action->mo_app->mo_app.
-    li_app = temp150.
+        DATA temp152 TYPE string_table.
+        DATA temp55 LIKE LINE OF temp152.
+        DATA temp56 LIKE LINE OF temp152.
+    CREATE OBJECT temp150 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
+    li_client = temp150.
+    temp151 ?= mo_action->mo_app->mo_app.
+    li_app = temp151.
 
     " automatic model update: snapshot the bound values AFTER the incoming
     " client deltas were applied (factory_by_frontend) and BEFORE main( )
@@ -1627,13 +1645,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " the framework only hands the request over (z2ui5_cl_ui5_srv_window)
         ls_window = z2ui5_cl_ui5_srv_window=>request( mo_action->ms_actual-t_event_arg ).
         mo_action->ms_actual-event = z2ui5_cl_ui5_srv_window=>event( mo_action->ms_actual-t_event_arg ).
-        CLEAR temp151.
-        INSERT ls_window-reason INTO TABLE temp151.
+        CLEAR temp152.
+        INSERT ls_window-reason INTO TABLE temp152.
         temp55 = |{ ls_window-skip }|.
-        INSERT temp55 INTO TABLE temp151.
+        INSERT temp55 INTO TABLE temp152.
         temp56 = |{ ls_window-top }|.
-        INSERT temp56 INTO TABLE temp151.
-        mo_action->ms_actual-t_event_arg = temp151.
+        INSERT temp56 INTO TABLE temp152.
+        mo_action->ms_actual-t_event_arg = temp152.
         mo_action->ms_actual-r_data = z2ui5_cl_ui5_util_context=>conv_copy_ref_data( ls_window ).
         li_app->main( li_client ).
       WHEN OTHERS.
@@ -1785,8 +1803,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD monitor_durations.
-    DATA temp153 TYPE timestampl.
-    DATA lv_render_end LIKE temp153.
+    DATA temp154 TYPE timestampl.
+    DATA lv_render_end LIKE temp154.
 
     cs_roundtrip-ms_total = z2ui5_cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-start
                                                                               time_to    = iv_now ).
@@ -1809,11 +1827,11 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                                                                              time_to    = ms_monitor_time-render_start ).
 
     IF ms_monitor_time-render_end IS INITIAL.
-      temp153 = iv_now.
+      temp154 = iv_now.
     ELSE.
-      temp153 = ms_monitor_time-render_end.
+      temp154 = ms_monitor_time-render_end.
     ENDIF.
-    lv_render_end = temp153.
+    lv_render_end = temp154.
     cs_roundtrip-ms_render = z2ui5_cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-render_start
                                                                                time_to    = lv_render_end ).
 
