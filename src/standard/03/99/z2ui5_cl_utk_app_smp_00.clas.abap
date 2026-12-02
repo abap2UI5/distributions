@@ -88,6 +88,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `PDF Multi Page`.
       temp2-info = `pop_pdf`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `14`.
+      temp2-text = `Popups embedded in a page`.
+      temp2-info = `pop_log, pop_chat, pop_attach, pop_dtelsrch, pop_msg_srch: mo_parent_view`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `15`.
       temp2-text = `Table`.
       temp2-info = `pop_table`.
@@ -104,9 +108,17 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Demo Output`.
       temp2-info = `pop_demo_out`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `19`.
+      temp2-text = `Attachments in a store of the app`.
+      temp2-info = `pop_attach, if_utk_pop_store`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `20`.
       temp2-text = `Search help by name with prefilled fields`.
       temp2-info = `pop_shlp`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `21`.
+      temp2-text = `Popup options`.
+      temp2-info = `factory parameters of pop_confirm, _decide, _file_ul, _table, _select, _values, _textedit, _range, _mail, _print, _msg_srch, _file_dl`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `22`.
       temp2-text = `Calculator`.
@@ -172,9 +184,13 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Get Values`.
       temp2-info = `pop_values`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `38`.
+      temp2-text = `Import a Spreadsheet`.
+      temp2-info = `pop_import`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `41`.
       temp2-text = `Layout - Table with cell controls`.
-      temp2-info = `layo_manager, layo_pop`.
+      temp2-info = `layo_manager, layo_builder, layo_pop, utk_s_*`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `42`.
       temp2-text = `Layout - Simple form`.
@@ -204,6 +220,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Layout store of a list`.
       temp2-info = `layo_store`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `49`.
+      temp2-text = `Layout authorization hook`.
+      temp2-info = `if_utk_layo_auth, layo_auth, layo_manager=>select_layouts_by_range`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `51`.
       temp2-text = `Select-Options inline`.
       temp2-info = `var_filter, var_pop_read, var_pop_save`.
@@ -219,6 +239,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-key = `54`.
       temp2-text = `Variants of the app's own fields`.
       temp2-info = `var_store`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `55`.
+      temp2-text = `Select-Options and variants of the app`.
+      temp2-info = `var_filter=>factory_by_filter, var_pop_read, var_pop_save, pop_filter=>factory`.
       INSERT temp2 INTO TABLE temp1.
       mt_sample = temp1.
       view_display( ).
@@ -283,6 +307,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_12.
       WHEN `13`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_13.
+      WHEN `14`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_14.
       WHEN `15`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_15.
       WHEN `16`.
@@ -291,8 +317,12 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_17.
       WHEN `18`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_18.
+      WHEN `19`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_19.
       WHEN `20`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_20.
+      WHEN `21`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_21.
       WHEN `22`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_22.
       WHEN `23`.
@@ -325,6 +355,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_36.
       WHEN `37`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
+      WHEN `38`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_38.
       WHEN `41`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
       WHEN `42`.
@@ -341,6 +373,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_47.
       WHEN `48`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_48.
+      WHEN `49`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_49.
       WHEN `51`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_51.
       WHEN `52`.
@@ -349,6 +383,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_53.
       WHEN `54`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
+      WHEN `55`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_55.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

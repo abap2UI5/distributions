@@ -128,6 +128,13 @@ CLASS z2ui5_cl_utk_app_smp_02 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " the DDIC search helps exist on Standard ABAP only - the text instead of
+    " a popup that cannot read one
+    IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
+      client->message_box_display( `The search help popup is not available on ABAP Cloud: DDIC search helps are not released there.` ).
+      RETURN.
+    ENDIF.
+
     GET REFERENCE OF ms_usr01 INTO temp5.
 
     temp7 = ms_usr01-spld.

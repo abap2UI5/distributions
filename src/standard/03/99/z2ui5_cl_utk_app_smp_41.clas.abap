@@ -1,3 +1,10 @@
+"! Sample: a table with a layout and the cell controls of the layouts - a
+"! column typed with one of the structures z2ui5_utk_s_* is drawn as that
+"! control: icon, generic tag, progress indicator, radial micro chart and
+"! status indicator to look at, input, switch and button to work with. The
+"! input is bound to the row, the switch and the button raise the event
+"! named in the row (CHANGE / PRESS) with its argument (CHANGE_VALUE /
+"! PRESS_VALUE). A click on a column header sorts (i_col_sort).
 CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -13,6 +20,9 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         progressindicator TYPE z2ui5_utk_s_progressind,
         radialmicrochart  TYPE z2ui5_utk_s_radialchart,
         statusindicator   TYPE z2ui5_utk_s_statusind,
+        remark            TYPE z2ui5_utk_s_input,
+        active            TYPE z2ui5_utk_s_switch,
+        action            TYPE z2ui5_utk_s_button,
         selkz             TYPE abap_bool,
       END OF ty_s_tab.
     TYPES ty_t_table TYPE STANDARD TABLE OF ty_s_tab WITH DEFAULT KEY.
@@ -40,6 +50,7 @@ CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
   METHOD on_event.
         DATA temp1 LIKE REF TO mt_table.
         DATA temp2 LIKE REF TO mt_table.
+        DATA ls_row TYPE ty_s_tab.
 
     CASE client->get( )-event.
 
@@ -52,6 +63,19 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
 
       WHEN 'BACK'.
         client->nav_app_leave( ).
+
+      WHEN 'ROW_ACTION'.
+        " the button of a row: its event is the PRESS of the row, the
+        " argument its PRESS_VALUE - and the input of the row has travelled
+        " back with the table
+        READ TABLE mt_table INTO ls_row WITH KEY names = client->get_event_arg( ).
+        IF sy-subrc = 0.
+          client->message_toast_display( |{ ls_row-names }: remark "{ ls_row-remark-value }", active "{ ls_row-active-state }"| ).
+        ENDIF.
+
+      WHEN 'ROW_SWITCH'.
+        " the switch of a row: CHANGE and CHANGE_VALUE
+        client->message_toast_display( |Switch of { client->get_event_arg( ) } changed| ).
 
       WHEN OTHERS.
 
@@ -107,6 +131,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data     = temp3
                                                 i_xml      = page
                                                 i_client   = client
                                                 i_layout   = mo_layout
+                                                i_headertext = `Cell controls`
                                                 i_col_sort = abap_true ).
 
     client->view_display( view->stringify( ) ).
@@ -161,6 +186,23 @@ mo_layout->sort( data = temp4 ).
     temp6-statusindicator-fillcolor_good = '40'.
     temp6-statusindicator-shapeid = 'tool'.
     temp6-statusindicator-statusindicator_size = 'Medium'.
+    CLEAR temp6-remark.
+    temp6-remark-placeholder = 'Remark'.
+    temp6-remark-enabled = abap_true.
+    temp6-remark-editable = abap_true.
+    temp6-remark-visible = abap_true.
+    CLEAR temp6-active.
+    temp6-active-state = abap_true.
+    temp6-active-customtexton = 'Yes'.
+    temp6-active-customtextoff = 'No'.
+    temp6-active-enabled = abap_true.
+    temp6-active-change = 'ROW_SWITCH'.
+    temp6-active-change_value = 'Viktor'.
+    CLEAR temp6-action.
+    temp6-action-text = 'Show'.
+    temp6-action-icon = 'sap-icon://detail-view'.
+    temp6-action-press = 'ROW_ACTION'.
+    temp6-action-press_value = 'Viktor'.
     INSERT temp6 INTO TABLE temp5.
     temp6-names = 'Lars'.
     CLEAR temp6-icon.
@@ -184,6 +226,23 @@ mo_layout->sort( data = temp4 ).
     temp6-statusindicator-fillcolor_good = '40'.
     temp6-statusindicator-shapeid = 'tool'.
     temp6-statusindicator-statusindicator_size = 'Medium'.
+    CLEAR temp6-remark.
+    temp6-remark-placeholder = 'Remark'.
+    temp6-remark-enabled = abap_true.
+    temp6-remark-editable = abap_true.
+    temp6-remark-visible = abap_true.
+    CLEAR temp6-active.
+    temp6-active-state = abap_false.
+    temp6-active-customtexton = 'Yes'.
+    temp6-active-customtextoff = 'No'.
+    temp6-active-enabled = abap_true.
+    temp6-active-change = 'ROW_SWITCH'.
+    temp6-active-change_value = 'Lars'.
+    CLEAR temp6-action.
+    temp6-action-text = 'Show'.
+    temp6-action-icon = 'sap-icon://detail-view'.
+    temp6-action-press = 'ROW_ACTION'.
+    temp6-action-press_value = 'Lars'.
     INSERT temp6 INTO TABLE temp5.
     mt_table = temp5.
 

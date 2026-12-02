@@ -53,6 +53,25 @@ CLASS z2ui5_cl_asc_sel DEFINITION
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_range.
 
+    "! the value of a select-option that holds exactly one included value
+    "! or pattern (`I EQ value`, `I CP pattern`) - empty for anything else.
+    "! For a method that takes one generic value (`*`): it is called with
+    "! this, and the caller filters the result by the range
+    CLASS-METHODS pattern
+      IMPORTING
+        filter        TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
+        !name         TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! a date and a time as `yyyy-mm-dd hh:mm:ss` - empty for an initial date
+    CLASS-METHODS date_time_text
+      IMPORTING
+        !date         TYPE d
+        !time         TYPE t OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
@@ -89,6 +108,32 @@ CLASS z2ui5_cl_asc_sel IMPLEMENTATION.
     IF ls_range-sign = `I` AND ls_range-option = `EQ`.
       result = ls_range-low.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD pattern.
+
+    DATA lt_range TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    lt_range = range( filter = filter
+                      name   = name ).
+    IF lines( lt_range ) <> 1.
+      RETURN.
+    ENDIF.
+    READ TABLE lt_range INTO ls_range INDEX 1.
+    IF ls_range-sign = `I` AND ( ls_range-option = `EQ` OR ls_range-option = `CP` ).
+      result = ls_range-low.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD date_time_text.
+
+    IF date IS INITIAL.
+      RETURN.
+    ENDIF.
+    result = |{ date DATE = ISO } { time TIME = ISO }|.
 
   ENDMETHOD.
 

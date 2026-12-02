@@ -38,8 +38,15 @@ INTERFACE z2ui5_if_asc_auth
       "! create, release and import a transport of copies - object: the
       "! source request
       toc_create       TYPE string VALUE `TOC_CREATE`,
-      "! background jobs (SM37)
+      "! background jobs (SM37); on ABAP Cloud the application jobs the user
+      "! scheduled through the job popup
       job_display      TYPE string VALUE `JOB_DISPLAY`,
+      "! cancel a job: abort one that runs, delete one that waits - object:
+      "! the job name
+      job_cancel       TYPE string VALUE `JOB_CANCEL`,
+      "! schedule a job through the job popup - object: the report, on ABAP
+      "! Cloud the job template; empty for the action as a whole
+      job_schedule     TYPE string VALUE `JOB_SCHEDULE`,
       "! change documents - object: the change document object class, empty
       "! for the tool
       chdoc_display    TYPE string VALUE `CHDOC_DISPLAY`,
@@ -54,6 +61,27 @@ INTERFACE z2ui5_if_asc_auth
       bds_display      TYPE string VALUE `BDS_DISPLAY`,
       "! delete a BDS document - object: the BDS class of the document
       bds_delete       TYPE string VALUE `BDS_DELETE`,
+      "! the tRFC calls that are not through and the qRFC queues (SM58, SMQ1,
+      "! SMQ2) - read-only
+      rfc_display      TYPE string VALUE `RFC_DISPLAY`,
+      "! IDocs and their status records (WE02 / WE05) - read-only
+      idoc_display     TYPE string VALUE `IDOC_DISPLAY`,
+      "! the list of short dumps (ST22) - read-only
+      dump_display     TYPE string VALUE `DUMP_DISPLAY`,
+      "! the approval inbox: the work items of the current user and their
+      "! detail (SBWP)
+      inbox_display    TYPE string VALUE `INBOX_DISPLAY`,
+      "! make a user decision or complete a work item - object: the task of
+      "! the work item (TS...)
+      inbox_decide     TYPE string VALUE `INBOX_DECIDE`,
+      "! reserve a work item or put it back - object: the task of the work item
+      inbox_reserve    TYPE string VALUE `INBOX_RESERVE`,
+      "! forward a work item to another user - object: the task of the work item
+      inbox_forward    TYPE string VALUE `INBOX_FORWARD`,
+      "! the inbox of another user. No tool of the cockpit offers it and the
+      "! default refuses it - the action is here for a system that builds on
+      "! the inbox and decides in a class of its own
+      inbox_other_user TYPE string VALUE `INBOX_OTHER_USER`,
     END OF cs_action.
 
   "! abap_true when the current user may perform the action (cs_action) on

@@ -16,6 +16,8 @@ CLASS ltcl_sel DEFINITION FINAL FOR TESTING
     METHODS date_invalid FOR TESTING.
     METHODS input_eq_and_cp FOR TESTING.
     METHODS input_several_values FOR TESTING.
+    METHODS pattern_one_value FOR TESTING.
+    METHODS date_time_as_text FOR TESTING.
 ENDCLASS.
 
 
@@ -158,6 +160,61 @@ CLASS ltcl_sel IMPLEMENTATION.
                                         exp = `IEQMM01` ).
 
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>ranges_by_input( `  ` ) ).
+
+  ENDMETHOD.
+
+  METHOD pattern_one_value.
+
+    DATA lt_filter TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+
+    lt_filter = filter( ).
+    " one value and one pattern are both handed on
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_sel=>pattern( filter = lt_filter
+                                                                         name   = `object` )
+                                        exp = `ZAPP` ).
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_sel=>pattern( filter = lt_filter
+                                                                         name   = `USER` )
+                                        exp = `AB*` ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>pattern( filter = lt_filter
+                                                                    name   = `NONE` ) ).
+
+    " an exclusion and more than one row are not
+    CLEAR lt_filter.
+    ls_filter-name = `QUEUE`.
+    ls_range-sign = `E`.
+    ls_range-option = `EQ`.
+    ls_range-low = `Q1`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE lt_filter.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>pattern( filter = lt_filter
+                                                                    name   = `QUEUE` ) ).
+
+    CLEAR: lt_filter, ls_filter.
+    ls_filter-name = `QUEUE`.
+    ls_range-sign = `I`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    ls_range-low = `Q2`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE lt_filter.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>pattern( filter = lt_filter
+                                                                    name   = `QUEUE` ) ).
+
+  ENDMETHOD.
+
+  METHOD date_time_as_text.
+
+    DATA lv_date TYPE d.
+    DATA lv_time TYPE t.
+
+    lv_time = '101500'.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_sel=>date_time_text( date = lv_date
+                                                                           time = lv_time ) ).
+    lv_date = '20261202'.
+    cl_abap_unit_assert=>assert_equals( act = z2ui5_cl_asc_sel=>date_time_text( date = lv_date
+                                                                                time = lv_time )
+                                        exp = `2026-12-02 10:15:00` ).
 
   ENDMETHOD.
 

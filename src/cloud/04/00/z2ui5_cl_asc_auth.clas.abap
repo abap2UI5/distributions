@@ -11,7 +11,11 @@
 "! change documents (the report RSSCD100 has no transaction of its own; SCDO
 "! is the transaction of the change document objects on every release),
 "! SNRO the number ranges, SM12 the locks, OAOR the documents of the
-"! Business Document Service (displayed and deleted). Deleting a lock entry needs
+"! Business Document Service (displayed and deleted), SM58 the tRFC and qRFC
+"! monitor, WE02 the IDocs, ST22 the short dumps, SBWP the approval inbox
+"! (displayed and worked on - the inbox is the user's own; the inbox of
+"! another user, inbox_other_user, is refused). Scheduling a job needs SM36;
+"! cancelling one SM37 and S_BTCH_JOB with the job action DELE. Deleting a lock entry needs
 "! S_ADMI_FCD = ENQA on top, the check SM12 makes. The table tools keep what
 "! they did before the hook: a table is displayed and maintained where the
 "! user may display it (S_TABU_DIS / S_TABU_NAM, the check of SE16); the
@@ -164,7 +168,10 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
           OR z2ui5_if_asc_auth=>cs_action-table_export
           OR z2ui5_if_asc_auth=>cs_action-table_import
           OR z2ui5_if_asc_auth=>cs_action-log_display
-          OR z2ui5_if_asc_auth=>cs_action-chdoc_display.
+          OR z2ui5_if_asc_auth=>cs_action-chdoc_display
+          OR z2ui5_if_asc_auth=>cs_action-job_display
+          OR z2ui5_if_asc_auth=>cs_action-job_cancel
+          OR z2ui5_if_asc_auth=>cs_action-job_schedule.
         result = abap_true.
       WHEN OTHERS.
         result = abap_false.
@@ -180,8 +187,22 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
       WHEN z2ui5_if_asc_auth=>cs_action-toc_display
           OR z2ui5_if_asc_auth=>cs_action-toc_create.
         result = `SE01`.
-      WHEN z2ui5_if_asc_auth=>cs_action-job_display.
+      WHEN z2ui5_if_asc_auth=>cs_action-job_display
+          OR z2ui5_if_asc_auth=>cs_action-job_cancel.
         result = `SM37`.
+      WHEN z2ui5_if_asc_auth=>cs_action-job_schedule.
+        result = `SM36`.
+      WHEN z2ui5_if_asc_auth=>cs_action-rfc_display.
+        result = `SM58`.
+      WHEN z2ui5_if_asc_auth=>cs_action-idoc_display.
+        result = `WE02`.
+      WHEN z2ui5_if_asc_auth=>cs_action-dump_display.
+        result = `ST22`.
+      WHEN z2ui5_if_asc_auth=>cs_action-inbox_display
+          OR z2ui5_if_asc_auth=>cs_action-inbox_decide
+          OR z2ui5_if_asc_auth=>cs_action-inbox_reserve
+          OR z2ui5_if_asc_auth=>cs_action-inbox_forward.
+        result = `SBWP`.
       WHEN z2ui5_if_asc_auth=>cs_action-chdoc_display.
         result = `SCDO`.
       WHEN z2ui5_if_asc_auth=>cs_action-numrange_display.
@@ -500,6 +521,19 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
         result = z2ui5_cl_utk_util_context=>auth_check( object   = `S_ADMI_FCD`
                                                         field    = `S_ADMI_FCD`
                                                         value    = `ENQA`
+                                                        activity = `` ).
+        RETURN.
+
+      WHEN z2ui5_if_asc_auth=>cs_action-job_cancel.
+        " SM37 deletes or aborts a job with S_BTCH_JOB, job action DELE - an
+        " object without ACTVT, so the activity stays empty
+        IF z2ui5_cl_utk_util_context=>auth_check_tcode( get_tcode( action ) ) = abap_false.
+          result = abap_false.
+          RETURN.
+        ENDIF.
+        result = z2ui5_cl_utk_util_context=>auth_check( object   = `S_BTCH_JOB`
+                                                        field    = `JOBACTION`
+                                                        value    = `DELE`
                                                         activity = `` ).
         RETURN.
 

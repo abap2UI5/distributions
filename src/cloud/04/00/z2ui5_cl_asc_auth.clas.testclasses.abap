@@ -66,6 +66,36 @@ CLASS ltcl_default IMPLEMENTATION.
       act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-job_display )
       exp = `SM37` ).
     cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-job_cancel )
+      exp = `SM37` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-job_schedule )
+      exp = `SM36` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-rfc_display )
+      exp = `SM58` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-idoc_display )
+      exp = `WE02` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-dump_display )
+      exp = `ST22` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-inbox_display )
+      exp = `SBWP` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-inbox_decide )
+      exp = `SBWP` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-inbox_reserve )
+      exp = `SBWP` ).
+    cl_abap_unit_assert=>assert_equals(
+      act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-inbox_forward )
+      exp = `SBWP` ).
+    " no transaction: the default refuses the inbox of another user
+    cl_abap_unit_assert=>assert_initial(
+      z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-inbox_other_user ) ).
+    cl_abap_unit_assert=>assert_equals(
       act = z2ui5_cl_asc_auth=>get_tcode( z2ui5_if_asc_auth=>cs_action-chdoc_display )
       exp = `SCDO` ).
     cl_abap_unit_assert=>assert_equals(
@@ -118,13 +148,28 @@ CLASS ltcl_default IMPLEMENTATION.
       z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-log_display ) ).
     cl_abap_unit_assert=>assert_true(
       z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-chdoc_display ) ).
+    " the jobs: the application jobs of the job popup's history
+    cl_abap_unit_assert=>assert_true(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-job_display ) ).
+    cl_abap_unit_assert=>assert_true(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-job_cancel ) ).
+    cl_abap_unit_assert=>assert_true(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-job_schedule ) ).
 
+    cl_abap_unit_assert=>assert_false(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-rfc_display ) ).
+    cl_abap_unit_assert=>assert_false(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-idoc_display ) ).
+    cl_abap_unit_assert=>assert_false(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-dump_display ) ).
+    cl_abap_unit_assert=>assert_false(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-inbox_display ) ).
+    cl_abap_unit_assert=>assert_false(
+      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-inbox_decide ) ).
     cl_abap_unit_assert=>assert_false(
       z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-toc_display ) ).
     cl_abap_unit_assert=>assert_false(
       z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-toc_create ) ).
-    cl_abap_unit_assert=>assert_false(
-      z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-job_display ) ).
     cl_abap_unit_assert=>assert_false(
       z2ui5_cl_asc_auth=>cloud_supported( z2ui5_if_asc_auth=>cs_action-numrange_display ) ).
     cl_abap_unit_assert=>assert_false(
@@ -180,9 +225,11 @@ CLASS ltcl_default IMPLEMENTATION.
     z2ui5_cl_asc_auth=>set_instance( lo_allow ).
 
     cl_abap_unit_assert=>assert_false(
-      z2ui5_cl_asc_auth=>check_available( z2ui5_if_asc_auth=>cs_action-job_display ) ).
+      z2ui5_cl_asc_auth=>check_available( z2ui5_if_asc_auth=>cs_action-inbox_display ) ).
     cl_abap_unit_assert=>assert_true(
       z2ui5_cl_asc_auth=>check_available( z2ui5_if_asc_auth=>cs_action-log_display ) ).
+    cl_abap_unit_assert=>assert_true(
+      z2ui5_cl_asc_auth=>check_available( z2ui5_if_asc_auth=>cs_action-job_display ) ).
 
   ENDMETHOD.
 

@@ -47,11 +47,14 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `11` text = `File Upload` info = `pop_file_ul` )
                          ( key = `12` text = `PDF` info = `pop_pdf` )
                          ( key = `13` text = `PDF Multi Page` info = `pop_pdf` )
+                         ( key = `14` text = `Popups embedded in a page` info = `pop_log, pop_chat, pop_attach, pop_dtelsrch, pop_msg_srch: mo_parent_view` )
                          ( key = `15` text = `Table` info = `pop_table` )
                          ( key = `16` text = `File Download` info = `pop_file_dl` )
                          ( key = `17` text = `To Select With Event` info = `pop_select, pop_table` )
                          ( key = `18` text = `Demo Output` info = `pop_demo_out` )
+                         ( key = `19` text = `Attachments in a store of the app` info = `pop_attach, if_utk_pop_store` )
                          ( key = `20` text = `Search help by name with prefilled fields` info = `pop_shlp` )
+                         ( key = `21` text = `Popup options` info = `factory parameters of pop_confirm, _decide, _file_ul, _table, _select, _values, _textedit, _range, _mail, _print, _msg_srch, _file_dl` )
                          ( key = `22` text = `Calculator` info = `pop_calc` )
                          ( key = `23` text = `Data Element Search` info = `pop_dtelsrch` )
                          ( key = `24` text = `Message Search` info = `pop_msg_srch` )
@@ -68,7 +71,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `35` text = `Select-Options` info = `pop_range` )
                          ( key = `36` text = `Transport Request` info = `pop_show_tr` )
                          ( key = `37` text = `Get Values` info = `pop_values` )
-                         ( key = `41` text = `Layout - Table with cell controls` info = `layo_manager, layo_pop` )
+                         ( key = `38` text = `Import a Spreadsheet` info = `pop_import` )
+                         ( key = `41` text = `Layout - Table with cell controls` info = `layo_manager, layo_builder, layo_pop, utk_s_*` )
                          ( key = `42` text = `Layout - Simple form` info = `layo_manager, layo_pop` )
                          ( key = `43` text = `Layout - Table from a database table` info = `layo_manager, layo_pop` )
                          ( key = `44` text = `Layout - Form from a database record` info = `layo_manager, layo_pop` )
@@ -76,10 +80,12 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `46` text = `Layout - Any view (generic mode)` info = `layo_manager, layo_builder` )
                          ( key = `47` text = `Popup Multi Select with Layout` info = `layo_pop_sel` )
                          ( key = `48` text = `Layout store of a list` info = `layo_store` )
+                         ( key = `49` text = `Layout authorization hook` info = `if_utk_layo_auth, layo_auth, layo_manager=>select_layouts_by_range` )
                          ( key = `51` text = `Select-Options inline` info = `var_filter, var_pop_read, var_pop_save` )
                          ( key = `52` text = `Filter popup` info = `pop_filter` )
                          ( key = `53` text = `Variant editor and selection by key` info = `var_pop_edit, var_sel` )
-                         ( key = `54` text = `Variants of the app's own fields` info = `var_store` ) ).
+                         ( key = `54` text = `Variants of the app's own fields` info = `var_store` )
+                         ( key = `55` text = `Select-Options and variants of the app` info = `var_filter=>factory_by_filter, var_pop_read, var_pop_save, pop_filter=>factory` ) ).
       view_display( ).
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
@@ -134,6 +140,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_12.
       WHEN `13`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_13.
+      WHEN `14`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_14.
       WHEN `15`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_15.
       WHEN `16`.
@@ -142,8 +150,12 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_17.
       WHEN `18`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_18.
+      WHEN `19`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_19.
       WHEN `20`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_20.
+      WHEN `21`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_21.
       WHEN `22`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_22.
       WHEN `23`.
@@ -176,6 +188,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_36.
       WHEN `37`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
+      WHEN `38`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_38.
       WHEN `41`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
       WHEN `42`.
@@ -192,6 +206,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_47.
       WHEN `48`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_48.
+      WHEN `49`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_49.
       WHEN `51`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_51.
       WHEN `52`.
@@ -200,6 +216,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_53.
       WHEN `54`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
+      WHEN `55`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_55.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

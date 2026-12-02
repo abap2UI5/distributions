@@ -3,8 +3,10 @@
 "! tables to another system (z2ui5_cl_asc_app_transfer), record all entries
 "! of tables on a transport request (z2ui5_cl_asc_app_mass_tr), the application
 "! log, transports of copies, background jobs, change documents, number
-"! ranges, lock entries and the documents of the Business Document Service
-"! (z2ui5_cl_asc_app_bds). A tile is shown only where
+"! ranges, lock entries, the documents of the Business Document Service
+"! (z2ui5_cl_asc_app_bds), the tRFC and qRFC monitor (z2ui5_cl_asc_app_rfc),
+"! IDocs (z2ui5_cl_asc_app_idoc), short dumps (z2ui5_cl_asc_app_dump) and the
+"! approval inbox (z2ui5_cl_asc_app_inbox). A tile is shown only where
 "! the tool runs on this system and the authorization hook lets the user
 "! use it (z2ui5_cl_asc_auth=&gt;check_available( )).
 CLASS z2ui5_cl_asc_app_start DEFINITION
@@ -99,7 +101,7 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
     ls_tool-event    = `JOB`.
     ls_tool-action   = z2ui5_if_asc_auth=>cs_action-job_display.
     ls_tool-header   = `Background Jobs`.
-    ls_tool-subtitle = `Jobs and their logs (SM37)`.
+    ls_tool-subtitle = `Jobs, their logs, schedule (SM37)`.
     ls_tool-icon     = `sap-icon://past`.
     INSERT ls_tool INTO TABLE result.
 
@@ -131,6 +133,34 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
     ls_tool-icon     = `sap-icon://documents`.
     INSERT ls_tool INTO TABLE result.
 
+    ls_tool-event    = `RFC`.
+    ls_tool-action   = z2ui5_if_asc_auth=>cs_action-rfc_display.
+    ls_tool-header   = `tRFC and qRFC`.
+    ls_tool-subtitle = `Failed calls and queues (SM58)`.
+    ls_tool-icon     = `sap-icon://connected`.
+    INSERT ls_tool INTO TABLE result.
+
+    ls_tool-event    = `IDOC`.
+    ls_tool-action   = z2ui5_if_asc_auth=>cs_action-idoc_display.
+    ls_tool-header   = `IDocs`.
+    ls_tool-subtitle = `IDocs and their status (WE02)`.
+    ls_tool-icon     = `sap-icon://email`.
+    INSERT ls_tool INTO TABLE result.
+
+    ls_tool-event    = `DUMP`.
+    ls_tool-action   = z2ui5_if_asc_auth=>cs_action-dump_display.
+    ls_tool-header   = `Short Dumps`.
+    ls_tool-subtitle = `Runtime errors (ST22)`.
+    ls_tool-icon     = `sap-icon://error`.
+    INSERT ls_tool INTO TABLE result.
+
+    ls_tool-event    = `INBOX`.
+    ls_tool-action   = z2ui5_if_asc_auth=>cs_action-inbox_display.
+    ls_tool-header   = `Approval Inbox`.
+    ls_tool-subtitle = `Decide your work items (SBWP)`.
+    ls_tool-icon     = `sap-icon://inbox`.
+    INSERT ls_tool INTO TABLE result.
+
   ENDMETHOD.
 
   METHOD get_tool.
@@ -160,6 +190,10 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
     DATA lo_bds TYPE REF TO z2ui5_cl_asc_app_bds.
     DATA lo_transfer TYPE REF TO z2ui5_cl_asc_app_transfer.
     DATA lo_mass_tr TYPE REF TO z2ui5_cl_asc_app_mass_tr.
+    DATA lo_rfc TYPE REF TO z2ui5_cl_asc_app_rfc.
+    DATA lo_idoc TYPE REF TO z2ui5_cl_asc_app_idoc.
+    DATA lo_dump TYPE REF TO z2ui5_cl_asc_app_dump.
+    DATA lo_inbox TYPE REF TO z2ui5_cl_asc_app_inbox.
 
     me->client = client.
 
@@ -217,9 +251,26 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
       WHEN `LOCK`.
         CREATE OBJECT lo_lock.
         client->nav_app_call( lo_lock ).
+
       WHEN `BDS`.
         CREATE OBJECT lo_bds.
         client->nav_app_call( lo_bds ).
+
+      WHEN `RFC`.
+        CREATE OBJECT lo_rfc.
+        client->nav_app_call( lo_rfc ).
+
+      WHEN `IDOC`.
+        CREATE OBJECT lo_idoc.
+        client->nav_app_call( lo_idoc ).
+
+      WHEN `DUMP`.
+        CREATE OBJECT lo_dump.
+        client->nav_app_call( lo_dump ).
+
+      WHEN `INBOX`.
+        CREATE OBJECT lo_inbox.
+        client->nav_app_call( lo_inbox ).
 
     ENDCASE.
 

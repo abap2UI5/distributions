@@ -50,6 +50,7 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
     DATA ls_filter LIKE LINE OF mo_multiselect->ms_result-t_filter.
       DATA temp1 LIKE sy-subrc.
     DATA lv_where TYPE string.
+    DATA lx_error TYPE REF TO cx_root.
     lt_comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( mv_tabname ).
 
     LOOP AT mo_multiselect->ms_result-t_filter INTO ls_filter.
@@ -66,10 +67,15 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
     ASSIGN mr_table->* TO <tab>.
     " ORDER BY keeps UP TO downportable: without it the 702 downport leaves
     " the statement half rewritten
-    SELECT * FROM (mv_tabname)
-      WHERE (lv_where)
-      ORDER BY PRIMARY KEY
-      INTO CORRESPONDING FIELDS OF TABLE @<tab> UP TO 100 ROWS ##SUBRC_OK.
+    " T100 is not released on ABAP Cloud: the text of the error instead of a dump
+    TRY.
+        SELECT * FROM (mv_tabname)
+          WHERE (lv_where)
+          ORDER BY PRIMARY KEY
+          INTO CORRESPONDING FIELDS OF TABLE @<tab> UP TO 100 ROWS ##SUBRC_OK.
+      CATCH cx_root INTO lx_error.
+        client->message_box_display( lx_error->get_text( ) ).
+    ENDTRY.
 
   ENDMETHOD.
 

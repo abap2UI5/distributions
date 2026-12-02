@@ -56,6 +56,14 @@ CLASS z2ui5_cl_utk_app_smp_20 IMPLEMENTATION.
         DATA temp1 TYPE z2ui5_cl_utk_pop_shlp=>ty_t_init.
         DATA temp2 LIKE LINE OF temp1.
 
+    " the DDIC search helps exist on Standard ABAP only - the text instead of
+    " a popup that cannot read one
+    IF     client->get( )-event CP `CALL_SHLP*`
+       AND z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
+      client->message_box_display( `The search help popup is not available on ABAP Cloud: DDIC search helps are not released there.` ).
+      RETURN.
+    ENDIF.
+
     CASE client->get( )-event.
 
       WHEN `BACK`.
