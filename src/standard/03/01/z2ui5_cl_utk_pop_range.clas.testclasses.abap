@@ -14,6 +14,9 @@ ENDCLASS.
 
 
 CLASS ltcl_client IMPLEMENTATION.
+  METHOD z2ui5_if_client~window_bind_tab.
+    RETURN. " todo, implement method
+  ENDMETHOD.
   METHOD z2ui5_if_client~timer_stop.
     RETURN. " todo, implement method
   ENDMETHOD.
@@ -39,9 +42,6 @@ CLASS ltcl_client IMPLEMENTATION.
     RETURN. " todo, implement method
   ENDMETHOD.
   METHOD z2ui5_if_client~follow_up_action.
-    RETURN. " todo, implement method
-  ENDMETHOD.
-  METHOD z2ui5_if_client~window_bind_tab.
     RETURN. " todo, implement method
   ENDMETHOD.
   METHOD z2ui5_if_client~_bind_path.

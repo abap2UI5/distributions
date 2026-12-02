@@ -3,8 +3,8 @@
 "! the line type of the table (RTTI), their headers from the DDIC labels,
 "! dates and times are shown in the user's format; the search filters on
 "! the server across all columns and keeps the rows already picked. The
-"! dialog holds a window of the hits (window_bind_tab( )): 100 rows, and the
-"! next ones as it grows. A column ZZSELKZ of the table preselects its rows
+"! dialog holds the first 100 hits; with more, its title says how many there
+"! are and the search narrows them. A column ZZSELKZ of the table preselects its rows
 "! and is not shown:
 "!   client->nav_app_call( z2ui5_cl_utk_pop_select=>factory( i_tab         = lt_carrier
 "!                                                          i_title       = `Airline`
@@ -48,11 +48,9 @@ CLASS z2ui5_cl_utk_pop_select DEFINITION PUBLIC.
         confirm TYPE string VALUE `CONFIRM`,
         cancel  TYPE string VALUE `CANCEL`,
         search  TYPE string VALUE `SEARCH`,
-        "! the dialog asks for more rows (window_bind_tab( ))
-        rows    TYPE string VALUE `ROWS`,
       END OF cs_event.
 
-    "! the rows the dialog asks for at a time
+    "! the hits the dialog holds at most - the rows a list binding shows
     CONSTANTS cv_window TYPE i VALUE 100.
     "! the column that marks a row as picked - in the table passed it
     "! preselects
@@ -82,8 +80,11 @@ CLASS z2ui5_cl_utk_pop_select DEFINITION PUBLIC.
     "! the rows shown - a text column per column of the table, ZZSELKZ and
     "! ZZROW: the hits loaded so far, in their order. Bound to the dialog
     DATA mr_view   TYPE REF TO data.
-    "! the hits in all - the length the dialog shows, bound with the rows
+    "! the hits in all
     DATA mv_total  TYPE i.
+    "! the title shown - with the hits held and the hits in all when the
+    "! dialog does not hold every one. Bound to the dialog
+    DATA mv_title  TYPE string.
     "! every row as text - public for the draft of abap2UI5, which keeps a
     "! data reference between two roundtrips only as a public attribute.
     "! Not to be changed from outside
@@ -146,9 +147,6 @@ CLASS z2ui5_cl_utk_pop_select DEFINITION PUBLIC.
       IMPORTING
         skip TYPE i
         top  TYPE i.
-
-    "! the request of the dialog: more rows, or the first ones again
-    METHODS on_rows.
 
     "! the marks of the rows shown into all rows - before a search replaces
     "! the rows shown and before the pick is read
@@ -474,31 +472,10 @@ CLASS z2ui5_cl_utk_pop_select IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     mv_total = lines( mt_hit ).
-
-  ENDMETHOD.
-
-  METHOD on_rows.
-
-    FIELD-SYMBOLS <request> TYPE z2ui5_if_client=>ty_s_window_request.
-    FIELD-SYMBOLS <view>    TYPE STANDARD TABLE.
-    DATA lr_request TYPE REF TO data.
-
-    lr_request = client->get( )-r_event_data.
-    IF lr_request IS NOT BOUND.
-      RETURN.
-    ENDIF.
-    ASSIGN lr_request->* TO <request>.
-    ASSIGN mr_view->* TO <view>.
-    " the marks of the rows the dialog held, before others replace them -
-    " the dialog sorts and filters nothing of its own, a SORT or a FILTER
-    " loads the first rows again
-    marks_keep( ).
-    IF <request>-reason = z2ui5_if_client=>cs_window_reason-more.
-      rows_load( skip = lines( <view> )
-                 top  = <request>-top ).
+    IF mv_total > lines( <view> ).
+      mv_title = |{ title } ({ lines( <view> ) } of { mv_total } - search to narrow)|.
     ELSE.
-      rows_load( skip = 0
-                 top  = <request>-top ).
+      mv_title = title.
     ENDIF.
 
   ENDMETHOD.
@@ -559,8 +536,6 @@ CLASS z2ui5_cl_utk_pop_select IMPLEMENTATION.
     CASE client->get( )-event.
       WHEN cs_event-search.
         on_search( client->get_event_arg( ) ).
-      WHEN cs_event-rows.
-        on_rows( ).
       WHEN cs_event-confirm.
         on_confirm( client->get_event_arg( ) ).
       WHEN cs_event-cancel.
@@ -607,8 +582,8 @@ CLASS z2ui5_cl_utk_pop_select IMPLEMENTATION.
     marks_keep( ).
     ASSIGN mr_all->* TO <all>.
 
-    " the hits anew, in the order of the rows, and their first window - the
-    " response sends both
+    " the hits anew, in the order of the rows, and the first of them - the
+    " response sends them
     CLEAR mt_hit.
     lv_search = condense( val ).
     " CS ignores the case
@@ -727,15 +702,11 @@ CLASS z2ui5_cl_utk_pop_select IMPLEMENTATION.
         )->a( n = `xmlns`      v = `sap.m`
         )->a( n = `xmlns:core` v = `sap.ui.core`
         )->ele( `TableSelectDialog`
-        )->a( n = `title`         t = title
-        " a hit list can be long: the browser gets 100 rows at a time and the
-        " next ones as the dialog grows (window_bind_tab( ), the event rows);
-        " the search filters on the server and the response sends its first
-        " window
-        )->a( n = `items`         v = client->window_bind_tab( val    = <view>
-                                                               total  = mv_total
-                                                               event  = cs_event-rows
-                                                               window = cv_window )
+        )->a( n = `title`         v = client->_bind( mv_title )
+        " a hit list can be long: the browser gets the first 100 hits, the
+        " search filters on the server and the response sends the first
+        " hits of the result
+        )->a( n = `items`         v = client->_bind( <view> )
         )->a( n = `multiSelect`   b = multiselect
         )->a( n = `growing`       b = abap_true
         )->a( n = `contentWidth`  v = lv_width

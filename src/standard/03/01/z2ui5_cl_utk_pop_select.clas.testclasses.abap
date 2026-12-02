@@ -53,11 +53,9 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `150`
                                         act = <comp> ).
 
-    " the more rows: 101 to 150
-    lo_pop->rows_load( skip = 100
-                       top  = 100 ).
-    cl_abap_unit_assert=>assert_equals( exp = 150
-                                        act = lines( <view> ) ).
+    " more hits than the dialog holds: the title says so
+    cl_abap_unit_assert=>assert_equals( exp = `Single Select (100 of 150 - search to narrow)`
+                                        act = lo_pop->mv_title ).
 
   ENDMETHOD.
 
@@ -365,8 +363,11 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
     temp1 = boolc( lv_xml CS `TableSelectDialog` ).
     cl_abap_unit_assert=>assert_true( temp1 ).
 
-    temp2 = boolc( lv_xml CS `Single Select` ).
+    " the title is bound: the dialog holds every hit, so it is the plain one
+    temp2 = boolc( lv_xml CS `MV_TITLE` ).
     cl_abap_unit_assert=>assert_true( temp2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `Single Select`
+                                        act = lo_pop->mv_title ).
 
   ENDMETHOD.
 
