@@ -748,7 +748,10 @@ export function lintConfig(variant) {
   const text = readFileSync(join(here, `abaplint.${variant}.jsonc`), "utf8");
   const cfg = JSON.parse(strip(text));
   cfg.global.files = "/src/**/*.*";
-  delete cfg.global.noIssues;
+  // what main leaves out of the check is left out here too, one level up
+  if (cfg.global.noIssues) {
+    cfg.global.noIssues = cfg.global.noIssues.map((p) => p.replace(`/src/${variant}/`, "/src/"));
+  }
   return `${JSON.stringify(cfg, null, 2)}\n`;
 }
 

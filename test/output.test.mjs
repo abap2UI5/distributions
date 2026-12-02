@@ -86,6 +86,9 @@ test("the lint config of a delivery", () => {
   for (const variant of Object.keys(VARIANTS)) {
     const cfg = JSON.parse(lintConfig(variant));
     assert.equal(cfg.global.files, "/src/**/*.*");
+    const main = strip(readFileSync(join(root, `abaplint.${variant}.jsonc`), "utf8")).global.noIssues ?? [];
+    assert.deepEqual(cfg.global.noIssues ?? [], main.map((p) => p.replace(`/src/${variant}/`, "/src/")));
+    assert.ok((cfg.global.noIssues ?? []).every((p) => !p.includes(variant)));
     assert.deepEqual(cfg.rules, strip(readFileSync(join(root, `abaplint.${variant}.jsonc`), "utf8")).rules);
   }
 });
