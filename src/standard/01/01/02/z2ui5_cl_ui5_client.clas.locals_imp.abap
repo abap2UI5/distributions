@@ -148,8 +148,8 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
       DATA lv_name TYPE string.
         TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_parts TYPE temp2.
-        DATA temp148 TYPE string.
-        DATA temp149 TYPE string.
+        DATA temp142 TYPE string.
+        DATA temp143 TYPE string.
     LOOP AT it_paths INTO lv_path.
       lv_name = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
@@ -159,12 +159,12 @@ DATA lt_parts TYPE temp2.
       IF lv_name CS `/`.
         SPLIT lv_name AT `/` INTO TABLE lt_parts.
         DELETE lt_parts WHERE table_line IS INITIAL.
-        CLEAR temp148.
-        READ TABLE lt_parts INTO temp149 INDEX lines( lt_parts ).
+        CLEAR temp142.
+        READ TABLE lt_parts INTO temp143 INDEX lines( lt_parts ).
         IF sy-subrc = 0.
-          temp148 = temp149.
+          temp142 = temp143.
         ENDIF.
-        lv_name = temp148.
+        lv_name = temp142.
       ENDIF.
       IF lv_name IS NOT INITIAL.
         INSERT lv_name INTO TABLE mt_names.
@@ -175,7 +175,7 @@ DATA lt_parts TYPE temp2.
 
 
   METHOD z2ui5_if_ui5_ajs_filter~keep_node.
-    DATA temp150 TYPE string.
+    DATA temp144 TYPE string.
     DATA temp15 LIKE sy-subrc.
     DATA temp5 TYPE xsdboolean.
 
@@ -187,8 +187,8 @@ DATA lt_parts TYPE temp2.
       RETURN.
     ENDIF.
 
-    temp150 = to_upper( is_node-name ).
-    READ TABLE mt_names WITH KEY table_line = temp150 TRANSPORTING NO FIELDS.
+    temp144 = to_upper( is_node-name ).
+    READ TABLE mt_names WITH KEY table_line = temp144 TRANSPORTING NO FIELDS.
     temp15 = sy-subrc.
     IF NOT temp15 = 0. "#EC CI_SORTSEQ
       RETURN.

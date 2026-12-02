@@ -64,10 +64,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
 
   METHOD z2ui5_if_client~follow_up_action.
-    DATA temp151 TYPE string.
-    DATA temp152 TYPE string.
-    DATA lv_arg LIKE temp151.
-        DATA temp153 TYPE z2ui5_if_ui5_types=>ty_s_nav-set_hash_listener.
+    DATA temp145 TYPE string.
+    DATA temp146 TYPE string.
+    DATA lv_arg LIKE temp145.
+        DATA temp147 TYPE z2ui5_if_ui5_types=>ty_s_nav-set_hash_listener.
         DATA temp1 TYPE xsdboolean.
 
     " The five navigation branches of the CASE below configure how the
@@ -92,12 +92,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    CLEAR temp151.
-    READ TABLE t_arg INTO temp152 INDEX 1.
+    CLEAR temp145.
+    READ TABLE t_arg INTO temp146 INDEX 1.
     IF sy-subrc = 0.
-      temp151 = temp152.
+      temp145 = temp146.
     ENDIF.
-    lv_arg = temp151.
+    lv_arg = temp145.
 
     CASE val.
       WHEN z2ui5_if_client=>cs_event-hash_routing.
@@ -138,11 +138,11 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " remembered on the app: the registration dies with an app switch,
         " and an app asserts it in view_display( ), so every render carries it
         IF lv_arg IS INITIAL.
-          temp153 = ` `.
+          temp147 = ` `.
         ELSE.
-          temp153 = lv_arg.
+          temp147 = lv_arg.
         ENDIF.
-        mo_action->ms_next-s_nav-set_hash_listener = temp153.
+        mo_action->ms_next-s_nav-set_hash_listener = temp147.
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-app_state_set_active.
@@ -199,9 +199,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     DATA temp5 TYPE xsdboolean.
         DATA lo_comp LIKE mo_action->mo_handler->ms_request-s_front-o_comp_data.
         DATA lo_params TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA temp154 LIKE LINE OF lo_params->mt_json_tree.
-        DATA lr_comp LIKE REF TO temp154.
-          DATA temp155 TYPE z2ui5_if_client=>ty_s_name_value.
+        DATA temp148 LIKE LINE OF lo_params->mt_json_tree.
+        DATA lr_comp LIKE REF TO temp148.
+          DATA temp149 TYPE z2ui5_if_client=>ty_s_name_value.
 
     CLEAR result.
     result-event = mo_action->ms_actual-event.
@@ -264,10 +264,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
              REFERENCE INTO lr_comp
              WHERE name = `1`.
 
-          CLEAR temp155.
-          temp155-n = shift_left( val = shift_right( val = lr_comp->path sub = `/` ) sub = `/` ).
-          temp155-v = lr_comp->value.
-          INSERT temp155 INTO TABLE mt_comp_params.
+          CLEAR temp149.
+          temp149-n = shift_left( val = shift_right( val = lr_comp->path sub = `/` ) sub = `/` ).
+          temp149-v = lr_comp->value.
+          INSERT temp149 INTO TABLE mt_comp_params.
         ENDLOOP.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
@@ -285,8 +285,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " the one the interface documents
     DATA lv_name TYPE string.
     DATA ls_get TYPE z2ui5_if_client=>ty_s_get.
-    DATA temp156 LIKE LINE OF ls_get-t_comp_params.
-    DATA lr_param LIKE REF TO temp156.
+    DATA temp150 LIKE LINE OF ls_get-t_comp_params.
+    DATA lr_param LIKE REF TO temp150.
     DATA lv_shell TYPE string.
     lv_name = z2ui5_cl_ui5_util_context=>c_trim_lower( name ).
     IF lv_name IS INITIAL.
@@ -333,21 +333,21 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~get_event_arg.
 
-    DATA temp157 TYPE string.
-    DATA temp158 TYPE string.
-    CLEAR temp157.
-    READ TABLE mo_action->ms_actual-t_event_arg INTO temp158 INDEX v.
+    DATA temp151 TYPE string.
+    DATA temp152 TYPE string.
+    CLEAR temp151.
+    READ TABLE mo_action->ms_actual-t_event_arg INTO temp152 INDEX v.
     IF sy-subrc = 0.
-      temp157 = temp158.
+      temp151 = temp152.
     ENDIF.
-    result = temp157.
+    result = temp151.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~get_app.
       DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_cont.
-      DATA temp159 TYPE REF TO z2ui5_if_app.
+      DATA temp153 TYPE REF TO z2ui5_if_app.
 
     " get( )-s_draft-id is the id minted for THIS roundtrip - its draft is
     " written only when the roundtrip ends, so loading it raised
@@ -357,8 +357,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       result = get_if_app( ).
     ELSE.
       lo_app = z2ui5_cl_ui5_app_cont=>db_load( id ).
-      temp159 ?= lo_app->mo_app.
-      result = temp159.
+      temp153 ?= lo_app->mo_app.
+      result = temp153.
     ENDIF.
 
   ENDMETHOD.
@@ -586,7 +586,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " own default. No TRY around the construction: the two local classes
     " have no constructor that can raise
     DATA li_filter TYPE REF TO z2ui5_if_ui5_ajs_filter.
-    DATA temp160 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    DATA temp154 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     IF omit_initial_paths IS NOT INITIAL.
       " scoped: only the listed columns are dropped when initial, so a
       " boolean that must send abap_false survives
@@ -599,33 +599,16 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       CREATE OBJECT li_filter TYPE lcl_empty_filter_keep_rows.
     ENDIF.
 
-    " val and tab take the data or a data reference to it, like window_bind_tab( )
-    CLEAR temp160.
-    temp160-path_only = path.
-    temp160-custom_filter = li_filter.
-    temp160-tab = val_as_data_ref( tab ).
-    temp160-tab_index = tab_index.
-    temp160-switch_default_model = switch_default_model.
-    temp160-check_json = json.
+    " val and tab take the data or a data reference to it - see val_as_data_ref
+    CLEAR temp154.
+    temp154-path_only = path.
+    temp154-custom_filter = li_filter.
+    temp154-tab = val_as_data_ref( tab ).
+    temp154-tab_index = tab_index.
+    temp154-switch_default_model = switch_default_model.
+    temp154-check_json = json.
     result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = temp160 ).
-
-  ENDMETHOD.
-
-
-  METHOD z2ui5_if_client~window_bind_tab.
-
-    " the table itself, or a data reference to it - see val_as_data_ref
-    DATA temp161 LIKE REF TO total.
-DATA temp16 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    GET REFERENCE OF total INTO temp161.
-CLEAR temp16.
-temp16-window = nmax( val1 = window val2 = 1 ).
-temp16-window_total = nmax( val1 = total val2 = 0 ).
-temp16-window_total_ref = temp161.
-temp16-window_event = event.
-result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = temp16 ).
+                                config = temp154 ).
 
   ENDMETHOD.
 
@@ -670,11 +653,11 @@ result = mo_srv_bind->main( val    = val_as_data_ref( val )
     " IS NOT INITIAL - an argument passed as empty on purpose is a filled
     " slot, and dropping it would shift every following position.
     DATA lt_arg LIKE t_arg.
-      DATA temp162 LIKE LINE OF lt_arg.
+      DATA temp155 LIKE LINE OF lt_arg.
     lt_arg = t_arg.
     IF arg IS SUPPLIED.
-      temp162 = arg.
-      INSERT temp162 INTO TABLE lt_arg.
+      temp155 = arg.
+      INSERT temp155 INTO TABLE lt_arg.
     ENDIF.
 
     result = mo_srv_event->get_event( val   = val
@@ -728,7 +711,7 @@ result = mo_srv_bind->main( val    = val_as_data_ref( val )
     DATA ls_front LIKE mo_action->mo_handler->ms_request-s_front.
     DATA lv_state TYPE string.
     DATA lv_shell TYPE string.
-    DATA temp163 TYPE string.
+    DATA temp156 TYPE string.
     ls_front = mo_action->mo_handler->ms_request-s_front.
     lv_state = |z2ui5-xapp-state={ mo_action->mo_app->ms_draft-id }|.
     " the link outlives this session: pruning the chain (draft_keep_per_chain)
@@ -747,11 +730,11 @@ result = mo_srv_bind->main( val    = val_as_data_ref( val )
                          check_bare_is_shell = abap_true ).
 
     IF lv_shell IS INITIAL.
-      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
+      temp156 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
     ELSE.
-      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
+      temp156 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
     ENDIF.
-    result = temp163.
+    result = temp156.
 
   ENDMETHOD.
 
@@ -761,14 +744,14 @@ result = mo_srv_bind->main( val    = val_as_data_ref( val )
     " no early return on the container's own flag: after a hop the called
     " app runs in a fresh container whose flag is down even in a stateful
     " session, and its switch-off was ignored - the session stayed pinned
-    DATA temp164 TYPE z2ui5_if_ui5_types=>ty_s_http_res-s_stateful-active.
+    DATA temp157 TYPE z2ui5_if_ui5_types=>ty_s_http_res-s_stateful-active.
     DATA temp6 TYPE xsdboolean.
     IF val = abap_true.
-      temp164 = 1.
+      temp157 = 1.
     ELSE.
-      temp164 = 0.
+      temp157 = 0.
     ENDIF.
-    mo_action->ms_next-s_stateful-active = temp164.
+    mo_action->ms_next-s_stateful-active = temp157.
     mo_action->mo_app->mv_check_sticky = val.
 
     " switched says "the state at the END of this roundtrip differs from the
@@ -891,9 +874,9 @@ result = mo_srv_bind->main( val    = val_as_data_ref( val )
 
   METHOD get_if_app.
 
-    DATA temp165 TYPE REF TO z2ui5_if_app.
-    temp165 ?= mo_action->mo_app->mo_app.
-    result = temp165.
+    DATA temp158 TYPE REF TO z2ui5_if_app.
+    temp158 ?= mo_action->mo_app->mo_app.
+    result = temp158.
 
   ENDMETHOD.
 

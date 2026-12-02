@@ -55,7 +55,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
     METHODS check_attri_stored
       IMPORTING
         ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
-        it_total      TYPE string_table
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -562,9 +561,8 @@ INSERT temp1 INTO TABLE lt_dref.
     " writes the whole table again (main_attri_search).
     "
     " So only LEAVES are left out: elementary rows (no child can hang below
-    " them) that are not bound, carry no alias, are not the total of a
-    " window and do not sit below a data reference. Every other row stays,
-    " and why it must:
+    " them) that are not bound, carry no alias and do not sit below a data
+    " reference. Every other row stays, and why it must:
     " - tables, structures and references own or alias a data object: the
     "   alias pass (attri_update_entry_refs) clears the name_ref of a row
     "   whose owner row is missing, and the alias comes back from the next
@@ -574,9 +572,6 @@ INSERT temp1 INTO TABLE lt_dref.
     "   kept whole, since every parent is a structure or a reference
     " - every row below a data reference: the payload and its restore are
     "   decided on that chain (main_attri_db_load_resolve, the alias guard)
-    " - the total of a window (window_total_name): window_adopt asks for it
-    "   with main_attri_find, which never rebuilds - a missing row would
-    "   turn a total the app keeps current into the value of one render
     " An unbound row an INTERFACE declares (`LIF~ATTR`) is an ordinary leaf:
     " a binding that misses it rebuilds the table like any other, and
     " main_attri_refresh turns the interface rows on again for a table that
@@ -587,19 +582,11 @@ INSERT temp1 INTO TABLE lt_dref.
     " load cannot use - dissolve_run resolves the descriptor of a row
     " afresh from the live attribute when it needs one, and everything the
     " search compares travels as text (type_name, type_kind, kind)
-    DATA lt_total TYPE string_table.
-
     DATA temp8 LIKE LINE OF mt_attri->*.
     DATA lr_attri LIKE REF TO temp8.
       DATA ls_row TYPE z2ui5_if_ui5_types=>ty_s_attri.
-    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
-         WHERE window_total_name IS NOT INITIAL.
-      INSERT lr_attri->window_total_name INTO TABLE lt_total.
-    ENDLOOP.
-
     LOOP AT mt_attri->* REFERENCE INTO lr_attri.
-      IF check_attri_stored( ir_attri = lr_attri
-                             it_total = lt_total ) = abap_false.
+      IF check_attri_stored( lr_attri ) = abap_false.
         CONTINUE.
       ENDIF.
       ls_row = lr_attri->*.
@@ -610,21 +597,14 @@ INSERT temp1 INTO TABLE lt_dref.
   ENDMETHOD.
 
   METHOD check_attri_stored.
+    DATA lv_parent LIKE ir_attri->name_parent.
+      DATA lr_up TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
 
     " a row without a kind (written by a draft older than the component)
     " is kept: nothing says it is a leaf
-    DATA temp9 LIKE sy-subrc.
-    DATA temp10 LIKE sy-subrc.
-    DATA lv_parent LIKE ir_attri->name_parent.
-      DATA lr_up TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    temp10 = sy-subrc.
-    READ TABLE it_total WITH KEY table_line = ir_attri->name TRANSPORTING NO FIELDS.
-    temp9 = sy-subrc.
-    sy-subrc = temp10.
     IF ir_attri->bind = abap_true
         OR ir_attri->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
-        OR ir_attri->name_ref IS NOT INITIAL
-        OR temp9 = 0. "#EC CI_SORTSEQ
+        OR ir_attri->name_ref IS NOT INITIAL.
       result = abap_true.
       RETURN.
     ENDIF.
@@ -649,11 +629,11 @@ INSERT temp1 INTO TABLE lt_dref.
 
     FIELD-SYMBOLS <dref> TYPE any.
 
-    DATA temp11 LIKE LINE OF mo_model->mt_detached.
-    DATA lr_detached LIKE REF TO temp11.
+    DATA temp9 LIKE LINE OF mo_model->mt_detached.
+    DATA lr_detached LIKE REF TO temp9.
       DATA lv_path TYPE string.
-    DATA temp12 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp12.
+    DATA temp10 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp10.
     LOOP AT mo_model->mt_detached REFERENCE INTO lr_detached.
       lv_path = |MO_APP->{ lr_detached->name }|.
       " IS ASSIGNED after an UNASSIGN, not sy-subrc: a successful dynamic
@@ -716,8 +696,8 @@ INSERT temp1 INTO TABLE lt_dref.
   METHOD check_raise_read_only.
 
     FIELD-SYMBOLS <dref> TYPE any.
-    DATA temp13 LIKE LINE OF it_dref.
-    DATA lr_dref LIKE REF TO temp13.
+    DATA temp11 LIKE LINE OF it_dref.
+    DATA lr_dref LIKE REF TO temp11.
     LOOP AT it_dref REFERENCE INTO lr_dref.
       " an initial reference is not written by the detach's CLEAR either
       " (the reattach has nothing to put back) - an app with a READ-ONLY

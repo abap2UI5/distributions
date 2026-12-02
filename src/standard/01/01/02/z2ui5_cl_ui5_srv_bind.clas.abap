@@ -27,8 +27,6 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
     " carry yet. See the method body for what would be dropped otherwise.
     METHODS adopt_new_options.
 
-    METHODS window_adopt.
-
     "! the attribute val lives in - the row an alias row points to, not the
     "! alias
     METHODS attri_resolve
@@ -41,18 +39,11 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
     " hold JSON text. See the method body.
     METHODS check_raise_json.
 
-    "! window_bind_tab( ): a standard table, bound whole and plain - refused with
-    "! the attribute's name otherwise
-    METHODS check_raise_window
-      IMPORTING
-        val TYPE REF TO data.
-
     " the row of the attribute this bind works on - a reference INTO the
     " attribute table, valid only as long as the table is not rebuilt.
     " get_model( )->main_attri_search may rebuild it (main_attri_refresh
     " clears the table and dissolves anew), so between attri_resolve and
-    " the end of bind_attri nothing calls it; a lookup that may miss uses
-    " main_attri_find (window_adopt)
+    " the end of bind_attri nothing calls it
     DATA mr_attri  TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     DATA ms_config TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     " one model service for the life of this bind service - the client
@@ -278,7 +269,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
   METHOD impl_name.
 
     DATA ls_memo TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
-    DATA temp100 TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
+    DATA temp81 TYPE z2ui5_cl_ui5_srv_bind=>ty_s_impl_name.
     READ TABLE mt_impl_names INTO ls_memo WITH TABLE KEY ref = ir_ref.
     IF sy-subrc = 0.
       result = ls_memo-name.
@@ -286,10 +277,10 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     ENDIF.
 
     result = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( ir_ref ).
-    CLEAR temp100.
-    temp100-ref = ir_ref.
-    temp100-name = result.
-    INSERT temp100 INTO TABLE mt_impl_names.
+    CLEAR temp81.
+    temp81-ref = ir_ref.
+    temp81-name = result.
+    INSERT temp81 INTO TABLE mt_impl_names.
 
   ENDMETHOD.
 
@@ -338,54 +329,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
         val = |Binding Error - _bind( json = abap_true ) needs an attribute | &&
               |that HOLDS JSON text; '{ mr_attri->name }' is not elementary. | &&
               |Compose the JSON into a string attribute and bind that one.|.
-
-  ENDMETHOD.
-
-  METHOD check_raise_window.
-    DATA temp101 TYPE string.
-    DATA lv_reason LIKE temp101.
-
-    " the window is the order of the rows the browser holds (a list of row
-    " numbers) - it needs a table with row numbers to write a delta to (a
-    " sorted or hashed one has none), whose rows the serializer writes
-    " itself (the omit_initial filter would see a window instead of the
-    " table)
-    IF ms_config-window <= 0.
-      " ... and the other order: a window bound in this render, then the
-      " same table with omit_initial or json. adopt_new_options took the
-      " option over, and the serializer's filter road (which runs before
-      " the window's) wrote the table without its /__WINDOW/ - the browser
-      " fell back to a plain list for the rest of the session
-      IF mr_attri->bind = abap_true AND mr_attri->window_size > 0
-          AND ( ms_config-custom_filter IS BOUND OR ms_config-check_json = abap_true ).
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val = |Binding Error - '{ mr_attri->name }' is bound with window_bind_tab( ); | &&
-                  |omit_initial and json do not apply to a window.|.
-      ENDIF.
-      RETURN.
-    ENDIF.
-
-    IF mr_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
-      temp101 = `it is no internal table`.
-    ELSEIF mr_attri->check_json = abap_true.
-      temp101 = `it is bound with json = abap_true elsewhere`.
-    ELSEIF mr_attri->custom_filter IS BOUND.
-      temp101 = `it is bound with omit_initial elsewhere`.
-    ELSE.
-      CLEAR temp101.
-    ENDIF.
-    lv_reason = temp101.
-    IF lv_reason IS INITIAL AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( val ) = abap_false.
-      lv_reason = `it is no STANDARD table`.
-    ENDIF.
-    IF lv_reason IS INITIAL.
-      RETURN.
-    ENDIF.
-
-    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-      EXPORTING
-        val = |Binding Error - window_bind_tab( ) needs a standard table; '{ mr_attri->name }': { lv_reason }.|.
 
   ENDMETHOD.
 
@@ -478,7 +421,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " (update_model_attri) and by a later one (adopt_new_options), so the
     " check belongs where both of them pass
     check_raise_json( ).
-    check_raise_window( val ).
 
     IF mr_attri->bind = abap_true.
       check_raise_existing( ).
@@ -527,12 +469,12 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " options without a word, which the _bind( ) doc does not promise.
     " check_json stays with the cell
     " and has no effect there - a property of the table's rows, see the doc
-    DATA temp102 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
-    CLEAR temp102.
-    temp102-path_only = abap_true.
-    temp102-custom_filter = config-custom_filter.
+    DATA temp82 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    CLEAR temp82.
+    temp82-path_only = abap_true.
+    temp82-custom_filter = config-custom_filter.
     result = bind_attri( val    = config-tab
-                         config = temp102 ).
+                         config = temp82 ).
     ms_config = config.
 
     result = bind_tab_cell( iv_name = result
@@ -589,49 +531,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
       mr_attri->check_json = abap_true.
     ENDIF.
 
-    window_adopt( ).
-
-  ENDMETHOD.
-
-  METHOD window_adopt.
-      DATA lr_total TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-
-    " window_bind_tab( ): the size, the total and the app's event follow the
-    " latest bind. The rows are the app's - the framework keeps no order of
-    " its own. The state travels with the model (/__WINDOW/<path>), so a
-    " total that changes while the rows do not (a filter that matches the
-    " same first rows) still has to reach the browser: the model is pushed.
-    " A plain _bind( ) of the table (window = 0) leaves the window as it is
-    IF ms_config-window <= 0.
-      RETURN.
-    ENDIF.
-    IF ms_config-window_total <> mr_attri->window_total AND mo_app IS BOUND.
-      mo_app->mv_model_client_stale = abap_true.
-    ENDIF.
-    mr_attri->window_size  = ms_config-window.
-    mr_attri->window_total = ms_config-window_total.
-    mr_attri->window_event = ms_config-window_event.
-
-    " the total as an attribute of the app (`total = mv_total`): the
-    " response reads it anew, so a window event that loads, sorts or
-    " filters only sets it - no view rendered again. A value that is no
-    " attribute (`total = lines( lt_all )`) stays the value of this render.
-    " Asked with main_attri_find, NOT main_attri_search: the client hands
-    " over a reference to whatever the app passed, so a value that is no
-    " attribute is the ordinary case, on every render - and the binding
-    " search answers a miss with a dissolve and a main_attri_refresh before
-    " it raises. That would rebuild the whole attribute table per call for
-    " an answer that is thrown away, and take the row mr_attri points at
-    " with it: the refresh clears the table, so bind_attri would go on
-    " reading its path from a row that is gone (see mr_attri)
-    CLEAR mr_attri->window_total_name.
-    IF ms_config-window_total_ref IS BOUND.
-      lr_total = get_model( )->main_attri_find( ms_config-window_total_ref ).
-      IF lr_total IS BOUND.
-        mr_attri->window_total_name = lr_total->name.
-      ENDIF.
-    ENDIF.
-
   ENDMETHOD.
 
   METHOD update_model_attri.
@@ -640,7 +539,6 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     mr_attri->custom_filter = ms_config-custom_filter.
     mr_attri->check_json    = ms_config-check_json.
     mr_attri->name_client   = get_client_name( ).
-    window_adopt( ).
 
   ENDMETHOD.
 

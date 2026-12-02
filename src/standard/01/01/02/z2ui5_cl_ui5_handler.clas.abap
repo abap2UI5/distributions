@@ -976,8 +976,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " ...and only once THIS request was parsed: before that, a sticky
     " handler's action is the previous roundtrip's, whose event and draft
     " have nothing to do with the body that just failed
-    " The event name and the draft id come off the request as well (a
-    " window event's name is even an argument of it): the same strip as the
+    " The event name and the draft id come off the request as well: the
+    " same strip as the
     " url below, then the cap - an event or a draft id of a real app is
     " letters, digits and _ - and keeps its spelling.
     IF mo_action IS BOUND AND mv_request_parsed = abap_true.
@@ -1595,10 +1595,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA li_client LIKE temp150.
     DATA temp151 TYPE REF TO z2ui5_if_app.
     DATA li_app LIKE temp151.
-        DATA ls_window TYPE z2ui5_if_client=>ty_s_window_request.
-        DATA temp152 TYPE string_table.
-        DATA temp55 LIKE LINE OF temp152.
-        DATA temp56 LIKE LINE OF temp152.
     CREATE OBJECT temp150 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
     li_client = temp150.
     temp151 ?= mo_action->mo_app->mo_app.
@@ -1638,22 +1634,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " in z2ui5_cl_ui5_action=>prepare_app_stack, which queues it for the
         " hop - the one place that does
         li_client->nav_app_leave( ).
-      WHEN z2ui5_if_ui5_types=>cs_event_window.
-        " the list binding of a windowed table wants more rows, or was sorted
-        " or filtered: the APP's event - the one window_bind_tab( ) named -
-        " with the request as get( )-r_event_data. The app loads the rows;
-        " the framework only hands the request over (z2ui5_cl_ui5_srv_window)
-        ls_window = z2ui5_cl_ui5_srv_window=>request( mo_action->ms_actual-t_event_arg ).
-        mo_action->ms_actual-event = z2ui5_cl_ui5_srv_window=>event( mo_action->ms_actual-t_event_arg ).
-        CLEAR temp152.
-        INSERT ls_window-reason INTO TABLE temp152.
-        temp55 = |{ ls_window-skip }|.
-        INSERT temp55 INTO TABLE temp152.
-        temp56 = |{ ls_window-top }|.
-        INSERT temp56 INTO TABLE temp152.
-        mo_action->ms_actual-t_event_arg = temp152.
-        mo_action->ms_actual-r_data = z2ui5_cl_ui5_util_context=>conv_copy_ref_data( ls_window ).
-        li_app->main( li_client ).
       WHEN OTHERS.
         li_app->main( li_client ).
     ENDCASE.
@@ -1807,8 +1787,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD monitor_durations.
-    DATA temp154 TYPE timestampl.
-    DATA lv_render_end LIKE temp154.
+    DATA temp152 TYPE timestampl.
+    DATA lv_render_end LIKE temp152.
 
     cs_roundtrip-ms_total = z2ui5_cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-start
                                                                               time_to    = iv_now ).
@@ -1831,11 +1811,11 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                                                                              time_to    = ms_monitor_time-render_start ).
 
     IF ms_monitor_time-render_end IS INITIAL.
-      temp154 = iv_now.
+      temp152 = iv_now.
     ELSE.
-      temp154 = ms_monitor_time-render_end.
+      temp152 = ms_monitor_time-render_end.
     ENDIF.
-    lv_render_end = temp154.
+    lv_render_end = temp152.
     cs_roundtrip-ms_render = z2ui5_cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-render_start
                                                                                time_to    = lv_render_end ).
 
