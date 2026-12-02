@@ -17,8 +17,10 @@ name: build
 #             publish either way, so the branch's badge shows its state, and
 #             issues fail the job. On a pull request, and on a manual run
 #             from another branch, the delivery is built and not pushed
-#   publish   per delivery: the branch is pushed - one commit per change,
-#             parented on the previous one
+#   publish   per delivery: the branch is pushed - one commit on top of the
+#             commit of main it was built from, replacing the previous one
+#             (a forced push), so a delivery branch is always one commit
+#             ahead of main and none behind
 #
 # The jobs that run npm and the code of a pull request (sources, lint,
 # deliver) hold a read-only token and keep no credentials in .git/config.
@@ -281,15 +283,20 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           git fetch origin --depth 1 "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null || true
-          parent=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)
+          previous=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)
+          # the delivery is one commit on the commit of main it was built from
+          base=$(git rev-parse HEAD)
           index="$RUNNER_TEMP/index"
           rm -f "$index"
           (cd "$OUT" && GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE=. GIT_INDEX_FILE="$index" git add -A)
           tree=$(GIT_INDEX_FILE="$index" git write-tree)
-          if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+          # the fetch is shallow, so the parent is read from the commit itself
+          if [ -n "$previous" ] && [ "$(git rev-parse "$previous^{tree}")" = "$tree" ] \
+            && [ "$(git cat-file commit "$previous" | sed -n 's/^parent //p')" = "$base" ]; then
             echo "$BRANCH: no changes"
             exit 0
           fi
-          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "build: $NAME $VARIANT" -m "$SOURCE")
-          git push origin "$commit:refs/heads/$BRANCH"
+          commit=$(git commit-tree "$tree" -p "$base" -m "build: $NAME $VARIANT" -m "$SOURCE")
+          # replaces the previous delivery commit - and only that one
+          git push origin "$commit:refs/heads/$BRANCH" --force-with-lease="refs/heads/$BRANCH:$previous"
           echo "$BRANCH: pushed $commit"
