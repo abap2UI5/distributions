@@ -2,7 +2,12 @@
 // the addons. The rules and the dependency of abap2UI5's abap_702.jsonc.
 {
   "global": {
-    "files": "/src/standard/**/*.*"
+    "files": "/src/standard/**/*.*",
+    // ajson and S-RTTI as ui-toolkit vendors them (its src/00/01, src/00/02):
+    // mirrored from their repositories as they are, and left out of the check
+    // by ui-toolkit's own abap_702.jsonc - so the downport does not move
+    // their declarations to the top, and definitions_top has nothing to say
+    "noIssues": ["/src/standard/03/00/01/", "/src/standard/03/00/02/"]
   },
   "dependencies": [
     {
