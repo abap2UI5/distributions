@@ -584,7 +584,7 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
           )->a( n = `class` v = `sapUiSmallMarginTop` ).
 
       list = content->ele( `Table`
-          )->a( n = `headerText` v = `IDocs`
+          )->a( n = `headerText` v = `IDocs Found`
           )->a( n = `noDataText` v = `No IDocs - choose a selection and press Search`
           )->a( n = `growing`    b = abap_true
           )->a( n = `items`      v = client->_bind( mt_row ) ).

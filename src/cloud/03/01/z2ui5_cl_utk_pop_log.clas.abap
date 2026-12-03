@@ -7,7 +7,7 @@
 "! factory_by_handle( ) shows exactly one log, by the handle bal_search
 "! returned; factory_by_msg( ) shows messages the caller has already. Embedded
 "! (mo_parent_view set) it is the message list inside a host page - the
-"! application log tool of app-system-cockpit shows it that way.
+"! application log tool of app-basis-tools shows it that way.
 CLASS z2ui5_cl_utk_pop_log DEFINITION PUBLIC.
 
   PUBLIC SECTION.

@@ -1027,7 +1027,7 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
           )->a( n = `class` v = `sapUiSmallMarginTop` ).
 
       list = content->ele( `Table`
-          )->a( n = `headerText` v = `Jobs`
+          )->a( n = `headerText` v = `Jobs Found`
           )->a( n = `noDataText` v = `No jobs - choose a selection and press Search`
           )->a( n = `growing`    b = abap_true
           )->a( n = `items`      v = client->_bind( mt_row ) ).

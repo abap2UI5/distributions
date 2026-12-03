@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_SEL</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>System cockpit - selection helpers</DESCRIPT>
+    <DESCRIPT>Basis tools - selection helpers</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

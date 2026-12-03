@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_APP_JOB</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>System cockpit - background jobs</DESCRIPT>
+    <DESCRIPT>Basis tools - background jobs</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

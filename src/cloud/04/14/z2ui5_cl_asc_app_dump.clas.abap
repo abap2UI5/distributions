@@ -346,14 +346,16 @@ CLASS z2ui5_cl_asc_app_dump IMPLEMENTATION.
           )->a( n = `class` v = `sapUiSmallMarginTop` ).
 
       list = content->ele( `Table`
-          )->a( n = `headerText` v = `Short Dumps`
+          )->a( n = `headerText` v = `Short Dumps Found`
           )->a( n = `noDataText` v = `No short dumps - choose a selection and press Search`
           )->a( n = `growing`    b = abap_true
           )->a( n = `items`      v = client->_bind( mt_row ) ).
 
       list->ele( `columns`
           )->ele( `Column`
-              )->a( n = `width` v = `11rem`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Date and Time`
           )->end(

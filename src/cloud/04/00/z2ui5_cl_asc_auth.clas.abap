@@ -1,4 +1,4 @@
-"! The authorization decision of the system cockpit, and the default when the
+"! The authorization decision of the basis tools, and the default when the
 "! system has not made one of its own. check( ) is what the apps ask; it goes
 "! to the instance set with set_instance( ), else to the one class in the
 "! system that implements z2ui5_if_asc_auth (found by its interface, like

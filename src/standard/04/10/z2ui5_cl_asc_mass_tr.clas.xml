@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_MASS_TR</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>System cockpit - mass transport engine</DESCRIPT>
+    <DESCRIPT>Basis tools - mass transport engine</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

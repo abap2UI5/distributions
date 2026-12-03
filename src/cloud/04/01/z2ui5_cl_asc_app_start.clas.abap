@@ -1,4 +1,4 @@
-"! The start page of the system cockpit: one tile per tool - display a table
+"! The start page of the basis tools: one tile per tool - display a table
 "! (z2ui5_cl_asc_app_select), maintain one (z2ui5_cl_asc_app_maint), move
 "! tables to another system (z2ui5_cl_asc_app_transfer), record all entries
 "! of tables on a transport request (z2ui5_cl_asc_app_mass_tr), the application
@@ -29,7 +29,7 @@ CLASS z2ui5_cl_asc_app_start DEFINITION
       END OF ty_s_tool.
     TYPES ty_t_tool TYPE STANDARD TABLE OF ty_s_tool WITH DEFAULT KEY.
 
-    "! every tool of the cockpit, in the order of the tiles
+    "! every tool, in the order of the tiles
     CLASS-METHODS get_tools
       RETURNING
         VALUE(result) TYPE ty_t_tool.
@@ -294,7 +294,7 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
 
     page = view->ele( `Shell`
         )->ele( `Page`
-            )->a( n = `title`          v = `System Cockpit`
+            )->a( n = `title`          v = `Basis Tools`
             )->a( n = `navButtonPress` v = client->_event( `BACK` )
             )->a( n = `showNavButton`  b = client->check_app_prev_stack( ) ).
 
@@ -302,7 +302,7 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
         )->tag( `Link`
             )->a( n = `text`   v = `Project on GitHub`
             )->a( n = `target` v = `_blank`
-            )->a( n = `href`   v = `https://github.com/abap2UI5-addons/app-system-cockpit` ).
+            )->a( n = `href`   v = `https://github.com/abap2UI5-addons/app-basis-tools` ).
 
     tiles = page->ele( `HBox`
         )->a( n = `wrap` v = `Wrap` ).

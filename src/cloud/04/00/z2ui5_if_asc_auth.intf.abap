@@ -1,4 +1,4 @@
-"! The authorization hook of the system cockpit: may the current user run a
+"! The authorization hook of the basis tools: may the current user run a
 "! tool, or an action of a tool, on an object. The addon ships no
 "! authorization object - an AUTHORITY-CHECK against an object that does not
 "! exist in the customer system is always refused, and a .suso cannot be
@@ -78,7 +78,7 @@ INTERFACE z2ui5_if_asc_auth
       inbox_reserve    TYPE string VALUE `INBOX_RESERVE`,
       "! forward a work item to another user - object: the task of the work item
       inbox_forward    TYPE string VALUE `INBOX_FORWARD`,
-      "! the inbox of another user. No tool of the cockpit offers it and the
+      "! the inbox of another user. No tool of app-basis-tools offers it and the
       "! default refuses it - the action is here for a system that builds on
       "! the inbox and decides in a class of its own
       inbox_other_user TYPE string VALUE `INBOX_OTHER_USER`,

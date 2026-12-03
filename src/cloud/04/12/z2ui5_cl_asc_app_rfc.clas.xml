@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_ASC_APP_RFC</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>System cockpit - tRFC and qRFC monitor</DESCRIPT>
+    <DESCRIPT>Basis tools - tRFC and qRFC monitor</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

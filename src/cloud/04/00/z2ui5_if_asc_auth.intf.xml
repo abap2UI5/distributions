@@ -5,7 +5,7 @@
    <VSEOINTERF>
     <CLSNAME>Z2UI5_IF_ASC_AUTH</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>System cockpit - authorization hook</DESCRIPT>
+    <DESCRIPT>Basis tools - authorization hook</DESCRIPT>
     <EXPOSURE>2</EXPOSURE>
     <STATE>1</STATE>
     <UNICODE>X</UNICODE>

@@ -1423,7 +1423,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     ENDIF.
     IF result-manifest-version > mc_version.
       raise( |The package has the layout version { result-manifest-version }, | &&
-             |this system reads version { mc_version } - update app-system-cockpit| ).
+             |this system reads version { mc_version } - update app-basis-tools| ).
     ENDIF.
 
   ENDMETHOD.
