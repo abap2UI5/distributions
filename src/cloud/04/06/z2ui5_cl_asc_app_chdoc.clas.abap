@@ -267,18 +267,20 @@ CLASS z2ui5_cl_asc_app_chdoc IMPLEMENTATION.
               )->tag( `Label`
                   )->a( n = `text` v = `From`
               )->tag( `DatePicker`
-                  )->a( n = `value`       v = client->_bind( mv_date_from )
-                  )->a( n = `valueFormat` v = `yyyyMMdd`
-                  )->a( n = `width`       v = `12rem`
+                  )->a( n = `value`         v = client->_bind( mv_date_from )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
           )->end(
           )->ele( `VBox`
               )->a( n = `class` v = `sapUiSmallMarginEnd`
               )->tag( `Label`
                   )->a( n = `text` v = `To`
               )->tag( `DatePicker`
-                  )->a( n = `value`       v = client->_bind( mv_date_to )
-                  )->a( n = `valueFormat` v = `yyyyMMdd`
-                  )->a( n = `width`       v = `12rem`
+                  )->a( n = `value`         v = client->_bind( mv_date_to )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
           )->end(
           )->tag( `Button`
               )->a( n = `text`  v = `Search`

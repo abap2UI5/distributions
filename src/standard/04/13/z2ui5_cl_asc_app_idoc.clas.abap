@@ -377,6 +377,8 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
 
     DATA ls_sel TYPE ty_s_sel.
     DATA ls_variant TYPE z2ui5_cl_utk_var_db=>ty_s_db.
+    DATA temp1 TYPE z2ui5_cl_utk_var_filter=>ty_t_label.
+    DATA temp2 LIKE LINE OF temp1.
 
     mv_check_cloud = z2ui5_cl_utk_util_context=>check_abap_cloud( ).
     IF mv_check_cloud = abap_false.
@@ -384,8 +386,26 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
     ENDIF.
 
     ls_variant-handle01 = `ZASC_IDOC`.
+    " the Name column of the select-options: a label, the field under it
+    CLEAR temp1.
+    temp2-name = `DOCNUM`.
+    temp2-label = `IDoc Number`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `STATUS`.
+    temp2-label = `Status`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `DIRECTION`.
+    temp2-label = `Direction`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `MESSAGE_TYPE`.
+    temp2-label = `Message Type`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `PARTNER`.
+    temp2-label = `Partner`.
+    INSERT temp2 INTO TABLE temp1.
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = temp1 ).
     mo_filter->ms_result-tab_name = `IDocs`.
 
     " the default of WE02: the IDocs created today
@@ -527,24 +547,36 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
           )->a( n = `showIcon` b = abap_true ).
     ELSE.
 
+      " a label and its pickers wrap together on a narrow page
       content->ele( `HBox`
           )->a( n = `alignItems` v = `Center`
-          )->tag( `Label`
-              )->a( n = `text`  v = `Created from`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_from )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
-          )->tag( `Label`
-              )->a( n = `text`  v = `To`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_to )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
+          )->a( n = `wrap`       v = `Wrap`
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `Created from`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_from )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `To`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_to )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
           )->tag( `Button`
               )->a( n = `text`  v = `Search`
               )->a( n = `icon`  v = `sap-icon://search`
@@ -559,8 +591,14 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
 
       INSERT `${DOCNUM}` INTO TABLE lt_arg.
 
+      " the hint in a text of its own, which wraps - in the header of the
+      " list it was cut on a phone
+      content->tag( `Text`
+          )->a( n = `text`  v = `Choose an IDoc for its status records.`
+          )->a( n = `class` v = `sapUiSmallMarginTop` ).
+
       list = content->ele( `Table`
-          )->a( n = `headerText` v = `IDocs - choose one for its status records`
+          )->a( n = `headerText` v = `IDocs`
           )->a( n = `noDataText` v = `No IDocs - choose a selection and press Search`
           )->a( n = `growing`    b = abap_true
           )->a( n = `items`      v = client->_bind( mt_row ) ).

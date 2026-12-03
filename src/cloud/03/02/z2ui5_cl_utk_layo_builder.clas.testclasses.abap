@@ -52,6 +52,12 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
         hideonnodata TYPE abap_bool,
       END OF ty_s_own_radial.
     TYPES:
+      BEGIN OF ty_s_own_button,
+        text    TYPE string,
+        enabled TYPE abap_bool,
+        press   TYPE string,
+      END OF ty_s_own_button.
+    TYPES:
       BEGIN OF ty_s_own_color,
         color TYPE string,
       END OF ty_s_own_color.
@@ -65,6 +71,11 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
         own_radial TYPE ty_s_own_radial,
         icon       TYPE z2ui5_utk_s_icon,
         cell_color TYPE ty_s_own_color,
+        status     TYPE z2ui5_utk_s_objstatus,
+        number     TYPE z2ui5_utk_s_objnumber,
+        ident      TYPE z2ui5_utk_s_objident,
+        link       TYPE z2ui5_utk_s_link,
+        own_button TYPE ty_s_own_button,
       END OF ty_s_row.
 
     TYPES temp2_03c362f023 TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
@@ -104,9 +115,11 @@ CLASS ltcl_xml_builder DEFINITION FINAL FOR TESTING
     METHODS row_color_path FOR TESTING.
     METHODS sel_event FOR TESTING.
     METHODS switch_input_button FOR TESTING.
+    METHODS object_cells FOR TESTING.
     METHODS own_structures FOR TESTING.
     METHODS sub_col_controls FOR TESTING.
     METHODS table_without_toolbar FOR TESTING.
+    METHODS no_data_text FOR TESTING.
     METHODS grid_span_beside_ref_field FOR TESTING.
 
     DATA mo_app    TYPE REF TO ltcl_app.
@@ -542,6 +555,31 @@ DATA temp12 LIKE LINE OF temp11.
     temp21-rollname = `Z2UI5_UTK_S_ICON`.
     temp21-tlabel = `Icon`.
     INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `STATUS`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJSTATUS`.
+    temp21-tlabel = `Status`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `NUMBER`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJNUMBER`.
+    temp21-tlabel = `Number`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `IDENT`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJIDENT`.
+    temp21-tlabel = `Identifier`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `LINK`.
+    temp21-rollname = `Z2UI5_UTK_S_LINK`.
+    temp21-tlabel = `Link`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `OWN_BUTTON`.
+    temp21-rollname = `TY_S_OWN_BUTTON`.
+    temp21-tlabel = `Own button`.
+    INSERT temp21 INTO TABLE temp20.
     app->mo_layout->ms_layout-t_layout = temp20.
 
     client_for( app ).
@@ -559,6 +597,9 @@ temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
 INSERT temp12 INTO TABLE temp11.
 temp12-rollname = `TY_S_OWN_RAD*`.
 temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-radial_chart.
+INSERT temp12 INTO TABLE temp11.
+temp12-rollname = `TY_S_OWN_BUTTON`.
+temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-button.
 INSERT temp12 INTO TABLE temp11.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_data             = temp22
@@ -853,6 +894,62 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data      = temp46
 
     temp2 = boolc( xml CS `<VBox` ).
     cl_abap_unit_assert=>assert_false( temp2 ).
+
+  ENDMETHOD.
+
+  METHOD object_cells.
+
+    DATA xml TYPE string.
+    xml = render_cells( ).
+
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectStatus text="{STATUS/TEXT}" state="{= ${STATUS/STATE} || 'None' }" icon="{STATUS/ICON}"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectNumber number="{NUMBER/NUMBER}" unit="{NUMBER/UNIT}" state="{= ${NUMBER/STATE} || 'None' }"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectIdentifier title="{IDENT/TITLE}" text="{IDENT/TEXT}" titleActive="{= !!${IDENT/PRESS} }" titlePress=".eB([${IDENT/PRESS}], ${IDENT/PRESS_VALUE})"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<Link text="{LINK/TEXT}" press=".eB([${LINK/PRESS}], ${LINK/PRESS_VALUE})"/>*`
+        act = xml ).
+    " ENABLED only where an app's own structure has it
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<Button text="{OWN_BUTTON/TEXT}" enabled="{OWN_BUTTON/ENABLED}" press=".eB([${OWN_BUTTON/PRESS}])"/>*`
+        act = xml ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_status
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_OBJSTATUS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_number
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `ZMY_UTK_S_OBJNUMBER` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_ident
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_OBJIDENT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-link
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_LINK` ) ).
+
+  ENDMETHOD.
+
+  METHOD no_data_text.
+
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA xml  TYPE string.
+    DATA temp TYPE xsdboolean.
+
+    view = z2ui5_cl_ui5_view_builder=>factory( ).
+    z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = REF #( mo_app->mt_data )
+                                                i_xml          = view
+                                                i_client       = mi_client
+                                                i_layout       = mo_app->mo_layout
+                                                i_no_data_text = `Nothing here` ).
+    xml = view->stringify( ).
+
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<Table * noDataText="Nothing here"*`
+                                         act = xml ).
+
+    " without it the table has UI5's own text - golden_default( ) is unchanged
+    temp = boolc( render_table( ) CS `noDataText` ).
+    cl_abap_unit_assert=>assert_false( temp ).
 
   ENDMETHOD.
 

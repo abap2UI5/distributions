@@ -1,10 +1,11 @@
 "! Sample: a table with a layout and the cell controls of the layouts - a
 "! column typed with one of the structures z2ui5_utk_s_* is drawn as that
 "! control: icon, generic tag, progress indicator, radial micro chart and
-"! status indicator to look at, input, switch and button to work with. The
-"! input is bound to the row, the switch and the button raise the event
-"! named in the row (CHANGE / PRESS) with its argument (CHANGE_VALUE /
-"! PRESS_VALUE). A click on a column header sorts (i_col_sort).
+"! status indicator, object status, object number and object identifier
+"! to look at, input, switch, button and link to work with. The input is
+"! bound to the row, the switch, the button, the link and the title of the
+"! object identifier raise the event named in the row (CHANGE / PRESS) with
+"! its argument (CHANGE_VALUE / PRESS_VALUE). A click on a column header sorts (i_col_sort).
 "! The check boxes above the table switch the other options of
 "! xml_build_table( ) on and off, one each - render_main( ) has the call:
 "! a selection bound to the rows (i_sel_mode, i_sel_bind_to), a colour per
@@ -38,6 +39,10 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         remark            TYPE z2ui5_utk_s_input,
         active            TYPE z2ui5_utk_s_switch,
         action            TYPE z2ui5_utk_s_button,
+        status            TYPE z2ui5_utk_s_objstatus,
+        amount            TYPE z2ui5_utk_s_objnumber,
+        object            TYPE z2ui5_utk_s_objident,
+        details           TYPE z2ui5_utk_s_link,
         light             TYPE ty_s_light,
         "! the colour key of the row - i_row_color writes it to the DOM
         color             TYPE string,
@@ -103,6 +108,11 @@ CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
         IF sy-subrc = 0.
           client->message_toast_display( |{ ls_row-names }: remark "{ ls_row-remark-value }", active "{ ls_row-active-state }"| ).
         ENDIF.
+
+      WHEN 'ROW_LINK'.
+        " the link and the title of the object identifier: PRESS and
+        " PRESS_VALUE, as the button
+        client->message_toast_display( |Details of { client->get_event_arg( ) }| ).
 
       WHEN 'ROW_SWITCH'.
         " the switch of a row: CHANGE and CHANGE_VALUE
@@ -293,6 +303,24 @@ CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
     result-action            = VALUE #( text        = 'Show'
                                         icon        = 'sap-icon://detail-view'
                                         press       = 'ROW_ACTION'
+                                        press_value = name ).
+    " an empty STATE is drawn as None
+    result-status            = VALUE #( text  = SWITCH #( state
+                                                          WHEN `Success` THEN `On track`
+                                                          WHEN `Warning` THEN `Delayed`
+                                                          ELSE `Blocked` )
+                                        state = state
+                                        icon  = SWITCH #( state
+                                                          WHEN `Error` THEN `sap-icon://alert` ) ).
+    result-amount            = VALUE #( number = percent
+                                        unit   = `%`
+                                        state  = state ).
+    result-object            = VALUE #( title       = name
+                                        text        = |Object { name }|
+                                        press       = 'ROW_LINK'
+                                        press_value = name ).
+    result-details           = VALUE #( text        = 'Details'
+                                        press       = 'ROW_LINK'
                                         press_value = name ).
     " the structure of the app, drawn as an icon: SRC, SIZE and COLOR
     result-light             = VALUE #( src   = `sap-icon://circle-task-2`

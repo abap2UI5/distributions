@@ -79,6 +79,20 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
     TYPES ty_t_positions TYPE STANDARD TABLE OF ty_s_positions WITH DEFAULT KEY.
 
     TYPES:
+      "! a column as the app wants it while no layout is saved: its label
+      "! (for a field without a data element text), width and alignment,
+      "! and whether it is hidden. A field the app names is visible unless
+      "! hidden - beyond the ten columns shown by default
+      BEGIN OF ty_s_column,
+        fname  TYPE string,
+        text   TYPE string,
+        width  TYPE string,
+        halign TYPE string,
+        hidden TYPE abap_bool,
+      END OF ty_s_column.
+    TYPES ty_t_column TYPE STANDARD TABLE OF ty_s_column WITH DEFAULT KEY.
+
+    TYPES:
       BEGIN OF ty_s_layout,
         s_head   TYPE ty_s_head,
         t_layout TYPE ty_t_positions,
@@ -102,15 +116,19 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
     "! the registered controls of the generic mode, in registration order
     DATA mt_slots      TYPE ty_t_slot.
 
+    "! @parameter t_column | the columns as the app wants them while no
+    "!   layout is saved - see ty_s_column; a saved layout keeps what the
+    "!   user chose, a field added since then takes its entry
     CLASS-METHODS factory
       IMPORTING
         !data         TYPE REF TO data
         !control      TYPE clike
-        handle01      TYPE clike OPTIONAL
-        handle02      TYPE clike OPTIONAL
-        handle03      TYPE clike OPTIONAL
-        handle04      TYPE clike OPTIONAL
-        !format       TYPE clike OPTIONAL
+        handle01      TYPE clike       OPTIONAL
+        handle02      TYPE clike       OPTIONAL
+        handle03      TYPE clike       OPTIONAL
+        handle04      TYPE clike       OPTIONAL
+        !format       TYPE clike       OPTIONAL
+        t_column      TYPE ty_t_column OPTIONAL
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_utk_layo_manager.
 
@@ -432,6 +450,7 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
         handle03      TYPE clike       OPTIONAL
         handle04      TYPE clike       OPTIONAL
         !format       TYPE clike       OPTIONAL
+        t_column      TYPE ty_t_column OPTIONAL
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_utk_layo_manager.
 
@@ -451,8 +470,18 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
         comp          TYPE REF TO abap_componentdescr
         guid          TYPE sysuuid_c32
         !index        TYPE i
+        t_column      TYPE ty_t_column OPTIONAL
       RETURNING
         VALUE(result) TYPE  ty_s_positions.
+
+    "! the app's entry of t_column for the field of the position - see
+    "! ty_s_column; the position as it is when the app names the field not
+    CLASS-METHODS apply_column
+      IMPORTING
+        !position     TYPE ty_s_positions
+        t_column      TYPE ty_t_column
+      RETURNING
+        VALUE(result) TYPE ty_s_positions.
 
     CLASS-METHODS default_grid_layout
       IMPORTING
@@ -864,7 +893,8 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
                                 handle02 = handle02
                                 handle03 = handle03
                                 handle04 = handle04
-                                format   = format  ).
+                                format   = format
+                                t_column = t_column ).
 
   ENDMETHOD.
 
@@ -1224,9 +1254,10 @@ DATA pos LIKE REF TO <temp111>.
         temp110 = sy-subrc.
         IF NOT temp110 = 0.
 
-          INSERT build_default_positions( comp  = r_comp
-                                          guid  = def-guid
-                                          index = 99 ) INTO TABLE result->ms_layout-t_layout.
+          INSERT build_default_positions( comp     = r_comp
+                                          guid     = def-guid
+                                          index    = 99
+                                          t_column = t_column ) INTO TABLE result->ms_layout-t_layout.
 
         ELSE.
 
@@ -1278,9 +1309,10 @@ GET REFERENCE OF <temp111> INTO pos.
 
         index = index + 1.
 
-        INSERT build_default_positions( comp  = r_comp
-                                        guid  = guid
-                                        index = index ) INTO TABLE result->ms_layout-t_layout.
+        INSERT build_default_positions( comp     = r_comp
+                                        guid     = guid
+                                        index    = index
+                                        t_column = t_column ) INTO TABLE result->ms_layout-t_layout.
 
       ENDLOOP.
 
@@ -1295,6 +1327,30 @@ GET REFERENCE OF <temp111> INTO pos.
       result->ms_layout-s_head-handle04      = handle04.
       result->ms_layout-s_head-screen_format = format.
 
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD apply_column.
+
+    DATA column TYPE ty_s_column.
+
+    result = position.
+
+    READ TABLE t_column INTO column WITH KEY fname = position-fname.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    result-visible = boolc( column-hidden = abap_false ).
+    IF column-text IS NOT INITIAL.
+      result-alternative_text = column-text.
+    ENDIF.
+    IF column-width IS NOT INITIAL.
+      result-width = column-width.
+    ENDIF.
+    IF column-halign IS NOT INITIAL.
+      result-halign = column-halign.
     ENDIF.
 
   ENDMETHOD.
@@ -1328,6 +1384,9 @@ GET REFERENCE OF <temp111> INTO pos.
        OR result-fname = 'SELKZ'.
       result-visible = abap_false.
     ENDIF.
+
+    result = apply_column( position = result
+                           t_column = t_column ).
 
     result-guid     = guid.
     result-pos_guid = pos_guid.
@@ -1777,6 +1836,18 @@ GET REFERENCE OF <temp111> INTO pos.
         FIELD-SYMBOLS <conv> TYPE any.
 
     result = layout.
+
+    " only a data element has a conversion exit: a structured column (a
+    " cell control) and a type of no data element (a local type, a built-in
+    " one) have none - GET_DDIC_OBJECT would answer no_ddic_type or the
+    " first component of the structure, and the transpiled runtime does not
+    " have it at all
+    IF type IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    IF type->kind <> cl_abap_typedescr=>kind_elem OR type->is_ddic_type( ) = abap_false.
+      RETURN.
+    ENDIF.
 
     TRY.
 

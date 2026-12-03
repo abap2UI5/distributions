@@ -368,8 +368,14 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
     ENDIF.
 
     ls_variant-handle01 = `ZASC_RFC`.
+    " the Name column of the select-options: a label, the field under it
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = VALUE #( ( name = `DEST`     label = `Destination` )
+                                                                                ( name = `FUNCTION` label = `Function Module` )
+                                                                                ( name = `STATUS`   label = `Status` )
+                                                                                ( name = `USER`     label = `User` )
+                                                                                ( name = `QUEUE`    label = `Queue` ) ) ).
     mo_filter->ms_result-tab_name = `RFC Calls and Queues`.
 
     mv_mode = cs_mode-trfc.
@@ -581,40 +587,57 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
           )->a( n = `showIcon` b = abap_true ).
     ELSE.
 
+      " short texts: the three items share the width of a phone - the
+      " list below names the mode in full
       content->ele( `SegmentedButton`
           )->a( n = `selectedKey`     v = client->_bind( mv_mode )
           )->a( n = `selectionChange` v = client->_event( `RFC_MODE` )
           )->ele( `items`
               )->tag( `SegmentedButtonItem`
-                  )->a( n = `key`  v = cs_mode-trfc
-                  )->a( n = `text` v = `tRFC Calls (SM58)`
+                  )->a( n = `key`     v = cs_mode-trfc
+                  )->a( n = `text`    v = `tRFC`
+                  )->a( n = `tooltip` v = `tRFC Calls (SM58)`
               )->tag( `SegmentedButtonItem`
-                  )->a( n = `key`  v = cs_mode-qout
-                  )->a( n = `text` v = `Outbound Queues (SMQ1)`
+                  )->a( n = `key`     v = cs_mode-qout
+                  )->a( n = `text`    v = `qRFC Out`
+                  )->a( n = `tooltip` v = `Outbound Queues (SMQ1)`
               )->tag( `SegmentedButtonItem`
-                  )->a( n = `key`  v = cs_mode-qin
-                  )->a( n = `text` v = `Inbound Queues (SMQ2)` ).
+                  )->a( n = `key`     v = cs_mode-qin
+                  )->a( n = `text`    v = `qRFC In`
+                  )->a( n = `tooltip` v = `Inbound Queues (SMQ2)` ).
 
       IF mv_mode = cs_mode-trfc.
+        " a label and its pickers wrap together on a narrow page
         content->ele( `HBox`
             )->a( n = `alignItems` v = `Center`
+            )->a( n = `wrap`       v = `Wrap`
             )->a( n = `class`      v = `sapUiTinyMarginTop`
-            )->tag( `Label`
-                )->a( n = `text`  v = `Called from`
-                )->a( n = `class` v = `sapUiTinyMarginEnd`
-            )->tag( `DatePicker`
-                )->a( n = `value`       v = client->_bind( mv_date_from )
-                )->a( n = `valueFormat` v = `yyyyMMdd`
-                )->a( n = `width`       v = `12rem`
-                )->a( n = `class`       v = `sapUiSmallMarginEnd`
-            )->tag( `Label`
-                )->a( n = `text`  v = `To`
-                )->a( n = `class` v = `sapUiTinyMarginEnd`
-            )->tag( `DatePicker`
-                )->a( n = `value`       v = client->_bind( mv_date_to )
-                )->a( n = `valueFormat` v = `yyyyMMdd`
-                )->a( n = `width`       v = `12rem`
-                )->a( n = `class`       v = `sapUiSmallMarginEnd`
+            )->ele( `HBox`
+                )->a( n = `alignItems` v = `Center`
+                )->a( n = `wrap`       v = `Wrap`
+                )->tag( `Label`
+                    )->a( n = `text`  v = `Called from`
+                    )->a( n = `class` v = `sapUiTinyMarginEnd`
+                )->tag( `DatePicker`
+                    )->a( n = `value`         v = client->_bind( mv_date_from )
+                    )->a( n = `valueFormat`   v = `yyyyMMdd`
+                    )->a( n = `displayFormat` v = `medium`
+                    )->a( n = `width`         v = `12rem`
+                    )->a( n = `class`         v = `sapUiSmallMarginEnd`
+            )->end(
+            )->ele( `HBox`
+                )->a( n = `alignItems` v = `Center`
+                )->a( n = `wrap`       v = `Wrap`
+                )->tag( `Label`
+                    )->a( n = `text`  v = `To`
+                    )->a( n = `class` v = `sapUiTinyMarginEnd`
+                )->tag( `DatePicker`
+                    )->a( n = `value`         v = client->_bind( mv_date_to )
+                    )->a( n = `valueFormat`   v = `yyyyMMdd`
+                    )->a( n = `displayFormat` v = `medium`
+                    )->a( n = `width`         v = `12rem`
+                    )->a( n = `class`         v = `sapUiSmallMarginEnd`
+            )->end(
             )->tag( `Button`
                 )->a( n = `text`  v = `Search`
                 )->a( n = `icon`  v = `sap-icon://search`
@@ -671,8 +694,14 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
 
     INSERT `${ROW_ID}` INTO TABLE lt_arg.
 
+    " the hint in a text of its own, which wraps - in the header of the
+    " list it was cut on a phone
+    content->tag( `Text`
+        )->a( n = `text`  v = `The tRFC calls that are not through. Choose one for its fields.`
+        )->a( n = `class` v = `sapUiSmallMarginTop` ).
+
     list = content->ele( `Table`
-        )->a( n = `headerText` v = `tRFC calls that are not through - choose one for its fields`
+        )->a( n = `headerText` v = `tRFC Calls (SM58)`
         )->a( n = `noDataText` v = `No tRFC calls - choose a selection and press Search`
         )->a( n = `growing`    b = abap_true
         )->a( n = `items`      v = client->_bind( mt_row ) ).
@@ -690,7 +719,9 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
                 )->a( n = `text` v = `Destination`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `7rem`
+            )->a( n = `width`          v = `7rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Status`
         )->end(
@@ -740,12 +771,23 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
   METHOD view_queues.
 
     DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lv_header TYPE string.
     DATA lt_arg TYPE string_table.
 
     INSERT `${ROW_ID}` INTO TABLE lt_arg.
 
+    IF mv_mode = cs_mode-qout.
+      lv_header = `Outbound Queues (SMQ1)`.
+    ELSE.
+      lv_header = `Inbound Queues (SMQ2)`.
+    ENDIF.
+
+    content->tag( `Text`
+        )->a( n = `text`  v = `Choose a queue for its fields.`
+        )->a( n = `class` v = `sapUiSmallMarginTop` ).
+
     list = content->ele( `Table`
-        )->a( n = `headerText` v = `qRFC queues - choose one for its fields`
+        )->a( n = `headerText` t = lv_header
         )->a( n = `noDataText` v = `No queues - choose a selection and press Search`
         )->a( n = `growing`    b = abap_true
         )->a( n = `items`      v = client->_bind( mt_queue ) ).
@@ -763,7 +805,9 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
                 )->a( n = `text` v = `Destination`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `7rem`
+            )->a( n = `width`          v = `7rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Status`
         )->end(

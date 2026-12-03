@@ -862,6 +862,8 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     DATA ls_variant TYPE z2ui5_cl_utk_var_db=>ty_s_db.
     DATA lv_from TYPE d.
     FIELD-SYMBOLS <filter> TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA temp1 TYPE z2ui5_cl_utk_var_filter=>ty_t_label.
+    DATA temp2 LIKE LINE OF temp1.
 
     mv_check_authorized = z2ui5_cl_asc_auth=>check( z2ui5_if_asc_auth=>cs_action-log_display ).
     mv_check_cloud = z2ui5_cl_utk_util_context=>check_abap_cloud( ).
@@ -883,8 +885,23 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     ENDIF.
 
     ls_variant-handle01 = `ZASC_LOG`.
+    " the Name column of the select-options: a label, the field under it
+    CLEAR temp1.
+    temp2-name = `OBJECT`.
+    temp2-label = `Object`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `SUBOBJECT`.
+    temp2-label = `Subobject`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `EXTERNAL_ID`.
+    temp2-label = `External ID`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `USER`.
+    temp2-label = `User`.
+    INSERT temp2 INTO TABLE temp1.
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = temp1 ).
     mo_filter->ms_result-tab_name = `Log`.
 
     LOOP AT mo_filter->ms_result-t_filter ASSIGNING <filter>.
@@ -1477,38 +1494,50 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
         lv_button_event = `LOG_SEARCH`.
       ENDIF.
 
+      " a label and its pickers wrap together on a narrow page
       content->ele( `HBox`
           )->a( n = `alignItems` v = `Center`
-          )->tag( `Label`
-              )->a( n = `text`  v = `From`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_from )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiTinyMarginEnd`
-          )->tag( `TimePicker`
-              )->a( n = `value`         v = client->_bind( mv_time_from )
-              )->a( n = `valueFormat`   v = `HHmmss`
-              )->a( n = `displayFormat` v = `HH:mm`
-              )->a( n = `tooltip`       v = `From this time on the first day`
-              )->a( n = `width`         v = `7rem`
-              )->a( n = `class`         v = `sapUiSmallMarginEnd`
-          )->tag( `Label`
-              )->a( n = `text`  v = `To`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_to )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiTinyMarginEnd`
-          )->tag( `TimePicker`
-              )->a( n = `value`         v = client->_bind( mv_time_to )
-              )->a( n = `valueFormat`   v = `HHmmss`
-              )->a( n = `displayFormat` v = `HH:mm`
-              )->a( n = `tooltip`       v = `Up to this time on the last day`
-              )->a( n = `width`         v = `7rem`
-              )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->a( n = `wrap`       v = `Wrap`
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `From`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_from )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiTinyMarginEnd`
+              )->tag( `TimePicker`
+                  )->a( n = `value`         v = client->_bind( mv_time_from )
+                  )->a( n = `valueFormat`   v = `HHmmss`
+                  )->a( n = `displayFormat` v = `HH:mm`
+                  )->a( n = `tooltip`       v = `From this time on the first day`
+                  )->a( n = `width`         v = `7rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `To`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_to )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiTinyMarginEnd`
+              )->tag( `TimePicker`
+                  )->a( n = `value`         v = client->_bind( mv_time_to )
+                  )->a( n = `valueFormat`   v = `HHmmss`
+                  )->a( n = `displayFormat` v = `HH:mm`
+                  )->a( n = `tooltip`       v = `Up to this time on the last day`
+                  )->a( n = `width`         v = `7rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
           )->tag( `Button`
               )->a( n = `text`  t = lv_button_text
               )->a( n = `icon`  v = `sap-icon://search`

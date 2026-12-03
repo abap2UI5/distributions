@@ -29,14 +29,19 @@ CLASS z2ui5_cl_utk_pop_filter DEFINITION
 
     "! the filter popup for a filter the caller keeps - no selection
     "! variants (formerly z2ui5_cl_popup_get_ranges of abap2UI5-addons/popups)
+    "! @parameter t_label | labels of the fields - a field without one shows
+    "! its technical name
     CLASS-METHODS factory
       IMPORTING
         val             TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
+        t_label         TYPE z2ui5_cl_utk_var_filter=>ty_t_label OPTIONAL
       RETURNING
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_pop_filter.
 
     "! the filter popup for every field of a table or a structure, with
     "! selection variants stored under the handles
+    "! @parameter t_label | labels that replace the texts of the data
+    "! elements, and the labels of fields that have none
     CLASS-METHODS factory_by_data
       IMPORTING
         data            TYPE any
@@ -45,6 +50,7 @@ CLASS z2ui5_cl_utk_pop_filter DEFINITION
         var_handle1     TYPE clike     DEFAULT sy-repid
         var_handle2     TYPE clike     OPTIONAL
         var_handle3     TYPE clike     OPTIONAL
+        t_label         TYPE z2ui5_cl_utk_var_filter=>ty_t_label OPTIONAL
       RETURNING
         " check_db_active is not read any more - kept for callers that pass it
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_pop_filter ##NEEDED.
@@ -78,7 +84,8 @@ CLASS z2ui5_cl_utk_pop_filter IMPLEMENTATION.
 
     CREATE OBJECT r_result.
     r_result->mo_multiselect = z2ui5_cl_utk_var_filter=>factory_by_filter( val         = val
-                                                                       check_popup = abap_true ).
+                                                                       check_popup = abap_true
+                                                                       t_label     = t_label ).
     " result( ) carries the caller's filter until OK replaces it - Cancel
     " hands it back unchanged
     r_result->ms_result-t_filter = val.
@@ -104,7 +111,8 @@ CLASS z2ui5_cl_utk_pop_filter IMPLEMENTATION.
 
     r_result->mo_multiselect = z2ui5_cl_utk_var_filter=>factory_by_data( val         = data
                                                                        s_variant   = r_result->ms_variant
-                                                                       check_popup = abap_true ).
+                                                                       check_popup = abap_true
+                                                                       t_label     = t_label ).
 
   ENDMETHOD.
 

@@ -276,8 +276,12 @@ CLASS z2ui5_cl_asc_app_toc IMPLEMENTATION.
     ms_option-desc_mode      = `0`.
 
     ls_variant-handle01 = `ZASC_TOC`.
+    " the Name column of the select-options: a label, the field under it
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = VALUE #( ( name = `TRKORR` label = `Request` )
+                                                                                ( name = `OWNER`  label = `Owner` )
+                                                                                ( name = `TEXT`   label = `Description` ) ) ).
     mo_filter->ms_result-tab_name = `Requests`.
 
     " the own requests, as the report proposes - unless a default variant

@@ -288,6 +288,7 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
+            )->a( n = `xmlns:core`   v = `sap.ui.core`
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
 
@@ -311,14 +312,23 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
       IF z2ui5_cl_asc_auth=>check_available( ls_tool-action ) = abap_false.
         CONTINUE.
       ENDIF.
+      " The icon stands under the subtitle, not as the tile's headerImage:
+      " that one floats beside the title without a gap, so a title that
+      " fills its line ("tRFC and qRFC") ran into the icon. The title has
+      " the whole width of the tile now and wraps
       tiles->ele( `GenericTile`
-          )->a( n = `class`       v = `sapUiTinyMarginBegin sapUiTinyMarginTop`
-          )->a( n = `header`      t = ls_tool-header
-          )->a( n = `headerImage` v = ls_tool-icon
-          )->a( n = `press`       v = client->_event( ls_tool-event )
+          )->a( n = `class`  v = `sapUiTinyMarginBegin sapUiTinyMarginTop`
+          )->a( n = `header` t = ls_tool-header
+          )->a( n = `press`  v = client->_event( ls_tool-event )
           )->ele( `TileContent`
-              )->tag( `Text`
-                  )->a( n = `text` t = ls_tool-subtitle ).
+              )->ele( `VBox`
+                  )->tag( `Text`
+                      )->a( n = `text`     t = ls_tool-subtitle
+                      )->a( n = `maxLines` v = `2`
+                  )->tag( n = `Icon` ns = `core`
+                      )->a( n = `src`   v = ls_tool-icon
+                      )->a( n = `size`  v = `2rem`
+                      )->a( n = `class` v = `sapUiTinyMarginTop` ).
     ENDLOOP.
 
     client->view_display( view->stringify( ) ).

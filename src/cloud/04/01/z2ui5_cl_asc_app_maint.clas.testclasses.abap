@@ -25,6 +25,11 @@ CLASS ltcl_maint DEFINITION FINAL FOR TESTING
     METHODS technical_behind_the_fields FOR TESTING.
     METHODS nine_fields_within_first_ten FOR TESTING.
     METHODS own_column_not_twice FOR TESTING.
+    METHODS first_columns_always_shown FOR TESTING.
+    METHODS later_columns_need_width FOR TESTING.
+    METHODS label_of_the_layout_first FOR TESTING.
+    METHODS label_of_the_dictionary FOR TESTING.
+    METHODS label_falls_back_to_name FOR TESTING.
 ENDCLASS.
 
 
@@ -89,6 +94,85 @@ CLASS ltcl_maint IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( act = lines( lt_result )
                                         exp = 3 ).
+
+  ENDMETHOD.
+
+  METHOD first_columns_always_shown.
+
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_app_maint=>column_min_screen_width( 0 ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_app_maint=>column_min_screen_width( 1 ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_asc_app_maint=>column_min_screen_width( 2 ) ).
+
+  ENDMETHOD.
+
+  METHOD later_columns_need_width.
+
+    " a phone (360px) keeps two columns, a page of 1280px eight
+    cl_abap_unit_assert=>assert_equals( exp = `480px`
+                                        act = z2ui5_cl_asc_app_maint=>column_min_screen_width( 3 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1280px`
+                                        act = z2ui5_cl_asc_app_maint=>column_min_screen_width( 8 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1440px`
+                                        act = z2ui5_cl_asc_app_maint=>column_min_screen_width( 9 ) ).
+
+  ENDMETHOD.
+
+  METHOD label_of_the_layout_first.
+
+    DATA lt_dfies TYPE z2ui5_cl_utk_util_context=>ty_t_dfies.
+
+    cl_abap_unit_assert=>assert_equals( exp = `City`
+                                        act = z2ui5_cl_asc_app_maint=>column_label( tlabel   = `City`
+                                                                                    fname    = 'CITY'
+                                                                                    rollname = 'ZDEMO_CITY'
+                                                                                    dfies    = lt_dfies ) ).
+
+  ENDMETHOD.
+
+  METHOD label_of_the_dictionary.
+
+    DATA lt_dfies TYPE z2ui5_cl_utk_util_context=>ty_t_dfies.
+    DATA ls_dfies LIKE LINE OF lt_dfies.
+
+    ls_dfies-fieldname = 'CITY'.
+    ls_dfies-fieldtext = 'City of the plant'.
+    INSERT ls_dfies INTO TABLE lt_dfies.
+
+    " the layout names only the data element: the field text of the entry
+    cl_abap_unit_assert=>assert_equals( exp = `City of the plant`
+                                        act = z2ui5_cl_asc_app_maint=>column_label( tlabel   = `ZDEMO_CITY`
+                                                                                    fname    = 'CITY'
+                                                                                    rollname = 'ZDEMO_CITY'
+                                                                                    dfies    = lt_dfies ) ).
+
+    ls_dfies-scrtext_m = 'City'.
+    MODIFY lt_dfies FROM ls_dfies INDEX 1.
+    cl_abap_unit_assert=>assert_equals( exp = `City`
+                                        act = z2ui5_cl_asc_app_maint=>column_label( tlabel   = `CITY`
+                                                                                    fname    = 'CITY'
+                                                                                    rollname = 'ZDEMO_CITY'
+                                                                                    dfies    = lt_dfies ) ).
+
+  ENDMETHOD.
+
+  METHOD label_falls_back_to_name.
+
+    DATA lt_dfies TYPE z2ui5_cl_utk_util_context=>ty_t_dfies.
+    DATA ls_dfies LIKE LINE OF lt_dfies.
+
+    ls_dfies-fieldname = 'CITY'.
+    INSERT ls_dfies INTO TABLE lt_dfies.
+
+    cl_abap_unit_assert=>assert_equals( exp = `CITY`
+                                        act = z2ui5_cl_asc_app_maint=>column_label( tlabel   = `ZDEMO_CITY`
+                                                                                    fname    = 'CITY'
+                                                                                    rollname = 'ZDEMO_CITY'
+                                                                                    dfies    = lt_dfies ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `CITY`
+                                        act = z2ui5_cl_asc_app_maint=>column_label( tlabel   = ``
+                                                                                    fname    = 'CITY'
+                                                                                    rollname = ''
+                                                                                    dfies    = lt_dfies ) ).
 
   ENDMETHOD.
 

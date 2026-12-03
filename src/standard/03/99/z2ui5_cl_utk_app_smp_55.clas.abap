@@ -6,7 +6,10 @@
 "! handle of its own, reads the default variant without a popup
 "! (read_default( )) and opens the same filter as a popup
 "! (z2ui5_cl_utk_pop_filter=>factory( )). Go filters the table with
-"! filter_itab( ).
+"! filter_itab( ). The fields of the table have no data element, so the app
+"! passes the labels of the Name column (t_label) - variants and the filter
+"! keep the technical names. texts gives the select-options a title
+"! (and could translate their buttons, range_texts the range popup).
 CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -49,6 +52,11 @@ CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_flight.
 
+    "! what the select-options call the fields of ty_s_flight
+    METHODS labels
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_var_filter=>ty_t_label.
+
     "! mt_flight: the flights the filter lets through
     METHODS select.
 
@@ -65,14 +73,21 @@ ENDCLASS.
 CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
+      DATA temp1 TYPE z2ui5_cl_utk_var_filter=>ty_s_texts.
 
     me->client = client.
 
     IF client->check_on_init( ) IS NOT INITIAL.
       mt_flight = flights( ).
       " a filter the app keeps: one line per field of the table, no variants
+      CLEAR temp1.
+      temp1-title = `Flights`.
       mo_filter = z2ui5_cl_utk_var_filter=>factory_by_filter(
-                      z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight ) ).
+                      val     = z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight )
+                      t_label = labels( )
+                      " the title of the select-options; the other texts
+                      " (buttons, columns, range popup) are English here
+                      texts   = temp1 ).
       view_display( ).
     ELSEIF client->check_on_nav_back( ) IS NOT INITIAL.
       " back from a popup: the select-options take the return of the range
@@ -122,7 +137,8 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
 
       WHEN `FILTER_POPUP`.
         " the same filter as a popup - it hands the changed filter back
-        client->nav_app_call( app = z2ui5_cl_utk_pop_filter=>factory( mo_filter->result( )-t_filter )
+        client->nav_app_call( app = z2ui5_cl_utk_pop_filter=>factory( val     = mo_filter->result( )-t_filter
+                                                                      t_label = labels( ) )
                               tag = cs_tag-filter ).
 
     ENDCASE.
@@ -132,10 +148,10 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
   METHOD on_navigation.
 
     DATA lo_prev TYPE REF TO z2ui5_if_app.
-            DATA temp1 TYPE REF TO z2ui5_cl_utk_var_pop_save.
-            DATA temp2 TYPE REF TO z2ui5_cl_utk_var_pop_read.
+            DATA temp2 TYPE REF TO z2ui5_cl_utk_var_pop_save.
+            DATA temp3 TYPE REF TO z2ui5_cl_utk_var_pop_read.
             DATA ls_read TYPE z2ui5_cl_utk_var_pop_read=>ty_s_result.
-            DATA temp3 TYPE REF TO z2ui5_cl_utk_pop_filter.
+            DATA temp4 TYPE REF TO z2ui5_cl_utk_pop_filter.
             DATA ls_filter TYPE z2ui5_cl_utk_pop_filter=>ty_s_result.
     lo_prev = client->get_app_prev( ).
 
@@ -143,14 +159,14 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
         CASE client->get_nav_tag( ).
 
           WHEN cs_tag-save.
-            temp1 ?= lo_prev.
-            IF temp1->result( )-check_confirmed = abap_true.
+            temp2 ?= lo_prev.
+            IF temp2->result( )-check_confirmed = abap_true.
               client->message_toast_display( `Variant saved` ).
             ENDIF.
 
           WHEN cs_tag-load.
-            temp2 ?= lo_prev.
-            ls_read = temp2->result( ).
+            temp3 ?= lo_prev.
+            ls_read = temp3->result( ).
             IF ls_read-check_confirmed = abap_true.
               filter_take( ls_read-t_filter ).
               select( ).
@@ -158,8 +174,8 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
             ENDIF.
 
           WHEN cs_tag-filter.
-            temp3 ?= lo_prev.
-            ls_filter = temp3->result( ).
+            temp4 ?= lo_prev.
+            ls_filter = temp4->result( ).
             IF ls_filter-check_confirmed = abap_true.
               filter_take( ls_filter-t_filter ).
               select( ).
@@ -204,58 +220,82 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
 
   METHOD flights.
 
-    DATA temp4 TYPE z2ui5_cl_utk_app_smp_55=>ty_t_flight.
-    DATA temp5 LIKE LINE OF temp4.
-    CLEAR temp4.
-    temp5-carrid = `LH`.
-    temp5-connid = `0400`.
-    temp5-cityfrom = `Frankfurt`.
-    temp5-cityto = `New York`.
-    temp5-seats = 280.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `LH`.
-    temp5-connid = `0402`.
-    temp5-cityfrom = `Frankfurt`.
-    temp5-cityto = `Chicago`.
-    temp5-seats = 260.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `LH`.
-    temp5-connid = `2402`.
-    temp5-cityfrom = `Frankfurt`.
-    temp5-cityto = `Berlin`.
-    temp5-seats = 180.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `AA`.
-    temp5-connid = `0017`.
-    temp5-cityfrom = `New York`.
-    temp5-cityto = `San Francisco`.
-    temp5-seats = 240.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `AA`.
-    temp5-connid = `0064`.
-    temp5-cityfrom = `San Francisco`.
-    temp5-cityto = `New York`.
-    temp5-seats = 240.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `SQ`.
-    temp5-connid = `0002`.
-    temp5-cityfrom = `Singapore`.
-    temp5-cityto = `San Francisco`.
-    temp5-seats = 380.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `SQ`.
-    temp5-connid = `0015`.
-    temp5-cityfrom = `San Francisco`.
-    temp5-cityto = `Singapore`.
-    temp5-seats = 380.
-    INSERT temp5 INTO TABLE temp4.
-    temp5-carrid = `JL`.
-    temp5-connid = `0407`.
-    temp5-cityfrom = `Tokyo`.
-    temp5-cityto = `Frankfurt`.
-    temp5-seats = 300.
-    INSERT temp5 INTO TABLE temp4.
-    result = temp4.
+    DATA temp5 TYPE z2ui5_cl_utk_app_smp_55=>ty_t_flight.
+    DATA temp6 LIKE LINE OF temp5.
+    CLEAR temp5.
+    temp6-carrid = `LH`.
+    temp6-connid = `0400`.
+    temp6-cityfrom = `Frankfurt`.
+    temp6-cityto = `New York`.
+    temp6-seats = 280.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `LH`.
+    temp6-connid = `0402`.
+    temp6-cityfrom = `Frankfurt`.
+    temp6-cityto = `Chicago`.
+    temp6-seats = 260.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `LH`.
+    temp6-connid = `2402`.
+    temp6-cityfrom = `Frankfurt`.
+    temp6-cityto = `Berlin`.
+    temp6-seats = 180.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `AA`.
+    temp6-connid = `0017`.
+    temp6-cityfrom = `New York`.
+    temp6-cityto = `San Francisco`.
+    temp6-seats = 240.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `AA`.
+    temp6-connid = `0064`.
+    temp6-cityfrom = `San Francisco`.
+    temp6-cityto = `New York`.
+    temp6-seats = 240.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `SQ`.
+    temp6-connid = `0002`.
+    temp6-cityfrom = `Singapore`.
+    temp6-cityto = `San Francisco`.
+    temp6-seats = 380.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `SQ`.
+    temp6-connid = `0015`.
+    temp6-cityfrom = `San Francisco`.
+    temp6-cityto = `Singapore`.
+    temp6-seats = 380.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-carrid = `JL`.
+    temp6-connid = `0407`.
+    temp6-cityfrom = `Tokyo`.
+    temp6-cityto = `Frankfurt`.
+    temp6-seats = 300.
+    INSERT temp6 INTO TABLE temp5.
+    result = temp5.
+
+  ENDMETHOD.
+
+  METHOD labels.
+
+    DATA temp7 TYPE z2ui5_cl_utk_var_filter=>ty_t_label.
+    DATA temp8 LIKE LINE OF temp7.
+    CLEAR temp7.
+    temp8-name = `CARRID`.
+    temp8-label = `Airline`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `CONNID`.
+    temp8-label = `Flight Number`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `CITYFROM`.
+    temp8-label = `Departure City`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `CITYTO`.
+    temp8-label = `Arrival City`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `SEATS`.
+    temp8-label = `Seats`.
+    INSERT temp8 INTO TABLE temp7.
+    result = temp7.
 
   ENDMETHOD.
 

@@ -585,10 +585,16 @@ CLASS z2ui5_cl_asc_app_bds IMPLEMENTATION.
               )->a( n = `press` v = client->_event( `BDS_SEARCH` ) ).
 
       IF mt_key IS NOT INITIAL.
+        " the hint in a text of its own, which wraps - in the header of the
+        " list it was cut on a phone
+        content->tag( `Text`
+            )->a( n = `text`  v = `Choose an object for its documents.`
+            )->a( n = `class` v = `sapUiSmallMarginTop` ).
+
         content->ele( `List`
-            )->a( n = `headerText` v = `Objects with documents - choose one`
+            )->a( n = `headerText` v = `Objects with Documents`
             )->a( n = `growing`    b = abap_true
-            )->a( n = `class`      v = `sapUiSmallMarginTop`
+            )->a( n = `class`      v = `sapUiTinyMarginTop`
             )->a( n = `items`      v = client->_bind( mt_key )
             )->tag( `StandardListItem`
                 )->a( n = `title` v = `{VALUE}`

@@ -178,8 +178,10 @@ CLASS z2ui5_cl_asc_app_numrange IMPLEMENTATION.
     ENDIF.
 
     ls_variant-handle01 = `ZASC_NUMRANGE`.
+    " the Name column of the select-options: a label, the field under it
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = VALUE #( ( name = `OBJECT` label = `Number Range Object` ) ) ).
     mo_filter->ms_result-tab_name = `Number Range Objects`.
 
     view_display( ).

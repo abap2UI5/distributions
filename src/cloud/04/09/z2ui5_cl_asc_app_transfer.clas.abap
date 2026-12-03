@@ -1214,10 +1214,10 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
         " the question of every first import: what happens to the rows the
         " table has already
         content->tag( `MessageStrip`
-            )->a( n = `text`     t = `Mode, per table - what happens to the rows the table has already: Insert new adds ` &&
+            )->a( n = `text`     t = `Mode, per table - what happens to the rows the table has already: Insert adds ` &&
                                      `the rows whose key is not in the table and leaves every existing row as it is. ` &&
-                                     `Insert + update also overwrites the rows whose key exists with the values of the ` &&
-                                     `package (MODIFY). Replace all also deletes the rows of the table that are not in ` &&
+                                     `Update also overwrites the rows whose key exists with the values of the ` &&
+                                     `package (MODIFY). Replace also deletes the rows of the table that are not in ` &&
                                      `the package. The test run counts each, before anything is written.`
             )->a( n = `type`     v = `Information`
             )->a( n = `showIcon` b = abap_true
@@ -1229,7 +1229,7 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
               )->a( n = `text`     t = `Record unchanged rows: the rows of the package this table has already, with the ` &&
                                        `same values, are not written - but their keys are recorded on the transport ` &&
                                        `request as well, so the request carries every row of the package. Not the rows ` &&
-                                       `Insert new skips: the table keeps other values for them. The request gets larger, ` &&
+                                       `Insert skips: the table keeps other values for them. The request gets larger, ` &&
                                        `and its import overwrites these rows in the systems that follow.`
               )->a( n = `type`     v = `Warning`
               )->a( n = `showIcon` b = abap_true
@@ -1285,35 +1285,52 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
             )->a( n = `type`  v = `Emphasized`
             )->a( n = `press` v = client->_event( `IMPORT_RUN` ) ).
 
+        " the table names the row and has no width; the counts and the test
+        " run move under the row below a tablet, the mode - three buttons,
+        " 18rem - below a desktop. The names of the modes are one word each:
+        " popped in on a phone the three share some 300px, and "Insert +
+        " update" was cut to "Insert + up...". The test run has 20rem, the
+        " width of "0 new, 0 changed, 0 deleted, 7 unchanged", and the counts
+        " 8rem with headers of two words: on OpenUI5 1.71 at 1280px the
+        " result of the test run and "Rows in Package" (6rem) broke onto two
+        " lines
         list->ele( `columns`
             )->ele( `Column`
-                )->a( n = `width` v = `14rem`
                 )->tag( `Text`
                     )->a( n = `text` v = `Table`
             )->end(
             )->ele( `Column`
-                )->a( n = `width`  v = `6rem`
-                )->a( n = `hAlign` v = `End`
+                )->a( n = `width`          v = `8rem`
+                )->a( n = `hAlign`         v = `End`
+                )->a( n = `minScreenWidth` v = `Tablet`
+                )->a( n = `demandPopin`    b = abap_true
                 )->tag( `Text`
-                    )->a( n = `text` v = `Rows in Package`
+                    )->a( n = `text` v = `Package Rows`
             )->end(
             )->ele( `Column`
-                )->a( n = `width`  v = `6rem`
-                )->a( n = `hAlign` v = `End`
+                )->a( n = `width`          v = `8rem`
+                )->a( n = `hAlign`         v = `End`
+                )->a( n = `minScreenWidth` v = `Tablet`
+                )->a( n = `demandPopin`    b = abap_true
                 )->tag( `Text`
-                    )->a( n = `text` v = `Rows in Table`
+                    )->a( n = `text` v = `Table Rows`
             )->end(
             )->ele( `Column`
-                )->a( n = `width` v = `25rem`
+                )->a( n = `width`          v = `18rem`
+                )->a( n = `minScreenWidth` v = `Desktop`
+                )->a( n = `demandPopin`    b = abap_true
                 )->tag( `Text`
                     )->a( n = `text` v = `Mode`
             )->end(
             )->ele( `Column`
+                )->a( n = `width`          v = `20rem`
+                )->a( n = `minScreenWidth` v = `Tablet`
+                )->a( n = `demandPopin`    b = abap_true
                 )->tag( `Text`
                     )->a( n = `text` v = `Test Run`
             )->end(
             )->ele( `Column`
-                )->a( n = `width` v = `10rem`
+                )->a( n = `width` v = `8rem`
                 )->tag( `Text`
                     )->a( n = `text` v = `Status` ).
 
@@ -1336,13 +1353,13 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
             )->ele( `items`
                 )->tag( `SegmentedButtonItem`
                     )->a( n = `key`  v = z2ui5_cl_asc_transfer=>cs_mode-insert_new
-                    )->a( n = `text` v = `Insert new`
+                    )->a( n = `text` v = `Insert`
                 )->tag( `SegmentedButtonItem`
                     )->a( n = `key`  v = z2ui5_cl_asc_transfer=>cs_mode-upsert
-                    )->a( n = `text` v = `Insert + update`
+                    )->a( n = `text` v = `Update`
                 )->tag( `SegmentedButtonItem`
                     )->a( n = `key`  v = z2ui5_cl_asc_transfer=>cs_mode-replace_all
-                    )->a( n = `text` v = `Replace all` ).
+                    )->a( n = `text` v = `Replace` ).
         cells->ele( `VBox`
             )->tag( `Text`
                 )->a( n = `text` v = `{RESULT}`

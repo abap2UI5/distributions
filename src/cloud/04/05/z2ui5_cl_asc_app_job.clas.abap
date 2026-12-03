@@ -438,8 +438,11 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
     mv_check_authorized = z2ui5_cl_asc_auth=>check( z2ui5_if_asc_auth=>cs_action-job_display ).
 
     ls_variant-handle01 = `ZASC_JOB`.
+    " the Name column of the select-options: a label, the field under it
     mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data( val       = ls_sel
-                                                          s_variant = ls_variant ).
+                                                          s_variant = ls_variant
+                                                          t_label   = VALUE #( ( name = `JOBNAME` label = `Job Name` )
+                                                                                ( name = `USER`    label = `User` ) ) ).
     mo_filter->ms_result-tab_name = `Jobs`.
 
     " the defaults of SM37: the own jobs of today, every status but scheduled
@@ -857,7 +860,9 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
                 )->a( n = `text` v = `Repeats`
         )->end(
         )->ele( `Column`
-            )->a( n = `width` v = `7rem`
+            )->a( n = `width`          v = `7rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Status`
         )->end(
@@ -968,24 +973,36 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
               )->a( n = `text`     v = `Cancelled`
               )->a( n = `selected` v = client->_bind( ms_status-cancelled ) ).
 
+      " a label and its pickers wrap together on a narrow page
       content->ele( `HBox`
           )->a( n = `alignItems` v = `Center`
-          )->tag( `Label`
-              )->a( n = `text`  v = `Start from`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_from )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
-          )->tag( `Label`
-              )->a( n = `text`  v = `To`
-              )->a( n = `class` v = `sapUiTinyMarginEnd`
-          )->tag( `DatePicker`
-              )->a( n = `value`       v = client->_bind( mv_date_to )
-              )->a( n = `valueFormat` v = `yyyyMMdd`
-              )->a( n = `width`       v = `12rem`
-              )->a( n = `class`       v = `sapUiSmallMarginEnd`
+          )->a( n = `wrap`       v = `Wrap`
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `Start from`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_from )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->a( n = `wrap`       v = `Wrap`
+              )->tag( `Label`
+                  )->a( n = `text`  v = `To`
+                  )->a( n = `class` v = `sapUiTinyMarginEnd`
+              )->tag( `DatePicker`
+                  )->a( n = `value`         v = client->_bind( mv_date_to )
+                  )->a( n = `valueFormat`   v = `yyyyMMdd`
+                  )->a( n = `displayFormat` v = `medium`
+                  )->a( n = `width`         v = `12rem`
+                  )->a( n = `class`         v = `sapUiSmallMarginEnd`
+          )->end(
           )->tag( `Button`
               )->a( n = `text`  v = `Search`
               )->a( n = `icon`  v = `sap-icon://search`
@@ -1003,8 +1020,14 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
       INSERT `${JOBNAME}` INTO TABLE lt_arg.
       INSERT `${JOBCOUNT}` INTO TABLE lt_arg.
 
+      " the hint in a text of its own, which wraps - in the header of the
+      " list it was cut on a phone
+      content->tag( `Text`
+          )->a( n = `text`  v = `Choose a job for its job log.`
+          )->a( n = `class` v = `sapUiSmallMarginTop` ).
+
       list = content->ele( `Table`
-          )->a( n = `headerText` v = `Jobs - choose one for its job log`
+          )->a( n = `headerText` v = `Jobs`
           )->a( n = `noDataText` v = `No jobs - choose a selection and press Search`
           )->a( n = `growing`    b = abap_true
           )->a( n = `items`      v = client->_bind( mt_row ) ).
@@ -1015,7 +1038,9 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
                   )->a( n = `text` v = `Job`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `7rem`
+              )->a( n = `width`          v = `7rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Status`
           )->end(

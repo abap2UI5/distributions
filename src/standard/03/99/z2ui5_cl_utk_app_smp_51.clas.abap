@@ -2,6 +2,8 @@
 "! table T100 inline in the page, the rows read with a dynamic WHERE. T100
 "! is a table of Standard ABAP: where it is not there or may not be used
 "! (ABAP Cloud) the page shows the error text instead of the selection.
+"! The Name column shows the text of each field's data element, the
+"! technical name under it.
 CLASS z2ui5_cl_utk_app_smp_51 DEFINITION PUBLIC.
 
   PUBLIC SECTION.

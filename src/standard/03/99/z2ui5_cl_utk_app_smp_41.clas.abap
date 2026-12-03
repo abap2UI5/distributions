@@ -1,10 +1,11 @@
 "! Sample: a table with a layout and the cell controls of the layouts - a
 "! column typed with one of the structures z2ui5_utk_s_* is drawn as that
 "! control: icon, generic tag, progress indicator, radial micro chart and
-"! status indicator to look at, input, switch and button to work with. The
-"! input is bound to the row, the switch and the button raise the event
-"! named in the row (CHANGE / PRESS) with its argument (CHANGE_VALUE /
-"! PRESS_VALUE). A click on a column header sorts (i_col_sort).
+"! status indicator, object status, object number and object identifier
+"! to look at, input, switch, button and link to work with. The input is
+"! bound to the row, the switch, the button, the link and the title of the
+"! object identifier raise the event named in the row (CHANGE / PRESS) with
+"! its argument (CHANGE_VALUE / PRESS_VALUE). A click on a column header sorts (i_col_sort).
 "! The check boxes above the table switch the other options of
 "! xml_build_table( ) on and off, one each - render_main( ) has the call:
 "! a selection bound to the rows (i_sel_mode, i_sel_bind_to), a colour per
@@ -38,6 +39,10 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         remark            TYPE z2ui5_utk_s_input,
         active            TYPE z2ui5_utk_s_switch,
         action            TYPE z2ui5_utk_s_button,
+        status            TYPE z2ui5_utk_s_objstatus,
+        amount            TYPE z2ui5_utk_s_objnumber,
+        object            TYPE z2ui5_utk_s_objident,
+        details           TYPE z2ui5_utk_s_link,
         light             TYPE ty_s_light,
         "! the colour key of the row - i_row_color writes it to the DOM
         color             TYPE string,
@@ -111,6 +116,11 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
         IF sy-subrc = 0.
           client->message_toast_display( |{ ls_row-names }: remark "{ ls_row-remark-value }", active "{ ls_row-active-state }"| ).
         ENDIF.
+
+      WHEN 'ROW_LINK'.
+        " the link and the title of the object identifier: PRESS and
+        " PRESS_VALUE, as the button
+        client->message_toast_display( |Details of { client->get_event_arg( ) }| ).
 
       WHEN 'ROW_SWITCH'.
         " the switch of a row: CHANGE and CHANGE_VALUE
@@ -307,7 +317,9 @@ mo_layout->sort( data = temp7 ).
 
   METHOD row.
     DATA temp2 TYPE string.
-    DATA temp3 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_light-color.
+    DATA temp3 TYPE string.
+    DATA temp4 TYPE string.
+    DATA temp5 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_light-color.
     DATA temp10 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_tab-color.
 
     result-names             = name.
@@ -357,19 +369,49 @@ mo_layout->sort( data = temp7 ).
     result-action-icon = 'sap-icon://detail-view'.
     result-action-press = 'ROW_ACTION'.
     result-action-press_value = name.
+    " an empty STATE is drawn as None
+    CLEAR result-status.
+    CASE state.
+      WHEN `Success`.
+        temp3 = `On track`.
+      WHEN `Warning`.
+        temp3 = `Delayed`.
+      WHEN OTHERS.
+        temp3 = `Blocked`.
+    ENDCASE.
+    result-status-text = temp3.
+    result-status-state = state.
+    CASE state.
+      WHEN `Error`.
+        temp4 = `sap-icon://alert`.
+    ENDCASE.
+    result-status-icon = temp4.
+    CLEAR result-amount.
+    result-amount-number = percent.
+    result-amount-unit = `%`.
+    result-amount-state = state.
+    CLEAR result-object.
+    result-object-title = name.
+    result-object-text = |Object { name }|.
+    result-object-press = 'ROW_LINK'.
+    result-object-press_value = name.
+    CLEAR result-details.
+    result-details-text = 'Details'.
+    result-details-press = 'ROW_LINK'.
+    result-details-press_value = name.
     " the structure of the app, drawn as an icon: SRC, SIZE and COLOR
     CLEAR result-light.
     result-light-src = `sap-icon://circle-task-2`.
     result-light-size = `1.25rem`.
     CASE state.
       WHEN `Success`.
-        temp3 = `Positive`.
+        temp5 = `Positive`.
       WHEN `Warning`.
-        temp3 = `Critical`.
+        temp5 = `Critical`.
       WHEN OTHERS.
-        temp3 = `Negative`.
+        temp5 = `Negative`.
     ENDCASE.
-    result-light-color = temp3.
+    result-light-color = temp5.
     " the colour key of the row - empty: no colour
     CASE state.
       WHEN `Warning`.

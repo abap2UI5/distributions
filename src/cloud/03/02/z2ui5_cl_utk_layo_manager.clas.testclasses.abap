@@ -1,5 +1,6 @@
 CLASS ltcl_conv DEFINITION DEFERRED.
-CLASS z2ui5_cl_utk_layo_manager DEFINITION LOCAL FRIENDS ltcl_conv.
+CLASS ltcl_columns DEFINITION DEFERRED.
+CLASS z2ui5_cl_utk_layo_manager DEFINITION LOCAL FRIENDS ltcl_conv ltcl_columns.
 
 CLASS ltd_deny_all DEFINITION FINAL FOR TESTING.
   PUBLIC SECTION.
@@ -1397,6 +1398,121 @@ CLASS ltcl_same_layout IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_false( layout( control  = z2ui5_cl_utk_layo_manager=>m_table
                                                handle04 = `4` )->is_same_layout( lo_none ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+" the columns an app passes to factory( ) while no layout is saved - the
+" step of build_default_positions( ) that applies them; factory( ) itself
+" reads the DDIC, which the transpiled runtime does not have
+CLASS ltcl_columns DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS defaults_applied FOR TESTING.
+    METHODS no_exit_without_ddic FOR TESTING.
+
+    METHODS position
+      IMPORTING
+        !fname        TYPE string
+        t_column      TYPE z2ui5_cl_utk_layo_manager=>ty_t_column
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+ENDCLASS.
+
+
+CLASS ltcl_columns IMPLEMENTATION.
+
+  METHOD position.
+
+    DATA pos TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+
+    " as build_default_positions( ) has it before: one of the first ten
+    " columns, labelled with its name
+    pos-fname   = fname.
+    pos-tlabel  = fname.
+    pos-visible = abap_true.
+
+    result = z2ui5_cl_utk_layo_manager=>apply_column( position = pos
+                                                      t_column = t_column ).
+    result-tlabel = z2ui5_cl_utk_layo_manager=>set_text( result ).
+
+  ENDMETHOD.
+
+  METHOD no_exit_without_ddic.
+
+    TYPES:
+      BEGIN OF ty_s_cell,
+        text  TYPE string,
+        state TYPE string,
+      END OF ty_s_cell.
+    DATA cell   TYPE ty_s_cell.
+    DATA local  TYPE c LENGTH 10.
+    DATA layout TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA result TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA descr  TYPE REF TO cl_abap_datadescr.
+
+    layout-fname = `CELL`.
+
+    " a structured column (a cell control) and a local type have no
+    " conversion exit - the position comes back as it is
+    descr ?= cl_abap_typedescr=>describe_by_data( cell ).
+    result = z2ui5_cl_utk_layo_manager=>get_conversion_exit( type   = descr
+                                                             layout = layout ).
+    cl_abap_unit_assert=>assert_equals( exp = layout
+                                        act = result ).
+
+    descr ?= cl_abap_typedescr=>describe_by_data( local ).
+    result = z2ui5_cl_utk_layo_manager=>get_conversion_exit( type   = descr
+                                                             layout = layout ).
+    cl_abap_unit_assert=>assert_equals( exp = layout
+                                        act = result ).
+
+  ENDMETHOD.
+
+  METHOD defaults_applied.
+
+    DATA t_column TYPE z2ui5_cl_utk_layo_manager=>ty_t_column.
+    DATA column   TYPE z2ui5_cl_utk_layo_manager=>ty_s_column.
+    DATA pos      TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+
+    column-fname = `ORDER`.
+    column-text  = `Auftrag`.
+    column-width = `9rem`.
+    INSERT column INTO TABLE t_column.
+    CLEAR column.
+    column-fname  = `GUID`.
+    column-hidden = abap_true.
+    INSERT column INTO TABLE t_column.
+    CLEAR column.
+    column-fname  = `QTY`.
+    column-text   = `Menge`.
+    column-halign = `End`.
+    INSERT column INTO TABLE t_column.
+
+    pos = position( fname = `ORDER` t_column = t_column ).
+    cl_abap_unit_assert=>assert_equals( exp = `Auftrag`
+                                        act = pos-tlabel ).
+    cl_abap_unit_assert=>assert_equals( exp = `9rem`
+                                        act = condense( pos-width ) ).
+    cl_abap_unit_assert=>assert_true( pos-visible ).
+
+    pos = position( fname = `GUID` t_column = t_column ).
+    cl_abap_unit_assert=>assert_false( pos-visible ).
+
+    pos = position( fname = `QTY` t_column = t_column ).
+    cl_abap_unit_assert=>assert_equals( exp = `Menge`
+                                        act = pos-tlabel ).
+    cl_abap_unit_assert=>assert_equals( exp = `End`
+                                        act = condense( pos-halign ) ).
+
+    " a field the app does not name stays as it is
+    pos = position( fname = `OTHER` t_column = t_column ).
+    cl_abap_unit_assert=>assert_equals( exp = `OTHER`
+                                        act = pos-tlabel ).
+    cl_abap_unit_assert=>assert_true( pos-visible ).
 
   ENDMETHOD.
 

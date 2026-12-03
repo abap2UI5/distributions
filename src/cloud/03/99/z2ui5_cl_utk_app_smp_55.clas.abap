@@ -6,7 +6,10 @@
 "! handle of its own, reads the default variant without a popup
 "! (read_default( )) and opens the same filter as a popup
 "! (z2ui5_cl_utk_pop_filter=>factory( )). Go filters the table with
-"! filter_itab( ).
+"! filter_itab( ). The fields of the table have no data element, so the app
+"! passes the labels of the Name column (t_label) - variants and the filter
+"! keep the technical names. texts gives the select-options a title
+"! (and could translate their buttons, range_texts the range popup).
 CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -49,6 +52,11 @@ CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_flight.
 
+    "! what the select-options call the fields of ty_s_flight
+    METHODS labels
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_var_filter=>ty_t_label.
+
     "! mt_flight: the flights the filter lets through
     METHODS select.
 
@@ -72,7 +80,11 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
       mt_flight = flights( ).
       " a filter the app keeps: one line per field of the table, no variants
       mo_filter = z2ui5_cl_utk_var_filter=>factory_by_filter(
-                      z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight ) ).
+                      val     = z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight )
+                      t_label = labels( )
+                      " the title of the select-options; the other texts
+                      " (buttons, columns, range popup) are English here
+                      texts   = VALUE #( title = `Flights` ) ).
       view_display( ).
     ELSEIF client->check_on_nav_back( ).
       " back from a popup: the select-options take the return of the range
@@ -121,7 +133,8 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
 
       WHEN `FILTER_POPUP`.
         " the same filter as a popup - it hands the changed filter back
-        client->nav_app_call( app = z2ui5_cl_utk_pop_filter=>factory( mo_filter->result( )-t_filter )
+        client->nav_app_call( app = z2ui5_cl_utk_pop_filter=>factory( val     = mo_filter->result( )-t_filter
+                                                                      t_label = labels( ) )
                               tag = cs_tag-filter ).
 
     ENDCASE.
@@ -200,6 +213,16 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
                       ( carrid = `SQ` connid = `0002` cityfrom = `Singapore` cityto = `San Francisco` seats = 380 )
                       ( carrid = `SQ` connid = `0015` cityfrom = `San Francisco` cityto = `Singapore` seats = 380 )
                       ( carrid = `JL` connid = `0407` cityfrom = `Tokyo`     cityto = `Frankfurt` seats = 300 ) ).
+
+  ENDMETHOD.
+
+  METHOD labels.
+
+    result = VALUE #( ( name = `CARRID`   label = `Airline` )
+                      ( name = `CONNID`   label = `Flight Number` )
+                      ( name = `CITYFROM` label = `Departure City` )
+                      ( name = `CITYTO`   label = `Arrival City` )
+                      ( name = `SEATS`    label = `Seats` ) ).
 
   ENDMETHOD.
 
