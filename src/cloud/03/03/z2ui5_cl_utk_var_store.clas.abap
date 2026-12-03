@@ -235,7 +235,7 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         app           TYPE clike
         name          TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_utk_s_var_head.
+        VALUE(result) TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
 
     METHODS refusal
       IMPORTING
@@ -370,7 +370,7 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
     DATA ls_head   TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
     DATA lv_shared TYPE abap_bool.
     DATA lv_user   TYPE string.
-    DATA ls_old    TYPE z2ui5_utk_s_var_head.
+    DATA ls_old    TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
 
     lv_user = user( ).
 
@@ -428,7 +428,7 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
   METHOD delete.
 
-    DATA ls_old TYPE z2ui5_utk_s_var_head.
+    DATA ls_old TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
 
     ls_old = row_read( app  = app
                        name = name ).
@@ -740,7 +740,7 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
   METHOD transport.
 
-    DATA ls_old TYPE z2ui5_utk_s_var_head.
+    DATA ls_old TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
 
     ls_old = row_read( app  = app
                        name = name ).

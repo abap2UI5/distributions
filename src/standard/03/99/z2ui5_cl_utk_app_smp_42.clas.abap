@@ -8,11 +8,11 @@ CLASS z2ui5_cl_utk_app_smp_42 DEFINITION
     TYPES:
       BEGIN OF ty_s_tab,
         names             TYPE string,
-        icon              TYPE z2ui5_utk_s_icon,
-        generictag        TYPE z2ui5_utk_s_generictag,
-        progressindicator TYPE z2ui5_utk_s_progressind,
-        radialmicrochart  TYPE z2ui5_utk_s_radialchart,
-        statusindicator   TYPE z2ui5_utk_s_statusind,
+        icon              TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_icon,
+        generictag        TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_generictag,
+        progressindicator TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_progressind,
+        radialmicrochart  TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_radialchart,
+        statusindicator   TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_statusind,
         selkz             TYPE abap_bool,
       END OF ty_s_tab.
 

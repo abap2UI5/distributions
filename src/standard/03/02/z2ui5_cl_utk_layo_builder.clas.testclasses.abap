@@ -10,11 +10,11 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING.
         matnr    TYPE c LENGTH 18,
         menge    TYPE p LENGTH 13 DECIMALS 3,
         meins    TYPE c LENGTH 3,
-        icon     TYPE z2ui5_utk_s_icon,
-        tag      TYPE z2ui5_utk_s_generictag,
-        progress TYPE z2ui5_utk_s_progressind,
-        radial   TYPE z2ui5_utk_s_radialchart,
-        status   TYPE z2ui5_utk_s_statusind,
+        icon     TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_icon,
+        tag      TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_generictag,
+        progress TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_progressind,
+        radial   TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_radialchart,
+        status   TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_statusind,
         selkz    TYPE abap_bool,
       END OF ty_s_row.
 
@@ -64,17 +64,17 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
     TYPES:
       BEGIN OF ty_s_row,
         matnr      TYPE c LENGTH 18,
-        switch     TYPE z2ui5_utk_s_switch,
-        input      TYPE z2ui5_utk_s_input,
-        button     TYPE z2ui5_utk_s_button,
+        switch     TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_switch,
+        input      TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_input,
+        button     TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_button,
         own_icon   TYPE ty_s_own_icon,
         own_radial TYPE ty_s_own_radial,
-        icon       TYPE z2ui5_utk_s_icon,
+        icon       TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_icon,
         cell_color TYPE ty_s_own_color,
-        status     TYPE z2ui5_utk_s_objstatus,
-        number     TYPE z2ui5_utk_s_objnumber,
-        ident      TYPE z2ui5_utk_s_objident,
-        link       TYPE z2ui5_utk_s_link,
+        status     TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objstatus,
+        number     TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objnumber,
+        ident      TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objident,
+        link       TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_link,
         own_button TYPE ty_s_own_button,
       END OF ty_s_row.
 
@@ -391,7 +391,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_icon( i_client = client
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
     temp15-fname = `ICON`.
-    temp15-rollname = `Z2UI5_UTK_S_ICON`.
+    temp15-rollname = `TY_S_CELL_ICON`.
     temp15-visible = abap_true.
     temp15-tlabel = `Icon`.
 
@@ -403,22 +403,22 @@ z2ui5_cl_utk_layo_builder=>xml_build_icon( i_client = client
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
     temp15-fname = `TAG`.
-    temp15-rollname = `Z2UI5_UTK_S_GENERICTAG`.
+    temp15-rollname = `TY_S_CELL_GENERICTAG`.
     temp15-tlabel = `Tag`.
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
     temp15-fname = `PROGRESS`.
-    temp15-rollname = `Z2UI5_UTK_S_PROGRESSIND`.
+    temp15-rollname = `TY_S_CELL_PROGRESSIND`.
     temp15-tlabel = `Progress`.
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
     temp15-fname = `RADIAL`.
-    temp15-rollname = `Z2UI5_UTK_S_RADIALCHART`.
+    temp15-rollname = `TY_S_CELL_RADIALCHART`.
     temp15-tlabel = `Radial`.
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
     temp15-fname = `STATUS`.
-    temp15-rollname = `Z2UI5_UTK_S_STATUSIND`.
+    temp15-rollname = `TY_S_CELL_STATUSIND`.
     temp15-tlabel = `Status`.
     INSERT temp15 INTO TABLE temp14.
     CLEAR temp15.
@@ -521,17 +521,17 @@ DATA temp12 LIKE LINE OF temp11.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `SWITCH`.
-    temp21-rollname = `Z2UI5_UTK_S_SWITCH`.
+    temp21-rollname = `TY_S_CELL_SWITCH`.
     temp21-tlabel = `Switch`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `INPUT`.
-    temp21-rollname = `Z2UI5_UTK_S_INPUT`.
+    temp21-rollname = `TY_S_CELL_INPUT`.
     temp21-tlabel = `Input`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `BUTTON`.
-    temp21-rollname = `Z2UI5_UTK_S_BUTTON`.
+    temp21-rollname = `TY_S_CELL_BUTTON`.
     temp21-tlabel = `Button`.
 
     CLEAR temp9.
@@ -552,27 +552,27 @@ DATA temp12 LIKE LINE OF temp11.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `ICON`.
-    temp21-rollname = `Z2UI5_UTK_S_ICON`.
+    temp21-rollname = `TY_S_CELL_ICON`.
     temp21-tlabel = `Icon`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `STATUS`.
-    temp21-rollname = `Z2UI5_UTK_S_OBJSTATUS`.
+    temp21-rollname = `TY_S_CELL_OBJSTATUS`.
     temp21-tlabel = `Status`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `NUMBER`.
-    temp21-rollname = `Z2UI5_UTK_S_OBJNUMBER`.
+    temp21-rollname = `TY_S_CELL_OBJNUMBER`.
     temp21-tlabel = `Number`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `IDENT`.
-    temp21-rollname = `Z2UI5_UTK_S_OBJIDENT`.
+    temp21-rollname = `TY_S_CELL_OBJIDENT`.
     temp21-tlabel = `Identifier`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
     temp21-fname = `LINK`.
-    temp21-rollname = `Z2UI5_UTK_S_LINK`.
+    temp21-rollname = `TY_S_CELL_LINK`.
     temp21-tlabel = `Link`.
     INSERT temp21 INTO TABLE temp20.
     CLEAR temp21.
@@ -632,7 +632,14 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
     DATA temp24 LIKE LINE OF temp23.
     DATA t_cell_control LIKE temp23.
 
-    " the built-in patterns
+    " the built-in patterns - the types of the class, an app's own type of
+    " such a name and the names of the former structures
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `TY_S_CELL_ICON` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-radial_chart
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `ty_s_cell_radialchart` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_status
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `TY_MY_CELL_OBJSTATUS` ) ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon
                                         act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_ICON` ) ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-switch
@@ -648,7 +655,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
     temp24-rollname = `/ABC/S_SWITCH`.
     temp24-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-switch.
     INSERT temp24 INTO TABLE temp23.
-    temp24-rollname = `Z2UI5_UTK_S_ICON`.
+    temp24-rollname = `TY_S_CELL_ICON`.
     temp24-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-text.
     INSERT temp24 INTO TABLE temp23.
 
@@ -660,7 +667,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
                                                   t_cell_control = t_cell_control ) ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-text
                                         act = z2ui5_cl_utk_layo_builder=>cell_control(
-                                                  rollname       = `Z2UI5_UTK_S_ICON`
+                                                  rollname       = `TY_S_CELL_ICON`
                                                   t_cell_control = t_cell_control ) ).
 
   ENDMETHOD.

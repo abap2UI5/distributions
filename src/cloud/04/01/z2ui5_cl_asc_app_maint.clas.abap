@@ -285,7 +285,7 @@ CLASS z2ui5_cl_asc_app_maint DEFINITION
       IMPORTING
         !table TYPE STANDARD TABLE.
 
-    "! The rows of the table as in the database now, past the table buffer,
+    "! The rows of the table (a buffered table answers from its buffer),
     "! into a table of the type of mt_table
     "! the rows in the database - of the WHERE clause where_clause, every
     "! row without one
@@ -1114,14 +1114,12 @@ DATA key_set     TYPE temp11.
 
         ASSIGN mt_table->* TO <table>.
 
-        " past the table buffer, as the check before the save reads it -
         " the rows of the selection
         SELECT *
           FROM (mv_table)
           WHERE (mv_where)
           ORDER BY PRIMARY KEY
-          INTO CORRESPONDING FIELDS OF TABLE @<table>
-          BYPASSING BUFFER.
+          INTO CORRESPONDING FIELDS OF TABLE @<table>.
 
         SORT <table>.
 
@@ -1218,16 +1216,12 @@ DATA key_set     TYPE temp11.
     CREATE DATA result LIKE <tab>.
     ASSIGN result->* TO <db>.
 
-    " past the table buffer: a buffered table may answer with the state of
-    " before another server's change, and the save compares with the
-    " database
     TRY.
         SELECT *
           FROM (mv_table)
           WHERE (where_clause)
           ORDER BY PRIMARY KEY
-          INTO CORRESPONDING FIELDS OF TABLE @<db>
-          BYPASSING BUFFER.
+          INTO CORRESPONDING FIELDS OF TABLE @<db>.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.

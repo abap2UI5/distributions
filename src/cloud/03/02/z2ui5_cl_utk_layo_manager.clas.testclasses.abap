@@ -95,7 +95,7 @@ CLASS ltcl_copy IMPLEMENTATION.
 
     TYPES temp5 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
 DATA heads     TYPE temp5.
-    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_cl_utk_layo_db=>ty_s_position WITH DEFAULT KEY.
 DATA positions TYPE temp6.
     DATA temp1 LIKE heads.
     DATA temp2 LIKE LINE OF temp1.
@@ -351,11 +351,11 @@ DATA heads TYPE temp9.
     FIELD-SYMBOLS <temp5> LIKE LINE OF heads.
     DATA temp6 LIKE sy-tabix.
     DATA db_head TYPE z2ui5_utk1.
-    TYPES temp10 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    TYPES temp10 TYPE STANDARD TABLE OF z2ui5_cl_utk_layo_db=>ty_s_position WITH DEFAULT KEY.
 DATA db_positions TYPE temp10.
     DATA position LIKE LINE OF db_positions.
     DATA source_handle03 TYPE z2ui5_utk1-handle03.
-    TYPES temp11 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    TYPES temp11 TYPE STANDARD TABLE OF z2ui5_cl_utk_layo_db=>ty_s_position WITH DEFAULT KEY.
 DATA source_positions TYPE temp11.
     CLEAR temp14.
 
@@ -1148,7 +1148,7 @@ result->set_data( temp48 ).
   METHOD opened_layout_keeps_type.
 
     DATA head      TYPE z2ui5_utk1.
-    TYPES temp13 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    TYPES temp13 TYPE STANDARD TABLE OF z2ui5_cl_utk_layo_db=>ty_s_position WITH DEFAULT KEY.
 DATA positions TYPE temp13.
     DATA temp75 LIKE positions.
     DATA temp76 LIKE LINE OF temp75.
@@ -1221,7 +1221,7 @@ DATA positions TYPE temp13.
   METHOD opened_layout_own_sub_cols.
 
     DATA head      TYPE z2ui5_utk1.
-    TYPES temp14 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    TYPES temp14 TYPE STANDARD TABLE OF z2ui5_cl_utk_layo_db=>ty_s_position WITH DEFAULT KEY.
 DATA positions TYPE temp14.
     DATA temp77 LIKE positions.
     DATA temp78 LIKE LINE OF temp77.

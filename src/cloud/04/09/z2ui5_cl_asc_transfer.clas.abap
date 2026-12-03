@@ -1575,16 +1575,13 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     ENDIF.
     ASSIGN result->* TO <rows>.
 
-    " past the table buffer: what is exported, compared and backed up is
-    " what the database holds
     TRY.
         SELECT *
           FROM (lv_tabname)
           WHERE (lv_where)
           ORDER BY PRIMARY KEY
           INTO TABLE @<rows>
-          UP TO @max_rows ROWS
-          BYPASSING BUFFER.
+          UP TO @max_rows ROWS.
       CATCH cx_root INTO lx_error.
         raise( |{ lv_tabname } cannot be read: { lx_error->get_text( ) }| ).
     ENDTRY.

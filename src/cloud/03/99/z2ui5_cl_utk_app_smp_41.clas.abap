@@ -1,5 +1,6 @@
 "! Sample: a table with a layout and the cell controls of the layouts - a
-"! column typed with one of the structures z2ui5_utk_s_* is drawn as that
+"! column typed with one of the types ty_s_cell_* of
+"! z2ui5_cl_utk_layo_builder is drawn as that
 "! control: icon, generic tag, progress indicator, radial micro chart and
 "! status indicator, object status, object number and object identifier
 "! to look at, input, switch, button and link to work with. The input is
@@ -31,18 +32,18 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
     TYPES:
       BEGIN OF ty_s_tab,
         names             TYPE string,
-        icon              TYPE z2ui5_utk_s_icon,
-        generictag        TYPE z2ui5_utk_s_generictag,
-        progressindicator TYPE z2ui5_utk_s_progressind,
-        radialmicrochart  TYPE z2ui5_utk_s_radialchart,
-        statusindicator   TYPE z2ui5_utk_s_statusind,
-        remark            TYPE z2ui5_utk_s_input,
-        active            TYPE z2ui5_utk_s_switch,
-        action            TYPE z2ui5_utk_s_button,
-        status            TYPE z2ui5_utk_s_objstatus,
-        amount            TYPE z2ui5_utk_s_objnumber,
-        object            TYPE z2ui5_utk_s_objident,
-        details           TYPE z2ui5_utk_s_link,
+        icon              TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_icon,
+        generictag        TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_generictag,
+        progressindicator TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_progressind,
+        radialmicrochart  TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_radialchart,
+        statusindicator   TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_statusind,
+        remark            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_input,
+        active            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_switch,
+        action            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_button,
+        status            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objstatus,
+        amount            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objnumber,
+        object            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objident,
+        details           TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_link,
         light             TYPE ty_s_light,
         "! the colour key of the row - i_row_color writes it to the DOM
         color             TYPE string,

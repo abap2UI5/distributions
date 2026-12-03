@@ -3,31 +3,31 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
-    TYPES ty_s_db TYPE z2ui5_utk_s_var_head.
-    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_utk_s_var_head WITH DEFAULT KEY.
+    TYPES ty_s_db TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
+    TYPES ty_t_db TYPE STANDARD TABLE OF ty_s_db WITH DEFAULT KEY.
 
     CLASS-METHODS db_read_default
       IMPORTING
-        s_info        TYPE z2ui5_utk_s_var_head
+        s_info        TYPE ty_s_db
       RETURNING
         VALUE(result) TYPE ty_s_db.
 
     CLASS-METHODS db_read
       IMPORTING
-        s_info        TYPE z2ui5_utk_s_var_head
+        s_info        TYPE ty_s_db
       RETURNING
         VALUE(result) TYPE ty_t_db.
 
     CLASS-METHODS db_save
       IMPORTING
-        s_info TYPE z2ui5_utk_s_var_head
+        s_info TYPE ty_s_db
         data   TYPE data.
 
     "! abap_true when a variant of the name in s_info exists in its scope -
     "! the same user (or shared) and handles - which db_save( ) replaces
     CLASS-METHODS db_check_exists
       IMPORTING
-        s_info        TYPE z2ui5_utk_s_var_head
+        s_info        TYPE ty_s_db
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -36,7 +36,7 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
     "! a shared variant even to its owner (OWNER of the row)
     CLASS-METHODS db_delete
       IMPORTING
-        uuid          TYPE z2ui5_utk_s_var_head-uuid
+        uuid          TYPE ty_s_db-uuid
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -45,16 +45,16 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
     "! the variants of the handles of s_info - every user's
     CLASS-METHODS scope_read
       IMPORTING
-        s_info        TYPE z2ui5_utk_s_var_head
+        s_info        TYPE ty_s_db
       RETURNING
         VALUE(result) TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
 
     "! the variant of the name in s_info in its scope, initial when none
     CLASS-METHODS get_uuid
       IMPORTING
-        s_info        TYPE z2ui5_utk_s_var_head
+        s_info        TYPE ty_s_db
       RETURNING
-        VALUE(result) TYPE z2ui5_utk_s_var_head-uuid.
+        VALUE(result) TYPE ty_s_db-uuid.
 
 ENDCLASS.
 

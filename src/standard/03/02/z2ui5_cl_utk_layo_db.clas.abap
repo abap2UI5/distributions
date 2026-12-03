@@ -2,7 +2,7 @@
 "! a row per layout or variant - its head (CONTROL, HANDLE01 - 04, LAYOUT
 "! the name, UNAME empty when every user sees it, OWNER, PROTECTED, DEF,
 "! SCREEN_FORMAT, CHANGED_AT) and what it holds in DATA, serialized: the
-"! columns of a layout (lines of Z2UI5_UTK_S_LAYO_POS), the values of a
+"! columns of a layout (lines of ty_s_position), the values of a
 "! variant (CONTROL cv_control_variant); a selection key of
 "! z2ui5_cl_utk_var_sel is a row too (CONTROL cv_control_selection). Every read and write of the table
 "! goes through this class, and so do the two rules all of them share:
@@ -30,8 +30,59 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     TYPES ty_s_head     TYPE z2ui5_utk1.
     TYPES ty_t_head     TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
-    TYPES ty_s_position TYPE z2ui5_utk_s_layo_pos.
-    TYPES ty_t_position TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+    "! a column of a layout - a line of DATA of a layout row
+    TYPES:
+      BEGIN OF ty_s_position,
+        mandt            TYPE c LENGTH 3,
+        guid             TYPE c LENGTH 32,
+        pos_guid         TYPE c LENGTH 32,
+        fname            TYPE c LENGTH 30,
+        rollname         TYPE c LENGTH 30,
+        visible          TYPE xsdboolean,
+        merge            TYPE xsdboolean,
+        halign           TYPE c LENGTH 7,
+        importance       TYPE c LENGTH 7,
+        width            TYPE c LENGTH 10,
+        sequence         TYPE int2,
+        alternative_text TYPE c LENGTH 30,
+        reference_field  TYPE c LENGTH 30,
+        subcolumn        TYPE c LENGTH 255,
+        grid_label_xl    TYPE c LENGTH 2,
+        grid_value_xl    TYPE c LENGTH 2,
+        grid_label_l     TYPE c LENGTH 2,
+        grid_value_l     TYPE c LENGTH 2,
+        grid_label_m     TYPE c LENGTH 2,
+        grid_value_m     TYPE c LENGTH 2,
+        grid_label_s     TYPE c LENGTH 2,
+        grid_value_s     TYPE c LENGTH 2,
+        sorting          TYPE c LENGTH 10,
+        no_convexit      TYPE xsdboolean,
+        sort_seq         TYPE int2,
+        total            TYPE c LENGTH 1,
+        subtotal         TYPE c LENGTH 1,
+      END OF ty_s_position.
+    TYPES ty_t_position TYPE STANDARD TABLE OF ty_s_position WITH DEFAULT KEY.
+
+    "! a selection variant - its head and its values, serialized, in DATA
+    TYPES:
+      BEGIN OF ty_s_variant,
+        mandt      TYPE c LENGTH 3,
+        uuid       TYPE c LENGTH 32,
+        classname  TYPE c LENGTH 32,
+        name       TYPE c LENGTH 40,
+        handle01   TYPE c LENGTH 40,
+        handle02   TYPE c LENGTH 40,
+        handle03   TYPE c LENGTH 40,
+        handle04   TYPE c LENGTH 40,
+        uname      TYPE c LENGTH 12,
+        descr      TYPE c LENGTH 50,
+        check_def  TYPE c LENGTH 1,
+        check_usr  TYPE c LENGTH 1,
+        owner      TYPE c LENGTH 12,
+        protected  TYPE c LENGTH 1,
+        changed_at TYPE timestampl,
+        data       TYPE string,
+      END OF ty_s_variant.
 
     TYPES ty_r_guid    TYPE RANGE OF z2ui5_utk1-guid.
     TYPES ty_r_layout  TYPE RANGE OF z2ui5_utk1-layout.
@@ -144,7 +195,7 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
     "! a selection variant as a row of the table
     CLASS-METHODS head_of_variant
       IMPORTING
-        variant       TYPE z2ui5_utk_s_var_head
+        variant       TYPE ty_s_variant
       RETURNING
         VALUE(result) TYPE ty_s_head.
 
@@ -153,7 +204,7 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
       IMPORTING
         head          TYPE ty_s_head
       RETURNING
-        VALUE(result) TYPE z2ui5_utk_s_var_head.
+        VALUE(result) TYPE ty_s_variant.
 
   PROTECTED SECTION.
   PRIVATE SECTION.

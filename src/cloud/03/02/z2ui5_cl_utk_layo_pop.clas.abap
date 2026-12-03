@@ -167,9 +167,9 @@ DATA t_col          TYPE temp1_bad50ed8a2.
 
     METHODS check_width_unit
       IMPORTING
-        !width        TYPE z2ui5_utk_s_layo_pos-width
+        !width        TYPE z2ui5_cl_utk_layo_db=>ty_s_position-width
       RETURNING
-        VALUE(result) TYPE z2ui5_utk_s_layo_pos-width.
+        VALUE(result) TYPE z2ui5_cl_utk_layo_db=>ty_s_position-width.
 
     METHODS on_event_gridlayout.
     METHODS render_add_gridlayout.

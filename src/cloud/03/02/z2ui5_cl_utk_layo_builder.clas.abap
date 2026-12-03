@@ -11,29 +11,29 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
         " no control
         text         TYPE string VALUE `TEXT`,
         " sap.ui.core.Icon: SRC, ICON_SIZE or SIZE, and COLOR, PRESS,
-        " PRESS_VALUE when the structure has them (z2ui5_utk_s_icon)
+        " PRESS_VALUE when the structure has them (ty_s_cell_icon)
         icon         TYPE string VALUE `ICON`,
-        " sap.suite.ui.microchart.RadialMicroChart (z2ui5_utk_s_radialchart)
+        " sap.suite.ui.microchart.RadialMicroChart (ty_s_cell_radialchart)
         radial_chart TYPE string VALUE `RADIAL_CHART`,
-        " sap.m.ProgressIndicator (z2ui5_utk_s_progressind)
+        " sap.m.ProgressIndicator (ty_s_cell_progressind)
         progress_ind TYPE string VALUE `PROGRESS_IND`,
-        " sap.suite.ui.commons.statusindicator.StatusIndicator (z2ui5_utk_s_statusind)
+        " sap.suite.ui.commons.statusindicator.StatusIndicator (ty_s_cell_statusind)
         status_ind   TYPE string VALUE `STATUS_IND`,
-        " sap.m.GenericTag (z2ui5_utk_s_generictag)
+        " sap.m.GenericTag (ty_s_cell_generictag)
         generic_tag  TYPE string VALUE `GENERIC_TAG`,
-        " sap.m.Switch (z2ui5_utk_s_switch)
+        " sap.m.Switch (ty_s_cell_switch)
         switch       TYPE string VALUE `SWITCH`,
-        " sap.m.Input (z2ui5_utk_s_input)
+        " sap.m.Input (ty_s_cell_input)
         input        TYPE string VALUE `INPUT`,
-        " sap.m.Button (z2ui5_utk_s_button)
+        " sap.m.Button (ty_s_cell_button)
         button       TYPE string VALUE `BUTTON`,
-        " sap.m.ObjectStatus (z2ui5_utk_s_objstatus)
+        " sap.m.ObjectStatus (ty_s_cell_objstatus)
         obj_status   TYPE string VALUE `OBJ_STATUS`,
-        " sap.m.ObjectNumber (z2ui5_utk_s_objnumber)
+        " sap.m.ObjectNumber (ty_s_cell_objnumber)
         obj_number   TYPE string VALUE `OBJ_NUMBER`,
-        " sap.m.ObjectIdentifier (z2ui5_utk_s_objident)
+        " sap.m.ObjectIdentifier (ty_s_cell_objident)
         obj_ident    TYPE string VALUE `OBJ_IDENT`,
-        " sap.m.Link (z2ui5_utk_s_link)
+        " sap.m.Link (ty_s_cell_link)
         link         TYPE string VALUE `LINK`,
       END OF cs_cell_control.
 
@@ -42,16 +42,110 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
       "! the column - its data element, or for a structured column its
       "! structure type. rollname is a pattern (CP, e.g. `ZMY_S_ICON` or
       "! `ZMY_*_SWITCH`), control one of cs_cell_control. The entries an app
-      "! passes come first, in their order; behind them the built-in ones:
-      "! `*_UTK_S_ICON`, `*_UTK_S_RADIALCHART`, `*_UTK_S_PROGRESSIND`,
-      "! `*_UTK_S_STATUSIND`, `*_UTK_S_GENERICTAG`, `*_UTK_S_SWITCH`,
-      "! `*_UTK_S_INPUT`, `*_UTK_S_BUTTON`, `*_UTK_S_OBJSTATUS`,
-      "! `*_UTK_S_OBJNUMBER`, `*_UTK_S_OBJIDENT`, `*_UTK_S_LINK`
+      "! passes come first, in their order; behind them the built-in ones, by
+      "! the end of the type name: `*_CELL_<kind>` - the types ty_s_cell_*
+      "! of this class, or an app's own type of such a name - and
+      "! `*_UTK_S_<kind>` (a structure of an app, or a column of a layout
+      "! saved with the former DDIC structures). kind is ICON, RADIALCHART,
+      "! PROGRESSIND, STATUSIND, GENERICTAG, SWITCH, INPUT, BUTTON,
+      "! OBJSTATUS, OBJNUMBER, OBJIDENT or LINK
       BEGIN OF ty_s_cell_control,
         rollname TYPE string,
         control  TYPE string,
       END OF ty_s_cell_control.
     TYPES ty_t_cell_control TYPE STANDARD TABLE OF ty_s_cell_control WITH DEFAULT KEY.
+
+    " the cell structures: a component of a table typed with one of them is
+    " drawn as the control (cell_control( ) by the end of the type name)
+    TYPES:
+      "! sap.ui.core.Icon
+      BEGIN OF ty_s_cell_icon,
+        src       TYPE string,
+        icon_size TYPE string,
+      END OF ty_s_cell_icon,
+      "! sap.suite.ui.microchart.RadialMicroChart
+      BEGIN OF ty_s_cell_radialchart,
+        hideonnodata          TYPE abap_bool,
+        percentage            TYPE i,
+        radialmicrochart_size TYPE string,
+        valuecolor            TYPE string,
+      END OF ty_s_cell_radialchart,
+      "! sap.m.ProgressIndicator
+      BEGIN OF ty_s_cell_progressind,
+        displayvalue TYPE string,
+        percentvalue TYPE string,
+        showvalue    TYPE abap_bool,
+        state        TYPE string,
+        visible      TYPE abap_bool,
+      END OF ty_s_cell_progressind,
+      "! sap.suite.ui.commons.statusindicator.StatusIndicator
+      BEGIN OF ty_s_cell_statusind,
+        value                TYPE i,
+        class                TYPE string,
+        fillcolor_error      TYPE i,
+        fillcolor_critical   TYPE i,
+        fillcolor_good       TYPE i,
+        shapeid              TYPE string,
+        statusindicator_size TYPE string,
+        visible              TYPE abap_bool,
+      END OF ty_s_cell_statusind,
+      "! sap.m.GenericTag
+      BEGIN OF ty_s_cell_generictag,
+        text   TYPE string,
+        status TYPE string,
+        design TYPE string,
+      END OF ty_s_cell_generictag,
+      "! sap.m.Switch
+      BEGIN OF ty_s_cell_switch,
+        state         TYPE abap_bool,
+        customtexton  TYPE string,
+        customtextoff TYPE string,
+        enabled       TYPE abap_bool,
+        type          TYPE string,
+        change        TYPE string,
+        change_value  TYPE string,
+      END OF ty_s_cell_switch,
+      "! sap.m.Input
+      BEGIN OF ty_s_cell_input,
+        value       TYPE string,
+        placeholder TYPE string,
+        enabled     TYPE abap_bool,
+        editable    TYPE abap_bool,
+        visible     TYPE abap_bool,
+      END OF ty_s_cell_input,
+      "! sap.m.Button
+      BEGIN OF ty_s_cell_button,
+        text        TYPE string,
+        icon        TYPE string,
+        type        TYPE string,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_cell_button,
+      "! sap.m.ObjectStatus
+      BEGIN OF ty_s_cell_objstatus,
+        text  TYPE string,
+        state TYPE string,
+        icon  TYPE string,
+      END OF ty_s_cell_objstatus,
+      "! sap.m.ObjectNumber
+      BEGIN OF ty_s_cell_objnumber,
+        number TYPE string,
+        unit   TYPE string,
+        state  TYPE string,
+      END OF ty_s_cell_objnumber,
+      "! sap.m.ObjectIdentifier
+      BEGIN OF ty_s_cell_objident,
+        title       TYPE string,
+        text        TYPE string,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_cell_objident,
+      "! sap.m.Link
+      BEGIN OF ty_s_cell_link,
+        text        TYPE string,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_cell_link.
 
     "! the event of a column header clicked with i_col_sort - the arguments
     "! are the guid of the layout and the name of the column; handled by
@@ -495,6 +589,7 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
         DATA hbox TYPE REF TO z2ui5_cl_ui5_view_builder.
         DATA input TYPE REF TO z2ui5_cl_ui5_view_builder.
         FIELD-SYMBOLS <ref_value> TYPE any.
+      DATA lv_control TYPE string.
         DATA ref_input TYPE REF TO z2ui5_cl_ui5_view_builder.
 
     z2ui5_cl_utk_layo_pop=>render_layout_function( client = i_client
@@ -554,11 +649,12 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
 
       " the controls of a field, each in a box that carries the visibility
       " and the span of the value
-      IF    layout->rollname CP `*_UTK_S_ICON`
-         OR layout->rollname CP `*_UTK_S_PROGRESSIND`
-         OR layout->rollname CP `*_UTK_S_GENERICTAG`
-         OR layout->rollname CP `*_UTK_S_STATUSIND`
-         OR layout->rollname CP `*_UTK_S_RADIALCHART`.
+      lv_control = cell_control( layout->rollname ).
+      IF    lv_control = cs_cell_control-icon
+         OR lv_control = cs_cell_control-progress_ind
+         OR lv_control = cs_cell_control-generic_tag
+         OR lv_control = cs_cell_control-status_ind
+         OR lv_control = cs_cell_control-radial_chart.
 
 
         hbox = form->ele( `HBox`
@@ -570,22 +666,22 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
         set_layout_for_element( i_xml = hbox
                                 span  = grid_layout-value ).
 
-        IF layout->rollname CP `*_UTK_S_ICON`.
+        IF lv_control = cs_cell_control-icon.
           xml_build_icon( i_layout = layout
                           i_data   = i_data
                           i_client = i_client
                           i_xml    = hbox ).
-        ELSEIF layout->rollname CP `*_UTK_S_PROGRESSIND`.
+        ELSEIF lv_control = cs_cell_control-progress_ind.
           xml_build_progress_indicator( i_layout = layout
                                         i_data   = i_data
                                         i_client = i_client
                                         i_xml    = hbox ).
-        ELSEIF layout->rollname CP `*_UTK_S_GENERICTAG`.
+        ELSEIF lv_control = cs_cell_control-generic_tag.
           xml_build_generic_tag( i_layout = layout
                                  i_data   = i_data
                                  i_client = i_client
                                  i_xml    = hbox ).
-        ELSEIF layout->rollname CP `*_UTK_S_STATUSIND`.
+        ELSEIF lv_control = cs_cell_control-status_ind.
           xml_build_status_indicator( i_data   = i_data
                                       i_client = i_client
                                       i_layout = layout
@@ -1089,33 +1185,25 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
 
-    IF rollname CP `*_UTK_S_ICON`.
-      result = cs_cell_control-icon.
-    ELSEIF rollname CP `*_UTK_S_RADIALCHART`.
-      result = cs_cell_control-radial_chart.
-    ELSEIF rollname CP `*_UTK_S_PROGRESSIND`.
-      result = cs_cell_control-progress_ind.
-    ELSEIF rollname CP `*_UTK_S_STATUSIND`.
-      result = cs_cell_control-status_ind.
-    ELSEIF rollname CP `*_UTK_S_GENERICTAG`.
-      result = cs_cell_control-generic_tag.
-    ELSEIF rollname CP `*_UTK_S_SWITCH`.
-      result = cs_cell_control-switch.
-    ELSEIF rollname CP `*_UTK_S_INPUT`.
-      result = cs_cell_control-input.
-    ELSEIF rollname CP `*_UTK_S_BUTTON`.
-      result = cs_cell_control-button.
-    ELSEIF rollname CP `*_UTK_S_OBJSTATUS`.
-      result = cs_cell_control-obj_status.
-    ELSEIF rollname CP `*_UTK_S_OBJNUMBER`.
-      result = cs_cell_control-obj_number.
-    ELSEIF rollname CP `*_UTK_S_OBJIDENT`.
-      result = cs_cell_control-obj_ident.
-    ELSEIF rollname CP `*_UTK_S_LINK`.
-      result = cs_cell_control-link.
-    ELSE.
-      result = cs_cell_control-text.
-    ENDIF.
+    " the type name ends in _CELL_<kind> (ty_s_cell_* of this class) or in
+    " _UTK_S_<kind> (a structure of an app, a column of an older layout)
+    DATA(lv_name) = to_upper( rollname ).
+    DATA(lt_kind) = VALUE string_table( ( `ICON` ) ( `RADIALCHART` ) ( `PROGRESSIND` ) ( `STATUSIND` )
+                                        ( `GENERICTAG` ) ( `SWITCH` ) ( `INPUT` ) ( `BUTTON` )
+                                        ( `OBJSTATUS` ) ( `OBJNUMBER` ) ( `OBJIDENT` ) ( `LINK` ) ).
+    DATA(lt_control) = VALUE string_table( ( cs_cell_control-icon ) ( cs_cell_control-radial_chart )
+                                           ( cs_cell_control-progress_ind ) ( cs_cell_control-status_ind )
+                                           ( cs_cell_control-generic_tag ) ( cs_cell_control-switch )
+                                           ( cs_cell_control-input ) ( cs_cell_control-button )
+                                           ( cs_cell_control-obj_status ) ( cs_cell_control-obj_number )
+                                           ( cs_cell_control-obj_ident ) ( cs_cell_control-link ) ).
+    LOOP AT lt_kind INTO DATA(lv_kind).
+      IF lv_name CP |*_CELL_{ lv_kind }| OR lv_name CP |*_UTK_S_{ lv_kind }|.
+        READ TABLE lt_control INTO result INDEX sy-tabix.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    result = cs_cell_control-text.
 
   ENDMETHOD.
 
@@ -1780,7 +1868,7 @@ FIELD-SYMBOLS <size> TYPE any.
 
       path = z2ui5_cl_ui5_view_builder=>component_path( i_layout->fname ).
 
-      " ICON_SIZE of z2ui5_utk_s_icon, or SIZE; COLOR and the event PRESS /
+      " ICON_SIZE of ty_s_cell_icon, or SIZE; COLOR and the event PRESS /
       " PRESS_VALUE when the structure has them
 
       icon = i_xml->ele( n = `Icon` ns = `core`

@@ -98,7 +98,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD row_of_other.
 
-    DATA ls_db TYPE z2ui5_utk_s_var_head.
+    DATA ls_db TYPE z2ui5_cl_utk_layo_db=>ty_s_variant.
     DATA ls_head TYPE z2ui5_utk1.
 
     ls_db-uuid      = z2ui5_cl_utk_util_context=>uuid_get_c32( ).

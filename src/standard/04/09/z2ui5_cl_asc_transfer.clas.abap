@@ -1574,11 +1574,9 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     ENDIF.
     ASSIGN result->* TO <rows>.
 
-    " past the table buffer: what is exported, compared and backed up is
-    " what the database holds
     TRY.
         SELECT *
-          FROM (lv_tabname) BYPASSING BUFFER UP TO max_rows ROWS INTO TABLE <rows>
+          FROM (lv_tabname) UP TO max_rows ROWS INTO TABLE <rows>
           WHERE (lv_where)
           ORDER BY PRIMARY KEY.
       CATCH cx_root INTO lx_error.

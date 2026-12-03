@@ -99,7 +99,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
 
   METHOD db_read.
 
-    DATA temp1 TYPE z2ui5_utk_s_var_head.
+    DATA temp1 TYPE z2ui5_cl_utk_var_db=>ty_s_db.
     DATA temp2 LIKE LINE OF mt_variant_db.
     DATA lr_var LIKE REF TO temp2.
       DATA temp3 TYPE ty_s_variant_out.
@@ -295,7 +295,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
   METHOD get_selected.
 
     DATA lv_index TYPE i.
-    FIELD-SYMBOLS <ls_db> TYPE z2ui5_utk_s_var_head.
+    FIELD-SYMBOLS <ls_db> TYPE z2ui5_cl_utk_var_db=>ty_s_db.
     " sy-tabix is undefined when no row is selected - only a hit counts
     READ TABLE mt_variant WITH KEY selkz = abap_true TRANSPORTING NO FIELDS.
     IF sy-subrc <> 0.
@@ -324,7 +324,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_default.
-        DATA temp4 TYPE z2ui5_utk_s_var_head.
+        DATA temp4 TYPE z2ui5_cl_utk_var_db=>ty_s_db.
 
     TRY.
 

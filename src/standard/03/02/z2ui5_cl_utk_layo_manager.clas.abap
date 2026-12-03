@@ -61,8 +61,10 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
       END OF ty_s_sub_columns.
     TYPES ty_t_sub_columns TYPE STANDARD TABLE OF ty_s_sub_columns WITH DEFAULT KEY.
 
+    "! a column as z2ui5_cl_utk_layo_db saves it
+    TYPES ty_s_position TYPE z2ui5_cl_utk_layo_db=>ty_s_position.
     TYPES  BEGIN OF ty_s_positions.
-             INCLUDE TYPE z2ui5_utk_s_layo_pos.
+             INCLUDE TYPE ty_s_position.
     TYPES:   tlabel            TYPE string,
              t_sub_col         TYPE ty_t_sub_columns,
              grid_layout       TYPE string,
