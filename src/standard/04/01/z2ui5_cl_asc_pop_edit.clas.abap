@@ -602,18 +602,25 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
 
   METHOD get_fixval.
 
-    DATA comp        TYPE cl_abap_structdescr=>component_table.
-    DATA lt_fixval   TYPE z2ui5_cl_utk_util_context=>ty_t_fix_val.
-    DATA structdescr TYPE REF TO cl_abap_structdescr.
+    DATA comp        TYPE abap_component_tab.
+    " the type of a component, read from a structure of the class
+    DATA:
+      BEGIN OF ls_proto,
+        fixval TYPE z2ui5_cl_utk_util_context=>ty_t_fix_val,
+      END OF ls_proto.
+    DATA lt_proto TYPE abap_component_tab.
+    DATA lr_tab TYPE REF TO data.
+    FIELD-SYMBOLS <proto_tab> TYPE STANDARD TABLE.
 
     FIELD-SYMBOLS <s_fixval> TYPE any.
 
     DATA temp14 LIKE LINE OF mt_dfies.
     DATA dfies LIKE REF TO temp14.
-      DATA temp15 TYPE cl_abap_structdescr=>component_table.
+      DATA temp15 TYPE abap_component_tab.
       DATA temp16 LIKE LINE OF temp15.
-      DATA temp12 TYPE REF TO cl_abap_datadescr.
       FIELD-SYMBOLS <fixval> TYPE any.
+    lt_proto = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( ls_proto ).
+    READ TABLE lt_proto INTO temp16 INDEX 1.
     LOOP AT mt_dfies REFERENCE INTO dfies.
 
 
@@ -621,16 +628,15 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
       temp15 = comp.
 
       temp16-name = dfies->fieldname.
-
-      temp12 ?= cl_abap_datadescr=>describe_by_data( lt_fixval ).
-      temp16-type = temp12.
       INSERT temp16 INTO TABLE temp15.
       comp = temp15.
     ENDLOOP.
 
-    structdescr = cl_abap_structdescr=>create( comp ).
-
-    CREATE DATA ms_fixval TYPE HANDLE structdescr.
+    " a structure with a table of fixed values per field - the line of a
+    " table the util builds from the components
+    lr_tab = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( comp ).
+    ASSIGN lr_tab->* TO <proto_tab>.
+    CREATE DATA ms_fixval LIKE LINE OF <proto_tab>.
 
     LOOP AT mt_dfies REFERENCE INTO dfies.
 
@@ -987,8 +993,6 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
     " Add new empty row
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
         DATA comp TYPE abap_component_tab.
-        DATA new_struct_desc TYPE REF TO cl_abap_structdescr.
-        DATA new_table_desc TYPE REF TO cl_abap_tabledescr.
     FIELD-SYMBOLS <io_table> TYPE data.
       FIELD-SYMBOLS <line> TYPE any.
         FIELD-SYMBOLS <value> TYPE any.
@@ -1016,14 +1020,9 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
 
     TRY.
 
-        new_struct_desc = cl_abap_structdescr=>create( comp ).
-
-
-        new_table_desc = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
-                                                           p_table_kind = cl_abap_tabledescr=>tablekind_std ).
-
-        CREATE DATA result->mt_data     TYPE HANDLE new_table_desc.
-        CREATE DATA result->ms_data_row TYPE HANDLE new_struct_desc.
+        result->mt_data = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( comp ).
+        ASSIGN result->mt_data->* TO <tab>.
+        CREATE DATA result->ms_data_row LIKE LINE OF <tab>.
 
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
@@ -1055,7 +1054,7 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
           " was deleted, and z2ui5_cl_asc_app_maint->on_after_popup then took the new
           " row for one it already had and Save dropped it
           TRY.
-              <value> = cl_system_uuid=>create_uuid_c32_static( ).
+              <value> = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
             CATCH cx_root ##NO_HANDLER.
           ENDTRY.
           result->mv_row_id = <value>.
@@ -1193,7 +1192,7 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
 
       <line> = <row>.
       TRY.
-          <value> = cl_system_uuid=>create_uuid_c32_static( ).
+          <value> = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
         CATCH cx_root ##NO_HANDLER.
       ENDTRY.
       mv_row_id = <value>.

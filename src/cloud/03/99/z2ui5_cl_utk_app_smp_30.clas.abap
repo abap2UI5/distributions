@@ -1,7 +1,8 @@
 "! Sample: z2ui5_cl_utk_pop_job - Execute in Background. On Standard ABAP
 "! the report is scheduled, on ABAP Cloud the application job of the job
-"! template - the popup takes both and uses what the system can run. The
-"! list shows the jobs the popup remembers for the user, with the status
+"! template - the popup takes both and uses what the system can run, the
+"! report with its variant (i_variant), the template with the values of
+"! its parameters (i_params). The list shows the jobs the popup remembers for the user, with the status
 "! z2ui5_cl_utk_util_context=>job_get_status answers.
 CLASS z2ui5_cl_utk_app_smp_30 DEFINITION PUBLIC.
 
@@ -18,8 +19,12 @@ CLASS z2ui5_cl_utk_app_smp_30 DEFINITION PUBLIC.
     TYPES ty_t_job TYPE STANDARD TABLE OF ty_s_job WITH EMPTY KEY.
 
     DATA mv_report   TYPE string.
+    DATA mv_variant  TYPE string.
     DATA mv_template TYPE string.
     DATA mv_job_text TYPE string.
+    "! a parameter of the job template and its value
+    DATA mv_param    TYPE string.
+    DATA mv_value    TYPE string.
     DATA mt_job      TYPE ty_t_job.
 
   PROTECTED SECTION.
@@ -64,15 +69,25 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
 
   METHOD on_event.
 
-    DATA lt_arg TYPE string_table.
+    DATA lt_arg   TYPE string_table.
+    DATA lt_param TYPE z2ui5_cl_utk_util_context=>ty_t_job_param.
 
     CASE client->get( )-event.
 
       WHEN `POPUP`.
-        " the report for Standard ABAP, the job template for ABAP Cloud
+        " i_params: a parameter or select-option of the job template with its
+        " values as range lines - a line without sign and option is I EQ
+        IF mv_param IS NOT INITIAL.
+          lt_param = VALUE #( ( name    = mv_param
+                                t_range = VALUE #( ( low = mv_value ) ) ) ).
+        ENDIF.
+        " the report and its variant for Standard ABAP, the job template
+        " and its parameters for ABAP Cloud
         client->nav_app_call( z2ui5_cl_utk_pop_job=>factory( i_report   = mv_report
+                                                             i_variant  = mv_variant
                                                              i_template = mv_template
-                                                             i_job_text = mv_job_text ) ).
+                                                             i_job_text = mv_job_text
+                                                             i_params   = lt_param ) ).
 
       WHEN `REFRESH`.
         jobs_read( ).
@@ -159,6 +174,11 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
             )->a( n = `value` v = client->_bind( mv_report )
             )->a( n = `width` v = `20rem`
         )->tag( `Label`
+            )->a( n = `text` v = `Variant of the report (Standard ABAP, i_variant)`
+        )->tag( `Input`
+            )->a( n = `value` v = client->_bind( mv_variant )
+            )->a( n = `width` v = `20rem`
+        )->tag( `Label`
             )->a( n = `text` v = `Job template (ABAP Cloud)`
         )->tag( `Input`
             )->a( n = `value` v = client->_bind( mv_template )
@@ -168,6 +188,16 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
         )->tag( `Input`
             )->a( n = `value` v = client->_bind( mv_job_text )
             )->a( n = `width` v = `20rem`
+        )->tag( `Label`
+            )->a( n = `text` v = `Parameter of the template and its value (ABAP Cloud, i_params)`
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( mv_param )
+            )->a( n = `placeholder` v = `P_PLANT`
+            )->a( n = `width`       v = `20rem`
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( mv_value )
+            )->a( n = `placeholder` v = `1000`
+            )->a( n = `width`       v = `20rem`
         )->tag( `Button`
             )->a( n = `text`  v = `Open Popup...`
             )->a( n = `press` v = client->_event( `POPUP` ) ).

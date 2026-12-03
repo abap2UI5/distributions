@@ -1,3 +1,6 @@
+"! Sample: z2ui5_cl_utk_pop_demo_out - the HTML of CL_DEMO_OUTPUT (Standard
+"! ABAP) in a popup, in a popup that fills the screen (i_stretch) and as a
+"! page of its own (i_as_page).
 CLASS z2ui5_cl_utk_app_smp_18 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -8,7 +11,8 @@ CLASS z2ui5_cl_utk_app_smp_18 DEFINITION PUBLIC.
 
     METHODS nav_to_output
       IMPORTING
-        as_page TYPE abap_bool.
+        as_page TYPE abap_bool
+        stretch TYPE abap_bool DEFAULT abap_false.
 
   PRIVATE SECTION.
 ENDCLASS.
@@ -39,12 +43,21 @@ CLASS z2ui5_cl_utk_app_smp_18 IMPLEMENTATION.
           )->a( n = `text` v = `Open in Popup`
           )->a( n = `press` v = client->_event( `POPUP` )
           )->tag( `Button`
+          )->a( n = `text` v = `Open in Stretched Popup`
+          )->a( n = `press` v = client->_event( `STRETCH` )
+          )->tag( `Button`
           )->a( n = `text` v = `Open as Fullscreen App`
           )->a( n = `press` v = client->_event( `FULLSCREEN` ) ).
       client->view_display( view->stringify( ) ).
 
     ELSEIF client->check_on_event( `POPUP` ) IS NOT INITIAL.
       nav_to_output( abap_false ).
+
+    ELSEIF client->check_on_event( `STRETCH` ) IS NOT INITIAL.
+      " i_stretch: the dialog takes the whole screen - for an output wider
+      " than a dialog
+      nav_to_output( as_page = abap_false
+                     stretch = abap_true ).
 
     ELSEIF client->check_on_event( `FULLSCREEN` ) IS NOT INITIAL.
       nav_to_output( abap_true ).
@@ -67,6 +80,7 @@ CLASS z2ui5_cl_utk_app_smp_18 IMPLEMENTATION.
     DATA xml TYPE string.
     DATA output TYPE REF TO object.
     DATA classname TYPE string.
+    DATA lx_error TYPE REF TO cx_root.
     CLEAR temp1.
 
     temp2-carrid = `AA`.
@@ -96,24 +110,33 @@ CLASS z2ui5_cl_utk_app_smp_18 IMPLEMENTATION.
 
 
 
-    classname = `CL_DEMO_OUTPUT`.
-    CALL METHOD (classname)=>(`NEW`)
-      RECEIVING
-        output = output.
-    CALL METHOD output->(`WRITE_TEXT`)
-      EXPORTING
-        text = `The HTML below is produced by the standard SAP class CL_DEMO_OUTPUT` &&
-               ` and rendered inside abap2UI5 - either as a popup or as a fullscreen` &&
-               ` app with a back button. It contains text, table data and XML.`.
-    CALL METHOD output->(`WRITE_DATA`)
-      EXPORTING
-        value = t_carriers.
-    CALL METHOD output->(`WRITE_XML`)
-      EXPORTING
-        xml = xml.
+    " where the class is missing (ABAP Cloud) the sample shows the error
+    " text instead of failing
+    TRY.
+        classname = `CL_DEMO_OUTPUT`.
+        CALL METHOD (classname)=>(`NEW`)
+          RECEIVING
+            output = output.
+        CALL METHOD output->(`WRITE_TEXT`)
+          EXPORTING
+            text = `The HTML below is produced by the standard SAP class CL_DEMO_OUTPUT` &&
+                   ` and rendered inside abap2UI5 - either as a popup or as a fullscreen` &&
+                   ` app with a back button. It contains text, table data and XML.`.
+        CALL METHOD output->(`WRITE_DATA`)
+          EXPORTING
+            value = t_carriers.
+        CALL METHOD output->(`WRITE_XML`)
+          EXPORTING
+            xml = xml.
+      CATCH cx_root INTO lx_error.
+        client->message_box_display( text = lx_error->get_text( )
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
 
     client->nav_app_call( z2ui5_cl_utk_pop_demo_out=>factory(
         i_output  = output
+        i_stretch = stretch
         i_as_page = as_page ) ).
 
   ENDMETHOD.

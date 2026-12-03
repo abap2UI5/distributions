@@ -1138,15 +1138,23 @@ CLASS z2ui5_cl_asc_app_transfer IMPLEMENTATION.
                   )->a( n = `text` v = `Table`
           )->end(
           )->ele( `Column`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Condition`
           )->end(
           )->ele( `Column`
-              )->a( n = `hAlign` v = `End`
+              )->a( n = `width`          v = `6rem`
+              )->a( n = `hAlign`         v = `End`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Rows`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `16rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Table Kind`
           )->end(

@@ -313,15 +313,15 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
         logs     TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header
         more     TYPE abap_bool.
 
-    "! the headers of the logs in BALHDR - Standard ABAP only; raises where
-    "! the table cannot be read (a dynamic SQL error)
+    "! the headers of the logs in BALHDR (the util's bal_get_headers) -
+    "! Standard ABAP only; raises where the table cannot be read
     CLASS-METHODS read_heads
       IMPORTING
         logs          TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header
       RETURNING
         VALUE(result) TYPE ty_t_head.
 
-    "! frees the log memory of the logs read (BAL_GLB_MEMORY_REFRESH) -
+    "! frees the log memory of the logs read (the util's bal_refresh) -
     "! Standard ABAP only; a failure leaves the memory as it is
     CLASS-METHODS free_logs
       IMPORTING
@@ -675,61 +675,35 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
   METHOD read_heads.
 
-    TYPES ty_handle TYPE c LENGTH 22.
-    TYPES:
-      BEGIN OF ty_s_row,
-        log_handle TYPE c LENGTH 22,
-        altcode    TYPE c LENGTH 20,
-        alprog     TYPE c LENGTH 40,
-        almode     TYPE c LENGTH 1,
-        probclass  TYPE c LENGTH 1,
-        msg_cnt_al TYPE i,
-        msg_cnt_a  TYPE i,
-        msg_cnt_e  TYPE i,
-        msg_cnt_w  TYPE i,
-        msg_cnt_i  TYPE i,
-        msg_cnt_s  TYPE i,
-      END OF ty_s_row.
-    DATA lt_key TYPE STANDARD TABLE OF ty_handle WITH EMPTY KEY.
-    DATA lt_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
-    DATA ls_row TYPE ty_s_row.
+    DATA lt_handle TYPE string_table.
     DATA ls_log TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header.
+    DATA lt_count TYPE z2ui5_cl_utk_util_context=>ty_t_bal_header_count.
+    DATA ls_count TYPE z2ui5_cl_utk_util_context=>ty_s_bal_header_count.
     DATA ls_head TYPE ty_s_head.
-    DATA lv_handle TYPE ty_handle.
-    DATA lv_balhdr TYPE string.
 
     LOOP AT logs INTO ls_log.
-      lv_handle = ls_log-log_handle.
-      INSERT lv_handle INTO TABLE lt_key.
+      INSERT ls_log-log_handle INTO TABLE lt_handle.
     ENDLOOP.
-    " FOR ALL ENTRIES of an empty table reads them all
-    IF lt_key IS INITIAL.
+    IF lt_handle IS INITIAL.
       RETURN.
     ENDIF.
 
-    " by name: BALHDR is not released for ABAP Cloud, where the class has
-    " to compile as well - the caller reads it on Standard ABAP only
-    lv_balhdr = `BALHDR`.
-    SELECT log_handle, altcode, alprog, almode, probclass,
-           msg_cnt_al, msg_cnt_a, msg_cnt_e, msg_cnt_w, msg_cnt_i, msg_cnt_s
-      FROM (lv_balhdr)
-      FOR ALL ENTRIES IN @lt_key
-      WHERE log_handle = @lt_key-table_line
-      INTO CORRESPONDING FIELDS OF TABLE @lt_row.
+    " the caller reads the headers on Standard ABAP only
+    lt_count = z2ui5_cl_utk_util_context=>bal_get_headers( lt_handle ).
 
-    LOOP AT lt_row INTO ls_row.
+    LOOP AT lt_count INTO ls_count.
       CLEAR ls_head.
-      ls_head-log_handle = ls_row-log_handle.
-      ls_head-tcode      = ls_row-altcode.
-      ls_head-program    = ls_row-alprog.
-      ls_head-mode       = ls_row-almode.
-      ls_head-probclass  = ls_row-probclass.
-      ls_head-cnt_all    = ls_row-msg_cnt_al.
-      ls_head-cnt_a      = ls_row-msg_cnt_a.
-      ls_head-cnt_e      = ls_row-msg_cnt_e.
-      ls_head-cnt_w      = ls_row-msg_cnt_w.
-      ls_head-cnt_i      = ls_row-msg_cnt_i.
-      ls_head-cnt_s      = ls_row-msg_cnt_s.
+      ls_head-log_handle = ls_count-log_handle.
+      ls_head-tcode      = ls_count-tcode.
+      ls_head-program    = ls_count-program.
+      ls_head-mode       = ls_count-mode.
+      ls_head-probclass  = ls_count-probclass.
+      ls_head-cnt_all    = ls_count-cnt_all.
+      ls_head-cnt_a      = ls_count-cnt_a.
+      ls_head-cnt_e      = ls_count-cnt_e.
+      ls_head-cnt_w      = ls_count-cnt_w.
+      ls_head-cnt_i      = ls_count-cnt_i.
+      ls_head-cnt_s      = ls_count-cnt_s.
       INSERT ls_head INTO TABLE result.
     ENDLOOP.
 
@@ -737,43 +711,9 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
   METHOD free_logs.
 
-    DATA lv_fm TYPE string.
-    DATA lv_handle TYPE string.
-    DATA lr_handles TYPE REF TO data.
-    DATA lr_line TYPE REF TO data.
-    FIELD-SYMBOLS <handles> TYPE ANY TABLE.
-    FIELD-SYMBOLS <handle> TYPE any.
-
-    IF handles IS INITIAL OR z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
-      RETURN.
-    ENDIF.
-
-    " called by name, so the class compiles where the module does not exist
-    TRY.
-        CREATE DATA lr_handles TYPE ('BAL_T_LOGH').
-        ASSIGN lr_handles->* TO <handles>.
-        CREATE DATA lr_line TYPE ('BALLOGHNDL').
-        ASSIGN lr_line->* TO <handle>.
-        LOOP AT handles INTO lv_handle.
-          <handle> = lv_handle.
-          INSERT <handle> INTO TABLE <handles>.
-        ENDLOOP.
-
-        lv_fm = `BAL_GLB_MEMORY_REFRESH`.
-        CALL FUNCTION lv_fm
-          EXPORTING
-            i_refresh_all            = space
-            i_t_logs_to_be_refreshed = <handles>
-          EXCEPTIONS
-            not_authorized           = 1
-            error_message            = 2
-            OTHERS                   = 3.
-        IF sy-subrc <> 0.
-          RETURN.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-        " the memory stays as it is - the run goes on
-    ENDTRY.
+    " never raises, and does nothing on ABAP Cloud - a failure leaves the
+    " memory as it is
+    z2ui5_cl_utk_util_context=>bal_refresh( handles ).
 
   ENDMETHOD.
 
@@ -1597,22 +1537,35 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
       list->ele( `columns`
           )->ele( `Column`
+              )->a( n = `width` v = `7rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Date`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `6rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Time`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `8rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `User`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `12rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Object`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `12rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Subobject`
           )->end(
@@ -1621,8 +1574,11 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
                   )->a( n = `text` v = `External ID`
           )->end(
           )->ele( `Column`
-              )->a( n = `hAlign`  v = `End`
-              )->a( n = `visible` b = lv_counted
+              )->a( n = `width`          v = `6rem`
+              )->a( n = `hAlign`         v = `End`
+              )->a( n = `visible`        b = lv_counted
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Messages` ).
 

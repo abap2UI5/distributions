@@ -763,37 +763,29 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
 
   METHOD find_tables.
 
-    DATA lv_dd02l TYPE string.
-    DATA lt_name TYPE STANDARD TABLE OF ty_s_name_range-low WITH DEFAULT KEY.
-    DATA lv_name TYPE ty_s_name_range-low.
-    DATA lv_text TYPE string.
-    DATA lx_error TYPE REF TO cx_root.
+    DATA lt_name TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA ls_name TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+    DATA ls_range TYPE ty_s_name_range.
 
     IF range IS INITIAL.
       RETURN.
     ENDIF.
+    IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
+      raise( `The dictionary cannot be read: not available on ABAP Cloud` ).
+    ENDIF.
 
-    " by name: DD02L is not released for ABAP Cloud, where the class has to
-    " compile as well
-    lv_dd02l = `DD02L`.
-    TRY.
-        SELECT tabname
-          FROM (lv_dd02l)
-          WHERE tabname  IN @range
-            AND tabclass = 'TRANSP'
-            AND as4local = 'A'
-            AND as4vers  = '0000'
-          ORDER BY tabname
-          INTO TABLE @lt_name
-          UP TO @max_tables ROWS.
-      CATCH cx_root INTO lx_error.
-        raise( |The dictionary cannot be read: { lx_error->get_text( ) }| ).
-    ENDTRY.
-
-    LOOP AT lt_name INTO lv_name.
-      lv_text = lv_name.
-      INSERT lv_text INTO TABLE result.
+    LOOP AT range INTO ls_range.
+      CLEAR ls_name.
+      ls_name-sign   = ls_range-sign.
+      ls_name-option = ls_range-option.
+      ls_name-low    = ls_range-low.
+      ls_name-high   = ls_range-high.
+      INSERT ls_name INTO TABLE lt_name.
     ENDLOOP.
+
+    " the util raises z2ui5_cx_utk_util_error when DD02L cannot be read
+    result = z2ui5_cl_utk_util_context=>ddic_find_tables( t_name   = lt_name
+                                                          max_rows = max_tables ).
 
   ENDMETHOD.
 
@@ -1148,7 +1140,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
           IF <target> IS NOT ASSIGNED.
             CONTINUE.
           ENDIF.
-          ls_column-kind = cl_abap_typedescr=>describe_by_data( <target> )->type_kind.
+          ls_column-kind = z2ui5_cl_utk_util_context=>rtti_get_type_kind( <target> ).
           INSERT ls_column INTO TABLE lt_column.
         ENDLOOP.
         CONTINUE.
@@ -1438,24 +1430,13 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
 
   METHOD get_info.
 
-    TYPES:
-      BEGIN OF ty_s_dd02l,
-        tabclass TYPE c LENGTH 8,
-        contflag TYPE c LENGTH 1,
-        clidep   TYPE c LENGTH 1,
-      END OF ty_s_dd02l.
-
     DATA lv_name TYPE string.
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
     DATA lt_comp TYPE abap_component_tab.
     DATA ls_comp TYPE abap_componentdescr.
     DATA lt_dfies TYPE z2ui5_cl_utk_util_context=>ty_t_dfies.
     DATA ls_dfies TYPE z2ui5_cl_utk_util_context=>ty_s_dfies.
     DATA ls_field TYPE ty_s_field.
-    DATA lv_dd02l TYPE string.
-    DATA ls_dd02l TYPE ty_s_dd02l.
-    DATA lv_tabname TYPE c LENGTH 30.
-    DATA lv_dictionary TYPE abap_bool.
+    DATA ls_ddic TYPE z2ui5_cl_utk_util_context=>ty_s_ddic_table_info.
     FIELD-SYMBOLS <field> TYPE ty_s_field.
 
     lv_name = tabname.
@@ -1465,38 +1446,27 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " type_not_found is a classic exception - the functional call dumps
-    cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = lv_name
-                                         RECEIVING  p_descr_ref    = lo_type
-                                         EXCEPTIONS type_not_found = 1
-                                                    OTHERS         = 2 ).
-    IF sy-subrc <> 0 OR lo_type->kind <> cl_abap_typedescr=>kind_struct.
-      RETURN.
-    ENDIF.
+    " the util raises where there is no type of that name
+    TRY.
+        IF z2ui5_cl_utk_util_context=>rtti_describe_by_name( lv_name )->kind
+            <> z2ui5_cl_utk_util_context=>cv_typedescr_kind_struct.
+          RETURN.
+        ENDIF.
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
 
     " a structure, an append or a view of the dictionary is no table to
-    " read rows from and write rows to. By name: DD02L is not released for
-    " ABAP Cloud, where the class has to compile as well - there, and
-    " wherever it cannot be read, the first SELECT tells
-    lv_dd02l   = `DD02L`.
-    lv_tabname = lv_name.
-    TRY.
-        SELECT SINGLE tabclass, contflag, clidep
-          FROM (lv_dd02l)
-          WHERE tabname  = @lv_tabname
-            AND as4local = 'A'
-            AND as4vers  = '0000'
-          INTO CORRESPONDING FIELDS OF @ls_dd02l.
-        IF sy-subrc = 0.
-          lv_dictionary   = abap_true.
-          result-tabclass = ls_dd02l-tabclass.
-          result-contflag = ls_dd02l-contflag.
-          IF result-tabclass <> `TRANSP` AND result-tabclass <> `POOL` AND result-tabclass <> `CLUSTER`.
-            RETURN.
-          ENDIF.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
+    " read rows from and write rows to. Where the dictionary cannot be read
+    " (ABAP Cloud), the first SELECT tells
+    ls_ddic = z2ui5_cl_utk_util_context=>ddic_get_table_info( lv_name ).
+    IF ls_ddic-found = abap_true.
+      result-tabclass = ls_ddic-tabclass.
+      result-contflag = ls_ddic-contflag.
+      IF result-tabclass <> `TRANSP` AND result-tabclass <> `POOL` AND result-tabclass <> `CLUSTER`.
+        RETURN.
+      ENDIF.
+    ENDIF.
 
     TRY.
         lt_comp  = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( lv_name ).
@@ -1506,7 +1476,7 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     ENDTRY.
 
     LOOP AT lt_comp INTO ls_comp.
-      IF ls_comp-type IS NOT BOUND OR ls_comp-type->kind <> cl_abap_typedescr=>kind_elem.
+      IF ls_comp-type IS NOT BOUND OR ls_comp-type->kind <> z2ui5_cl_utk_util_context=>cv_typedescr_kind_elem.
         CONTINUE.
       ENDIF.
       CLEAR ls_field.
@@ -1533,11 +1503,11 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
     " Where DD02L cannot be read (ABAP Cloud), the field has to tell: the
     " first key field, CLIENT or MANDT, three characters long
     READ TABLE result-fields INDEX 1 ASSIGNING <field>.
-    IF lv_dictionary = abap_true.
-      result-client_dependent = ls_dd02l-clidep.
+    IF ls_ddic-found = abap_true.
+      result-client_dependent = ls_ddic-clidep.
     ELSEIF <field>-is_key = abap_true AND <field>-inttype = `C`
         AND ( <field>-name = `CLIENT` OR <field>-name = `MANDT` )
-        AND <field>-length = 3 * cl_abap_char_utilities=>charsize.
+        AND <field>-length = 3 * z2ui5_cl_utk_util_context=>cv_char_util_charsize.
       result-client_dependent = abap_true.
     ENDIF.
     <field>-is_client = result-client_dependent.
@@ -1548,31 +1518,12 @@ CLASS z2ui5_cl_asc_transfer IMPLEMENTATION.
 
   METHOD get_client.
 
-    TYPES:
-      BEGIN OF ty_s_t000,
-        cccategory TYPE c LENGTH 1,
-        cccoractiv TYPE c LENGTH 1,
-      END OF ty_s_t000.
+    DATA ls_settings TYPE z2ui5_cl_utk_util_context=>ty_s_client_settings.
 
-    DATA lv_t000 TYPE string.
-    DATA lv_where TYPE string.
-    DATA ls_t000 TYPE ty_s_t000.
-
-    " by name: T000 is not released for ABAP Cloud. It is cross-client: its
-    " MANDT is the key to read, not the client handling of the statement
-    lv_t000  = `T000`.
-    lv_where = |MANDT = '{ sy-mandt }'|.
-    TRY.
-        SELECT SINGLE cccategory, cccoractiv
-          FROM (lv_t000)
-          WHERE (lv_where)
-          INTO CORRESPONDING FIELDS OF @ls_t000.
-        IF sy-subrc = 0.
-          result-role          = ls_t000-cccategory.
-          result-change_option = ls_t000-cccoractiv.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
+    " empty where T000 cannot be read (ABAP Cloud)
+    ls_settings = z2ui5_cl_utk_util_context=>sys_get_client_settings( ).
+    result-role          = ls_settings-cccategory.
+    result-change_option = ls_settings-cccoractiv.
 
   ENDMETHOD.
 

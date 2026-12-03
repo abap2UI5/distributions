@@ -3,7 +3,10 @@
 "! the app registers the controls the user may personalize, builds its view
 "! as usual and hands the XML through xml_apply_layout( ) - the settings
 "! button opens the same popup as for a table, the variants are saved to the
-"! same tables.
+"! same tables. The inputs, the action buttons and the list are registered
+"! one by one (register( )), the buttons of the Shortcuts toolbar all at
+"! once from the XML of the view by the prefix of their ids
+"! (register_by_xml( )) - with the label the view carries for each.
 CLASS z2ui5_cl_utk_app_smp_46 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -31,6 +34,10 @@ CLASS z2ui5_cl_utk_app_smp_46 DEFINITION
     METHODS model_init.
     METHODS layout_init.
     METHODS view_display.
+    "! the view as the app builds it - before the layout is applied
+    METHODS view_xml
+      RETURNING
+        VALUE(result) TYPE string.
     METHODS on_event.
     METHODS on_navigated.
 
@@ -119,9 +126,24 @@ CLASS z2ui5_cl_utk_app_smp_46 IMPLEMENTATION.
                          label      = `Notes`
                          label_attr = `headerText` ).
 
+    " every control whose id starts with lnk, from the XML of the view: the
+    " shortcuts - a button added to that toolbar later is registered with
+    " it, its text is the label
+    mo_layout->register_by_xml( xml    = view_xml( )
+                                prefix = `lnk` ).
+
   ENDMETHOD.
 
   METHOD view_display.
+
+    " the layout is applied to the finished XML: hidden controls, order,
+    " labels and widths of the registered ids
+    client->view_display( z2ui5_cl_utk_layo_builder=>xml_apply_layout( i_xml    = view_xml( )
+                                                                         i_layout = mo_layout ) ).
+
+  ENDMETHOD.
+
+  METHOD view_xml.
 
     DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA header TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -193,6 +215,27 @@ CLASS z2ui5_cl_utk_app_smp_46 IMPLEMENTATION.
         )->a( n = `text`  v = `Reset`
         )->a( n = `press` v = client->_event( `RESET` ) ).
 
+    page->ele( `Toolbar`
+        )->a( n = `id` v = `tbShortcuts`
+        )->tag( `Title`
+        )->a( n = `text` v = `Shortcuts`
+        )->tag( `ToolbarSpacer`
+        )->tag( `Button`
+        )->a( n = `id`    v = `lnkHelp`
+        )->a( n = `text`  v = `Help`
+        )->a( n = `icon`  v = `sap-icon://sys-help`
+        )->a( n = `press` v = client->_event( `SHORTCUT` )
+        )->tag( `Button`
+        )->a( n = `id`    v = `lnkPrint`
+        )->a( n = `text`  v = `Print`
+        )->a( n = `icon`  v = `sap-icon://print`
+        )->a( n = `press` v = client->_event( `SHORTCUT` )
+        )->tag( `Button`
+        )->a( n = `id`    v = `lnkExport`
+        )->a( n = `text`  v = `Export`
+        )->a( n = `icon`  v = `sap-icon://download`
+        )->a( n = `press` v = client->_event( `SHORTCUT` ) ).
+
     page->ele( `List`
         )->a( n = `id`         v = `lstNotes`
         )->a( n = `headerText` v = `Notes`
@@ -202,10 +245,7 @@ CLASS z2ui5_cl_utk_app_smp_46 IMPLEMENTATION.
             )->a( n = `title`       v = `{TITLE}`
             )->a( n = `description` v = `{DESCR}` ).
 
-    " the layout is applied to the finished XML: hidden controls, order,
-    " labels and widths of the registered ids
-    client->view_display( z2ui5_cl_utk_layo_builder=>xml_apply_layout( i_xml    = page->stringify( )
-                                                                         i_layout = mo_layout ) ).
+    result = page->stringify( ).
 
   ENDMETHOD.
 
@@ -224,6 +264,9 @@ CLASS z2ui5_cl_utk_app_smp_46 IMPLEMENTATION.
 
       WHEN `RESET`.
         model_init( ).
+
+      WHEN `SHORTCUT`.
+        client->message_toast_display( `A shortcut - registered by the prefix of its id` ).
 
       WHEN OTHERS.
         " the settings button fires the guid of the layout

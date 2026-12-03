@@ -121,11 +121,15 @@ CLASS z2ui5_cl_asc_app_cluster IMPLEMENTATION.
 
     lv_tables = temp1.
     IF lv_tables IS INITIAL.
-      lv_tables = z2ui5_cl_utk_util_context=>url_param_get( val = `tables`
-                                                    url = client->get( )-s_config-search ).
+      lv_tables = z2ui5_cl_utk_util_context=>url_decode(
+                      z2ui5_cl_utk_util_context=>url_param_get( val = `tables`
+                                                                url = client->get( )-s_config-search ) ).
     ENDIF.
-    mv_title = z2ui5_cl_utk_util_context=>url_param_get( val = `title`
-                                                 url = client->get( )-s_config-search ).
+    " the query comes as the browser has it, percent-encoded: `Demo%20Plants`
+    " was the title as written - a startup parameter arrives decoded
+    mv_title = z2ui5_cl_utk_util_context=>url_decode(
+                   z2ui5_cl_utk_util_context=>url_param_get( val = `title`
+                                                             url = client->get( )-s_config-search ) ).
     IF mv_title IS INITIAL.
 
       CLEAR temp3.

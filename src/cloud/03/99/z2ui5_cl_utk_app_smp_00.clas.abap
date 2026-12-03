@@ -36,7 +36,7 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       mt_sample = VALUE #(
                          ( key = `01` text = `Value Help` info = `pop_val_help` )
                          ( key = `02` text = `Search Help` info = `pop_shlp` )
-                         ( key = `03` text = `Image Edit` info = `pop_img_edit` )
+                         ( key = `03` text = `Image Edit` info = `pop_img_edit, its options` )
                          ( key = `04` text = `HTML` info = `pop_html` )
                          ( key = `05` text = `To Confirm` info = `pop_confirm` )
                          ( key = `06` text = `To Inform` info = `pop_inform` )
@@ -51,7 +51,7 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `15` text = `Table` info = `pop_table` )
                          ( key = `16` text = `File Download` info = `pop_file_dl` )
                          ( key = `17` text = `To Select With Event` info = `pop_select, pop_table` )
-                         ( key = `18` text = `Demo Output` info = `pop_demo_out` )
+                         ( key = `18` text = `Demo Output` info = `pop_demo_out: popup, stretched popup, page` )
                          ( key = `19` text = `Attachments in a store of the app` info = `pop_attach, if_utk_pop_store` )
                          ( key = `20` text = `Search help by name with prefilled fields` info = `pop_shlp` )
                          ( key = `21` text = `Popup options` info = `factory parameters of pop_confirm, _decide, _file_ul, _table, _select, _values, _textedit, _range, _mail, _print, _msg_srch, _file_dl` )
@@ -63,29 +63,30 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `27` text = `Chat` info = `pop_chat` )
                          ( key = `28` text = `Show Data` info = `pop_data` )
                          ( key = `29` text = `To Decide` info = `pop_decide` )
-                         ( key = `30` text = `Execute in Background` info = `pop_job` )
-                         ( key = `31` text = `Application Log` info = `pop_log` )
+                         ( key = `30` text = `Execute in Background` info = `pop_job: report and variant, job template and parameters` )
+                         ( key = `31` text = `Application Log` info = `pop_log: factory, factory_by_msg, factory_by_handle` )
                          ( key = `32` text = `Send as Mail` info = `pop_mail` )
                          ( key = `33` text = `Choose a Month` info = `pop_month` )
                          ( key = `34` text = `Print Parameters` info = `pop_print` )
-                         ( key = `35` text = `Select-Options` info = `pop_range` )
-                         ( key = `36` text = `Transport Request` info = `pop_show_tr` )
+                         ( key = `35` text = `Select-Options` info = `pop_range, its row and text helpers` )
+                         ( key = `36` text = `Transport Request` info = `pop_show_tr, add_data_to_transport` )
                          ( key = `37` text = `Get Values` info = `pop_values` )
-                         ( key = `38` text = `Import a Spreadsheet` info = `pop_import` )
-                         ( key = `41` text = `Layout - Table with cell controls` info = `layo_manager, layo_builder, layo_pop, utk_s_*` )
+                         ( key = `38` text = `Import a Spreadsheet` info = `pop_import: fields, check, date order, preview rows` )
+                         ( key = `41` text = `Layout - Table with cell controls and the table options` info = `layo_manager, layo_builder=>xml_build_table, layo_pop, utk_s_*` )
                          ( key = `42` text = `Layout - Simple form` info = `layo_manager, layo_pop` )
-                         ( key = `43` text = `Layout - Table from a database table` info = `layo_manager, layo_pop` )
+                         ( key = `43` text = `Layout - Table from a database table, its layouts by code` info = `layo_pop=>factory tabs, layo_manager=>choose_layout, factory_by_guid, copy_layouts` )
                          ( key = `44` text = `Layout - Form from a database record` info = `layo_manager, layo_pop` )
                          ( key = `45` text = `Layout - Table and form on one page` info = `layo_manager, layo_pop` )
-                         ( key = `46` text = `Layout - Any view (generic mode)` info = `layo_manager, layo_builder` )
-                         ( key = `47` text = `Popup Multi Select with Layout` info = `layo_pop_sel` )
-                         ( key = `48` text = `Layout store of a list` info = `layo_store` )
+                         ( key = `46` text = `Layout - Any view (generic mode)` info = `layo_manager=>factory_generic, register, register_by_xml, layo_builder` )
+                         ( key = `47` text = `Popup to Select with Layout, several rows or one` info = `layo_pop_sel` )
+                         ( key = `48` text = `Layout store of a list` info = `layo_store: save, load, delete, transport` )
                          ( key = `49` text = `Layout authorization hook` info = `if_utk_layo_auth, layo_auth, layo_manager=>select_layouts_by_range` )
                          ( key = `51` text = `Select-Options inline` info = `var_filter, var_pop_read, var_pop_save` )
                          ( key = `52` text = `Filter popup` info = `pop_filter` )
                          ( key = `53` text = `Variant editor and selection by key` info = `var_pop_edit, var_sel` )
                          ( key = `54` text = `Variants of the app's own fields` info = `var_store` )
-                         ( key = `55` text = `Select-Options and variants of the app` info = `var_filter=>factory_by_filter, var_pop_read, var_pop_save, pop_filter=>factory` ) ).
+                         ( key = `55` text = `Select-Options and variants of the app` info = `var_filter=>factory_by_filter, var_pop_read, var_pop_save, pop_filter=>factory` )
+                         ( key = `56` text = `Variants and selection keys by code` info = `var_store=>dynamic_value, resolve, filter_of_values, transport, var_sel=>keys, delete, transport` ) ).
       view_display( ).
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
@@ -218,6 +219,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
       WHEN `55`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_55.
+      WHEN `56`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_56.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

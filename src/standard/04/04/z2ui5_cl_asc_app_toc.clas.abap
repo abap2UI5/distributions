@@ -684,6 +684,8 @@ CLASS z2ui5_cl_asc_app_toc IMPLEMENTATION.
           )->tag( `CheckBox`
               )->a( n = `text`     v = `Tasks`
               )->a( n = `selected` v = client->_bind( ms_option-include_subs ) ).
+      " a width per item of the segmented button: left alone the three share
+      " the space evenly and the text of the widest is cut off ("ToC + r...")
       form->ele( `VBox`
           )->a( n = `class` v = `sapUiSmallMarginEnd`
           )->tag( `Label`
@@ -692,14 +694,17 @@ CLASS z2ui5_cl_asc_app_toc IMPLEMENTATION.
               )->a( n = `selectedKey` v = client->_bind( ms_option-desc_mode )
               )->ele( `items`
                   )->tag( `SegmentedButtonItem`
-                      )->a( n = `key`  v = `0`
-                      )->a( n = `text` v = `ToC + request`
+                      )->a( n = `key`   v = `0`
+                      )->a( n = `text`  v = `ToC + request`
+                      )->a( n = `width` v = `8.5rem`
                   )->tag( `SegmentedButtonItem`
-                      )->a( n = `key`  v = `1`
-                      )->a( n = `text` v = `Original`
+                      )->a( n = `key`   v = `1`
+                      )->a( n = `text`  v = `Original`
+                      )->a( n = `width` v = `5.5rem`
                   )->tag( `SegmentedButtonItem`
-                      )->a( n = `key`  v = `2`
-                      )->a( n = `text` v = `Custom`
+                      )->a( n = `key`   v = `2`
+                      )->a( n = `text`  v = `Custom`
+                      )->a( n = `width` v = `5.5rem`
                   )->end(
               )->end(
           )->tag( `CheckBox`
@@ -752,52 +757,62 @@ CLASS z2ui5_cl_asc_app_toc IMPLEMENTATION.
 
       list->ele( `columns`
           )->ele( `Column`
-              )->a( n = `width` v = `6rem`
+              )->a( n = `width`          v = `5rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Status`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `9rem`
+              )->a( n = `width` v = `8rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Request`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `4rem`
+              )->a( n = `width`          v = `4rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Type`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `7rem`
+              )->a( n = `width`          v = `5rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Target`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `8rem`
+              )->a( n = `width`          v = `8rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Owner`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `7rem`
+              )->a( n = `width`          v = `7rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Created`
           )->end(
           )->ele( `Column`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Description`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `11rem`
+              )->a( n = `width` v = `8.5rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Copy`
           )->end(
           )->ele( `Column`
-              )->a( n = `width` v = `9rem`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
-                  )->a( n = `text` v = `New ToC`
-          )->end(
-          )->ele( `Column`
-              )->tag( `Text`
-                  )->a( n = `text` v = `Result` ).
+                  )->a( n = `text` v = `New ToC / Result` ).
 
       cells = list->ele( `items`
           )->ele( `ColumnListItem`
@@ -838,19 +853,24 @@ CLASS z2ui5_cl_asc_app_toc IMPLEMENTATION.
               )->a( n = `type`    v = `Transparent`
               )->a( n = `press`   v = client->_event( val = `TOC_CRI`
                                                       arg = `${TRANSPORT}` ) ).
-      cells->ele( `HBox`
-          )->a( n = `alignItems` v = `Center`
+      " the copy and what became of it in one cell: a column of its own for
+      " the result took a share of the page from the description while it
+      " stood empty for every request nothing was done with
+      cells->ele( `VBox`
+          )->ele( `HBox`
+              )->a( n = `alignItems` v = `Center`
+              )->tag( `Text`
+                  )->a( n = `text` v = `{TOC_NUMBER}`
+              )->tag( `Button`
+                  )->a( n = `icon`    v = `sap-icon://status-in-process`
+                  )->a( n = `tooltip` v = `Import status in the target systems`
+                  )->a( n = `type`    v = `Transparent`
+                  )->a( n = `visible` v = `{= !!${TOC_NUMBER} }`
+                  )->a( n = `press`   v = client->_event( val = `STATUS`
+                                                          arg = `${TRANSPORT}` )
+          )->end(
           )->tag( `Text`
-              )->a( n = `text` v = `{TOC_NUMBER}`
-          )->tag( `Button`
-              )->a( n = `icon`    v = `sap-icon://status-in-process`
-              )->a( n = `tooltip` v = `Import status in the target systems`
-              )->a( n = `type`    v = `Transparent`
-              )->a( n = `visible` v = `{= !!${TOC_NUMBER} }`
-              )->a( n = `press`   v = client->_event( val = `STATUS`
-                                                      arg = `${TRANSPORT}` ) ).
-      cells->tag( `Text`
-          )->a( n = `text` v = `{TOC_STATUS}` ).
+              )->a( n = `text` v = `{TOC_STATUS}` ).
 
     ENDIF.
 

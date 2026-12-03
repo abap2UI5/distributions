@@ -108,13 +108,6 @@ CLASS z2ui5_cl_asc_mass_tr DEFINITION
       IMPORTING
         val TYPE string.
 
-    CLASS-METHODS set_field
-      IMPORTING
-        !name     TYPE string
-        !value    TYPE any
-      CHANGING
-        structure TYPE any.
-
 ENDCLASS.
 
 
@@ -138,9 +131,9 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
 
     lv_text = val.
     lv_text = to_upper( lv_text ).
-    REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>cr_lf IN lv_text WITH ` `.
-    REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>newline IN lv_text WITH ` `.
-    REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>horizontal_tab IN lv_text WITH ` `.
+    REPLACE ALL OCCURRENCES OF z2ui5_cl_utk_util_context=>cv_char_util_cr_lf IN lv_text WITH ` `.
+    REPLACE ALL OCCURRENCES OF z2ui5_cl_utk_util_context=>cv_char_util_newline IN lv_text WITH ` `.
+    REPLACE ALL OCCURRENCES OF z2ui5_cl_utk_util_context=>cv_char_util_horizontal_tab IN lv_text WITH ` `.
     REPLACE ALL OCCURRENCES OF `,` IN lv_text WITH ` `.
     REPLACE ALL OCCURRENCES OF `;` IN lv_text WITH ` `.
     CONDENSE lv_text.
@@ -270,34 +263,11 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD set_field.
-
-    FIELD-SYMBOLS <value> TYPE any.
-
-    ASSIGN COMPONENT name OF STRUCTURE structure TO <value>.
-    IF <value> IS NOT ASSIGNED.
-      raise( |The transport tables have no field { name }| ).
-    ENDIF.
-    <value> = value.
-
-  ENDMETHOD.
-
   METHOD record.
 
-    DATA lv_e071 TYPE string.
-    DATA lv_e071k TYPE string.
-    DATA lr_e071 TYPE REF TO data.
-    DATA lr_e071k TYPE REF TO data.
-    DATA lr_line TYPE REF TO data.
-    DATA lr_line_k TYPE REF TO data.
+    DATA lt_key TYPE z2ui5_cl_utk_util_context=>ty_t_tr_table_key.
+    DATA ls_key TYPE z2ui5_cl_utk_util_context=>ty_s_tr_table_key.
     DATA ls_table TYPE ty_s_table.
-    DATA lv_fm TYPE string.
-    DATA lv_task TYPE string.
-    DATA lv_tabkey TYPE string.
-    FIELD-SYMBOLS <t_e071> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <t_e071k> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <e071> TYPE any.
-    FIELD-SYMBOLS <e071k> TYPE any.
 
     IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
       raise( `ABAP Cloud records no table entries on a transport request` ).
@@ -308,75 +278,19 @@ CLASS z2ui5_cl_asc_mass_tr IMPLEMENTATION.
     IF tables IS INITIAL.
       RETURN.
     ENDIF.
-    lv_task = transport-task.
-
-    " by name: E071, E071K and the modules are not released for ABAP Cloud,
-    " where the class has to compile as well
-    lv_e071  = `E071`.
-    lv_e071k = `E071K`.
-    TRY.
-        CREATE DATA lr_e071 TYPE STANDARD TABLE OF (lv_e071).
-        CREATE DATA lr_e071k TYPE STANDARD TABLE OF (lv_e071k).
-        CREATE DATA lr_line TYPE (lv_e071).
-        CREATE DATA lr_line_k TYPE (lv_e071k).
-      CATCH cx_root.
-        raise( `The transport tables E071 and E071K are not known here` ).
-    ENDTRY.
-    ASSIGN lr_e071->* TO <t_e071>.
-    ASSIGN lr_e071k->* TO <t_e071k>.
-    ASSIGN lr_line->* TO <e071>.
-    ASSIGN lr_line_k->* TO <e071k>.
 
     LOOP AT tables INTO ls_table.
-
-      CLEAR <e071>.
-      set_field( EXPORTING name = `TRKORR`   value = lv_task         CHANGING structure = <e071> ).
-      set_field( EXPORTING name = `PGMID`    value = `R3TR`          CHANGING structure = <e071> ).
-      set_field( EXPORTING name = `OBJECT`   value = `TABU`          CHANGING structure = <e071> ).
-      set_field( EXPORTING name = `OBJ_NAME` value = ls_table-tabname CHANGING structure = <e071> ).
-      " K: the object stands for the keys of E071K
-      set_field( EXPORTING name = `OBJFUNC`  value = `K`             CHANGING structure = <e071> ).
-      INSERT <e071> INTO TABLE <t_e071>.
-
-      lv_tabkey = get_tabkey( client_dependent = ls_table-client_dependent
-                              mandt            = sy-mandt ).
-      CLEAR <e071k>.
-      set_field( EXPORTING name = `TRKORR`     value = lv_task          CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `PGMID`      value = `R3TR`           CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `OBJECT`     value = `TABU`           CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `OBJNAME`    value = ls_table-tabname CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `MASTERTYPE` value = `TABU`           CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `MASTERNAME` value = ls_table-tabname CHANGING structure = <e071k> ).
-      set_field( EXPORTING name = `TABKEY`     value = lv_tabkey        CHANGING structure = <e071k> ).
-      INSERT <e071k> INTO TABLE <t_e071k>.
-
+      CLEAR ls_key.
+      ls_key-tabname = ls_table-tabname.
+      ls_key-tabkey  = get_tabkey( client_dependent = ls_table-client_dependent
+                                   mandt            = sy-mandt ).
+      INSERT ls_key INTO TABLE lt_key.
     ENDLOOP.
 
-    lv_fm = `TR_APPEND_TO_COMM_OBJS_KEYS`.
-    CALL FUNCTION lv_fm
-      EXPORTING
-        wi_trkorr     = transport-task
-        iv_dialog     = abap_false
-      TABLES
-        wt_e071       = <t_e071>
-        wt_e071k      = <t_e071k>
-      EXCEPTIONS
-        error_message = 1
-        OTHERS        = 2.
-    IF sy-subrc <> 0.
-      raise( |The request refused the entries: { sy-msgid } { sy-msgno } { sy-msgv1 } { sy-msgv2 } { sy-msgv3 } { sy-msgv4 }| ).
-    ENDIF.
-
-    lv_fm = `TR_SORT_AND_COMPRESS_COMM`.
-    CALL FUNCTION lv_fm
-      EXPORTING
-        iv_trkorr     = transport-task
-      EXCEPTIONS
-        error_message = 1
-        OTHERS        = 2.
-    IF sy-subrc <> 0.
-      raise( |The request could not be sorted: { sy-msgid } { sy-msgno } { sy-msgv1 } { sy-msgv2 } { sy-msgv3 } { sy-msgv4 }| ).
-    ENDIF.
+    " E071 and E071K through the util - it raises z2ui5_cx_utk_util_error
+    " when the request refuses the entries
+    z2ui5_cl_utk_util_context=>tr_add_table_keys( task  = transport-task
+                                                  t_key = lt_key ).
 
   ENDMETHOD.
 

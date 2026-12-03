@@ -295,24 +295,35 @@ CLASS z2ui5_cl_asc_app_chdoc IMPLEMENTATION.
 
       list->ele( `columns`
           )->ele( `Column`
+              )->a( n = `width`          v = `8rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `User`
           )->end(
           )->ele( `Column`
+              )->a( n = `width` v = `7rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Date`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `6rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Time`
           )->end(
           )->ele( `Column`
-              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `width`          v = `9rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
               )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Transaction`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `12rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Table`
           )->end(
@@ -321,10 +332,16 @@ CLASS z2ui5_cl_asc_app_chdoc IMPLEMENTATION.
                   )->a( n = `text` v = `Field`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `10rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Old Value`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `10rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `New Value` ).
 

@@ -1,7 +1,11 @@
-"! The popup to select rows with a layout: z2ui5_cl_utk_layo_pop_sel in multi
-"! select. The settings button of its table chooses, orders and sizes the
-"! columns and saves the layout - offered again the next time; the
-"! selection survives a search. The selected rows come back in result( ).
+"! The popup to select rows with a layout: z2ui5_cl_utk_layo_pop_sel. The
+"! settings button of its table chooses, orders and sizes the columns and
+"! saves the layout - offered again the next time; the selection survives
+"! a search. Select several: multi select, confirmed with OK, the rows come
+"! back in result( )-table. Select one: single select, the first click
+"! confirms and result( )-row is the row - with handles of the app
+"! (i_handle01, i_handle02), so its layouts are kept apart from those of
+"! every other popup over the same line type.
 CLASS z2ui5_cl_utk_app_smp_47 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -126,18 +130,34 @@ CLASS z2ui5_cl_utk_app_smp_47 IMPLEMENTATION.
 
   METHOD on_event.
 
-    IF client->get( )-event = `POPUP`.
-      " no handles: the layouts are saved per popup class and line type
-      client->nav_app_call( z2ui5_cl_utk_layo_pop_sel=>factory( i_tab         = mt_tab
-                                                              i_title       = `Select Products`
-                                                              i_multiselect = abap_true ) ).
-    ENDIF.
+    CASE client->get( )-event.
+
+      WHEN `POPUP`.
+        " no handles: the layouts are saved per popup class and line type
+        client->nav_app_call( z2ui5_cl_utk_layo_pop_sel=>factory( i_tab         = mt_tab
+                                                                i_title       = `Select Products`
+                                                                i_multiselect = abap_true ) ).
+
+      WHEN `POPUP_SINGLE`.
+        " single select (no i_multiselect): a click on a row confirms. The
+        " handles are the key of the layouts - the class of the app and a
+        " name for the list, 40 characters each
+        client->nav_app_call( z2ui5_cl_utk_layo_pop_sel=>factory(
+            i_tab        = mt_tab
+            i_title      = `Select one Product`
+            i_sort_field = `QUANTITY`
+            i_descending = abap_true
+            i_handle01   = CONV #( z2ui5_cl_utk_util_context=>rtti_get_classname_by_ref( me ) )
+            i_handle02   = `PRODUCTS` ) ).
+
+    ENDCASE.
 
   ENDMETHOD.
 
   METHOD on_navigated.
 
     FIELD-SYMBOLS <table> TYPE ty_t_row.
+    FIELD-SYMBOLS <row>   TYPE ty_s_row.
 
     DATA lo_popup TYPE REF TO z2ui5_cl_utk_layo_pop_sel.
     DATA ls_result TYPE z2ui5_cl_utk_layo_pop_sel=>ty_s_result.
@@ -158,9 +178,14 @@ CLASS z2ui5_cl_utk_app_smp_47 IMPLEMENTATION.
     IF ls_result-check_confirmed = abap_false.
       client->message_toast_display( `Popup was cancelled` ).
     ELSE.
+      " table - the selected rows, in both modes; row - the first of them,
+      " which is the one row of a single select
       ASSIGN ls_result-table->* TO <table>.
       mt_selected = <table>.
-      client->message_toast_display( |{ lines( mt_selected ) } rows selected| ).
+      IF ls_result-row IS BOUND.
+        ASSIGN ls_result-row->* TO <row>.
+        client->message_toast_display( |{ lines( mt_selected ) } row(s) selected, the first is { <row>-product }| ).
+      ENDIF.
     ENDIF.
 
     view_display( ).
@@ -193,9 +218,12 @@ CLASS z2ui5_cl_utk_app_smp_47 IMPLEMENTATION.
         )->tag( `Text`
         )->a( n = `text` v = `Select rows in the popup. The settings button of its table chooses, orders and sizes the columns and saves the layout.`
         )->tag( `Button`
-        )->a( n = `text` v = `Open Popup...`
+        )->a( n = `text` v = `Select several...`
         )->a( n = `press` v = client->_event( `POPUP` )
-        )->a( n = `type` v = `Emphasized` ).
+        )->a( n = `type` v = `Emphasized`
+        )->tag( `Button`
+        )->a( n = `text` v = `Select one, with handles of the app...`
+        )->a( n = `press` v = client->_event( `POPUP_SINGLE` ) ).
 
 
     table = page->ele( `Table`

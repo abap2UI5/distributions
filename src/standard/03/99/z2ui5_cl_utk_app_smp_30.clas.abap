@@ -1,7 +1,8 @@
 "! Sample: z2ui5_cl_utk_pop_job - Execute in Background. On Standard ABAP
 "! the report is scheduled, on ABAP Cloud the application job of the job
-"! template - the popup takes both and uses what the system can run. The
-"! list shows the jobs the popup remembers for the user, with the status
+"! template - the popup takes both and uses what the system can run, the
+"! report with its variant (i_variant), the template with the values of
+"! its parameters (i_params). The list shows the jobs the popup remembers for the user, with the status
 "! z2ui5_cl_utk_util_context=>job_get_status answers.
 CLASS z2ui5_cl_utk_app_smp_30 DEFINITION PUBLIC.
 
@@ -18,8 +19,12 @@ CLASS z2ui5_cl_utk_app_smp_30 DEFINITION PUBLIC.
     TYPES ty_t_job TYPE STANDARD TABLE OF ty_s_job WITH DEFAULT KEY.
 
     DATA mv_report   TYPE string.
+    DATA mv_variant  TYPE string.
     DATA mv_template TYPE string.
     DATA mv_job_text TYPE string.
+    "! a parameter of the job template and its value
+    DATA mv_param    TYPE string.
+    DATA mv_value    TYPE string.
     DATA mt_job      TYPE ty_t_job.
 
   PROTECTED SECTION.
@@ -64,19 +69,39 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
 
   METHOD on_event.
 
-    DATA lt_arg TYPE string_table.
-          FIELD-SYMBOLS <temp1> LIKE LINE OF lt_arg.
-          DATA temp2 LIKE sy-tabix.
-          FIELD-SYMBOLS <temp2> LIKE LINE OF lt_arg.
-          DATA temp3 LIKE sy-tabix.
+    DATA lt_arg   TYPE string_table.
+    DATA lt_param TYPE z2ui5_cl_utk_util_context=>ty_t_job_param.
+          DATA temp1 TYPE z2ui5_cl_utk_util_context=>ty_t_job_param.
+          DATA temp2 LIKE LINE OF temp1.
+          DATA temp3 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+          DATA temp5 LIKE LINE OF temp3.
+          FIELD-SYMBOLS <temp3> LIKE LINE OF lt_arg.
+          DATA temp4 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp6> LIKE LINE OF lt_arg.
+          DATA temp7 LIKE sy-tabix.
 
     CASE client->get( )-event.
 
       WHEN `POPUP`.
-        " the report for Standard ABAP, the job template for ABAP Cloud
+        " i_params: a parameter or select-option of the job template with its
+        " values as range lines - a line without sign and option is I EQ
+        IF mv_param IS NOT INITIAL.
+          CLEAR temp1.
+          temp2-name = mv_param.
+          CLEAR temp3.
+          temp5-low = mv_value.
+          INSERT temp5 INTO TABLE temp3.
+          temp2-t_range = temp3.
+          INSERT temp2 INTO TABLE temp1.
+          lt_param = temp1.
+        ENDIF.
+        " the report and its variant for Standard ABAP, the job template
+        " and its parameters for ABAP Cloud
         client->nav_app_call( z2ui5_cl_utk_pop_job=>factory( i_report   = mv_report
+                                                             i_variant  = mv_variant
                                                              i_template = mv_template
-                                                             i_job_text = mv_job_text ) ).
+                                                             i_job_text = mv_job_text
+                                                             i_params   = lt_param ) ).
 
       WHEN `REFRESH`.
         jobs_read( ).
@@ -85,20 +110,20 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
         " the job stays - only the popup's memory of it goes
         lt_arg = client->get( )-t_event_arg.
         IF lines( lt_arg ) = 2.
-          temp2 = sy-tabix.
-          READ TABLE lt_arg INDEX 1 ASSIGNING <temp1>.
-          sy-tabix = temp2.
+          temp4 = sy-tabix.
+          READ TABLE lt_arg INDEX 1 ASSIGNING <temp3>.
+          sy-tabix = temp4.
           IF sy-subrc <> 0.
             ASSERT 1 = 0.
           ENDIF.
-          temp3 = sy-tabix.
-          READ TABLE lt_arg INDEX 2 ASSIGNING <temp2>.
-          sy-tabix = temp3.
+          temp7 = sy-tabix.
+          READ TABLE lt_arg INDEX 2 ASSIGNING <temp6>.
+          sy-tabix = temp7.
           IF sy-subrc <> 0.
             ASSERT 1 = 0.
           ENDIF.
-          z2ui5_cl_utk_pop_job=>history_drop( jobname  = <temp1>
-                                              jobcount = <temp2> ).
+          z2ui5_cl_utk_pop_job=>history_drop( jobname  = <temp3>
+                                              jobcount = <temp6> ).
         ENDIF.
         jobs_read( ).
 
@@ -127,7 +152,7 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
     DATA ls_job     TYPE ty_s_job.
     DATA lt_history TYPE z2ui5_cl_utk_pop_job=>ty_t_history.
     DATA ls_history TYPE z2ui5_cl_utk_pop_job=>ty_s_history.
-      DATA temp3 TYPE z2ui5_cl_utk_app_smp_30=>ty_s_job-what.
+      DATA temp5 TYPE z2ui5_cl_utk_app_smp_30=>ty_s_job-what.
 
     CLEAR mt_job.
     lt_history = z2ui5_cl_utk_pop_job=>history_read( ).
@@ -136,11 +161,11 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
       ls_job-jobname  = ls_history-jobname.
       ls_job-jobcount = ls_history-jobcount.
       IF ls_history-template IS NOT INITIAL.
-        temp3 = |{ ls_history-template } - { ls_history-job_text }|.
+        temp5 = |{ ls_history-template } - { ls_history-job_text }|.
       ELSE.
-        temp3 = ls_history-report.
+        temp5 = ls_history-report.
       ENDIF.
-      ls_job-what     = temp3.
+      ls_job-what     = temp5.
       TRY.
           ls_job-status = z2ui5_cl_utk_util_context=>job_get_status( jobname  = ls_history-jobname
                                                                      jobcount = ls_history-jobcount ).
@@ -157,7 +182,7 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
 
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA temp4 TYPE string_table.
+    DATA temp6 TYPE string_table.
 
     view = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
@@ -180,6 +205,11 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
             )->a( n = `value` v = client->_bind( mv_report )
             )->a( n = `width` v = `20rem`
         )->tag( `Label`
+            )->a( n = `text` v = `Variant of the report (Standard ABAP, i_variant)`
+        )->tag( `Input`
+            )->a( n = `value` v = client->_bind( mv_variant )
+            )->a( n = `width` v = `20rem`
+        )->tag( `Label`
             )->a( n = `text` v = `Job template (ABAP Cloud)`
         )->tag( `Input`
             )->a( n = `value` v = client->_bind( mv_template )
@@ -189,13 +219,23 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
         )->tag( `Input`
             )->a( n = `value` v = client->_bind( mv_job_text )
             )->a( n = `width` v = `20rem`
+        )->tag( `Label`
+            )->a( n = `text` v = `Parameter of the template and its value (ABAP Cloud, i_params)`
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( mv_param )
+            )->a( n = `placeholder` v = `P_PLANT`
+            )->a( n = `width`       v = `20rem`
+        )->tag( `Input`
+            )->a( n = `value`       v = client->_bind( mv_value )
+            )->a( n = `placeholder` v = `1000`
+            )->a( n = `width`       v = `20rem`
         )->tag( `Button`
             )->a( n = `text`  v = `Open Popup...`
             )->a( n = `press` v = client->_event( `POPUP` ) ).
 
-    CLEAR temp4.
-    INSERT `${JOBNAME}` INTO TABLE temp4.
-    INSERT `${JOBCOUNT}` INTO TABLE temp4.
+    CLEAR temp6.
+    INSERT `${JOBNAME}` INTO TABLE temp6.
+    INSERT `${JOBCOUNT}` INTO TABLE temp6.
     page->ele( `Table`
         )->a( n = `items`      v = client->_bind( mt_job )
         )->a( n = `noDataText` v = `The popup has scheduled no job for you yet`
@@ -245,7 +285,7 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
                     )->tag( `Button`
                         )->a( n = `text`  v = `Forget`
                         )->a( n = `press` v = client->_event( val   = `FORGET`
-                                                              t_arg = temp4 ) ).
+                                                              t_arg = temp6 ) ).
 
     client->view_display( view->stringify( ) ).
 

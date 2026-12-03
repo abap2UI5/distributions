@@ -683,22 +683,34 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
                 )->a( n = `text` v = `Function`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `14rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Destination`
         )->end(
         )->ele( `Column`
+            )->a( n = `width` v = `7rem`
             )->tag( `Text`
                 )->a( n = `text` v = `Status`
         )->end(
         )->ele( `Column`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Error`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `8rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `User`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `11rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Called` ).
 
@@ -744,19 +756,28 @@ CLASS z2ui5_cl_asc_app_rfc IMPLEMENTATION.
                 )->a( n = `text` v = `Queue`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `14rem`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Destination`
         )->end(
         )->ele( `Column`
+            )->a( n = `width` v = `7rem`
             )->tag( `Text`
                 )->a( n = `text` v = `Status`
         )->end(
         )->ele( `Column`
-            )->a( n = `hAlign` v = `End`
+            )->a( n = `width`          v = `6rem`
+            )->a( n = `hAlign`         v = `End`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Entries`
         )->end(
         )->ele( `Column`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Error` ).
 

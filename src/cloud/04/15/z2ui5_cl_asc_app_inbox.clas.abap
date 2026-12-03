@@ -851,26 +851,42 @@ CLASS z2ui5_cl_asc_app_inbox IMPLEMENTATION.
                   )->a( n = `text` v = `Work Item`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `6rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Type`
           )->end(
           )->ele( `Column`
+              )->a( n = `width` v = `7rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Status`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `7rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Priority`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Created`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Due`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `12rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `From` ).
 

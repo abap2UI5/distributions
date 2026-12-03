@@ -30,6 +30,9 @@ CLASS z2ui5_cl_asc_app_bds DEFINITION
         file_name   TYPE string,
         description TYPE string,
         mime_type   TYPE string,
+        "! what the list shows as the type: the file extension, the MIME type
+        "! where there is none
+        type        TYPE string,
         size        TYPE string,
         created_by  TYPE string,
         created_at  TYPE string,
@@ -90,6 +93,15 @@ CLASS z2ui5_cl_asc_app_bds DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    "! A KPro time stamp as it is stored (YYYYMMDDhhmmss, UTC) as the date
+    "! and time the other tools show: `yyyy-mm-dd hh:mm:ss`. Anything else
+    "! comes back as it is.
+    CLASS-METHODS stamp_text
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! a size in bytes as it is read: 512 B, 1.5 KB, 2.3 MB
     CLASS-METHODS size_text
       IMPORTING
@@ -145,14 +157,43 @@ CLASS z2ui5_cl_asc_app_bds IMPLEMENTATION.
       ls_row-file_name   = ls_doc-file_name.
       ls_row-description = ls_doc-description.
       ls_row-mime_type   = ls_doc-mime_type.
+      " a MIME type runs to sixty characters and more (the Office formats) -
+      " the extension says the same in four; the MIME type is the tooltip
+      ls_row-type        = to_upper( condense( ls_doc-file_ext ) ).
+      IF ls_row-type IS INITIAL.
+        ls_row-type = ls_doc-mime_type.
+      ENDIF.
       ls_row-size        = size_text( ls_doc-size ).
       ls_row-created_by  = ls_doc-created_by.
-      ls_row-created_at  = ls_doc-created_at.
+      ls_row-created_at  = stamp_text( ls_doc-created_at ).
       ls_row-changed_by  = ls_doc-changed_by.
-      ls_row-changed_at  = ls_doc-changed_at.
+      ls_row-changed_at  = stamp_text( ls_doc-changed_at ).
       INSERT ls_row INTO TABLE result.
     ENDLOOP.
     SORT result BY created_at DESCENDING file_name.
+
+  ENDMETHOD.
+
+  METHOD stamp_text.
+
+    DATA lv_stamp TYPE string.
+    DATA lv_date TYPE d.
+    DATA lv_time TYPE t.
+
+    lv_stamp = val.
+    CONDENSE lv_stamp.
+    result = lv_stamp.
+    IF strlen( lv_stamp ) <> 14 OR lv_stamp CN `0123456789`.
+      RETURN.
+    ENDIF.
+    lv_date = lv_stamp(8).
+    lv_time = lv_stamp+8(6).
+    IF lv_date IS INITIAL.
+      CLEAR result.
+      RETURN.
+    ENDIF.
+    result = z2ui5_cl_asc_sel=>date_time_text( date = lv_date
+                                               time = lv_time ).
 
   ENDMETHOD.
 
@@ -580,33 +621,42 @@ CLASS z2ui5_cl_asc_app_bds IMPLEMENTATION.
                   )->a( n = `text` v = `File`
           )->end(
           )->ele( `Column`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Description`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `6rem`
               )->a( n = `minScreenWidth` v = `Tablet`
               )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Type`
           )->end(
           )->ele( `Column`
-              )->a( n = `hAlign` v = `End`
+              )->a( n = `width`          v = `7rem`
+              )->a( n = `hAlign`         v = `End`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Size`
           )->end(
           )->ele( `Column`
-              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `width`          v = `8rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
               )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Created By`
           )->end(
           )->ele( `Column`
-              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
               )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
-                  )->a( n = `text` v = `Created At`
+                  )->a( n = `text` v = `Created At (UTC)`
           )->end(
           )->ele( `Column`
+              )->a( n = `width` v = `7rem`
               )->tag( `Text`
                   )->a( n = `text` v = `` ).
 
@@ -619,7 +669,8 @@ CLASS z2ui5_cl_asc_app_bds IMPLEMENTATION.
                   )->tag( `Text`
                       )->a( n = `text` v = `{DESCRIPTION}`
                   )->tag( `Text`
-                      )->a( n = `text` v = `{MIME_TYPE}`
+                      )->a( n = `text`    v = `{TYPE}`
+                      )->a( n = `tooltip` v = `{MIME_TYPE}`
                   )->tag( `Text`
                       )->a( n = `text` v = `{SIZE}`
                   )->tag( `Text`

@@ -333,6 +333,7 @@ CLASS z2ui5_cl_asc_app_dump IMPLEMENTATION.
 
       list->ele( `columns`
           )->ele( `Column`
+              )->a( n = `width` v = `11rem`
               )->tag( `Text`
                   )->a( n = `text` v = `Date and Time`
           )->end(
@@ -341,18 +342,30 @@ CLASS z2ui5_cl_asc_app_dump IMPLEMENTATION.
                   )->a( n = `text` v = `Runtime Error`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `20rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Program`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `8rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `User`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `4.5rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Client`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `12rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Application Server` ).
 

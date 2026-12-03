@@ -107,12 +107,6 @@ CLASS z2ui5_cl_asc_auth DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    CLASS-METHODS type_name_of
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
     "! the default for an import into a table on Standard ABAP: a table of
     "! the customer (customer_only), and the change authorization SM30 asks
     "! for
@@ -277,8 +271,8 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
     DATA ls_class   TYPE z2ui5_cl_utk_util_context=>ty_s_class_descr.
 
     TRY.
-        lv_intf    = type_name_of( li_auth ).
-        lv_shipped = type_name_of( lo_shipped ).
+        lv_intf    = z2ui5_cl_utk_util_context=>rtti_get_ref_type_name( li_auth ).
+        lv_shipped = z2ui5_cl_utk_util_context=>rtti_get_ref_type_name( lo_shipped ).
 
         lt_class = z2ui5_cl_utk_util_context=>rtti_get_classes_impl_intf( lv_intf ).
         DELETE lt_class WHERE classname = lv_shipped.
@@ -293,17 +287,6 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
       CATCH cx_root ##NO_HANDLER.
         " no repository access, no implementation: the default applies
     ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD type_name_of.
-
-    DATA lo_descr TYPE REF TO cl_abap_typedescr.
-    DATA lo_ref   TYPE REF TO cl_abap_refdescr.
-
-    lo_descr = cl_abap_typedescr=>describe_by_data( val ).
-    lo_ref ?= lo_descr.
-    result = lo_ref->get_referenced_type( )->get_relative_name( ).
 
   ENDMETHOD.
 
@@ -362,21 +345,12 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
 
   METHOD check_table_change.
 
-    TYPES:
-      BEGIN OF ty_s_dd02l,
-        clidep TYPE c LENGTH 1,
-      END OF ty_s_dd02l.
-
     DATA lv_name TYPE string.
-    DATA lv_table TYPE c LENGTH 40.
     DATA lv_tabname TYPE c LENGTH 30.
     DATA lv_group TYPE c LENGTH 4.
-    DATA lv_srcsystem TYPE c LENGTH 10.
-    DATA lv_tab TYPE string.
-    DATA ls_dd02l TYPE ty_s_dd02l.
-    DATA lv_cross_client TYPE abap_bool.
+    DATA ls_info TYPE z2ui5_cl_utk_util_context=>ty_s_ddic_table_info.
 
-    " the name goes into FROM ( ... ) as it is - a plain name only
+    " a plain name only
     lv_name = to_upper( condense( object ) ).
     IF lv_name = `` OR strlen( lv_name ) > 30.
       RETURN.
@@ -384,44 +358,18 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
     IF lv_name CN `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/`.
       RETURN.
     ENDIF.
-    lv_table   = lv_name.
     lv_tabname = lv_name.
 
-    " by name: the dictionary tables are not released for ABAP Cloud, where
-    " the class has to compile as well. What cannot be read stays empty -
-    " an original system that is not known is no table of the customer
-    TRY.
-        lv_tab = `TADIR`.
-        SELECT SINGLE srcsystem
-          FROM (lv_tab)
-          WHERE pgmid    = 'R3TR'
-            AND object   = 'TABL'
-            AND obj_name = @lv_table
-          INTO @lv_srcsystem.
-        IF sy-subrc <> 0.
-          CLEAR lv_srcsystem.
-        ENDIF.
-      CATCH cx_root.
-        CLEAR lv_srcsystem.
-    ENDTRY.
+    " what the dictionary cannot say stays empty - an original system that
+    " is not known is no table of the customer
+    ls_info = z2ui5_cl_utk_util_context=>ddic_get_table_info( lv_name ).
     IF customer_only = abap_true
         AND check_customer_table( tabname   = lv_name
-                                  srcsystem = lv_srcsystem ) = abap_false.
+                                  srcsystem = ls_info-srcsystem ) = abap_false.
       RETURN.
     ENDIF.
 
-    TRY.
-        lv_tab = `TDDAT`.
-        SELECT SINGLE cclass
-          FROM (lv_tab)
-          WHERE tabname = @lv_tabname
-          INTO @lv_group.
-        IF sy-subrc <> 0.
-          CLEAR lv_group.
-        ENDIF.
-      CATCH cx_root.
-        CLEAR lv_group.
-    ENDTRY.
+    lv_group = ls_info-auth_group.
     IF lv_group IS INITIAL.
       lv_group = `&NC&`.
     ENDIF.
@@ -443,21 +391,7 @@ CLASS z2ui5_cl_asc_auth IMPLEMENTATION.
     " a cross-client table needs S_TABU_CLI on top, as in SM30 - an object
     " without ACTVT, so the activity stays empty. A table the dictionary
     " does not answer for counts as cross-client
-    lv_cross_client = abap_true.
-    TRY.
-        lv_tab = `DD02L`.
-        SELECT SINGLE clidep
-          FROM (lv_tab)
-          WHERE tabname  = @lv_tabname
-            AND as4local = 'A'
-            AND as4vers  = '0000'
-          INTO CORRESPONDING FIELDS OF @ls_dd02l.
-        IF sy-subrc = 0 AND ls_dd02l-clidep = abap_true.
-          lv_cross_client = abap_false.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
-    IF lv_cross_client = abap_true.
+    IF ls_info-clidep = abap_false.
       result = z2ui5_cl_utk_util_context=>auth_check( object   = `S_TABU_CLI`
                                                       field    = `CLIIDMAINT`
                                                       value    = `X`

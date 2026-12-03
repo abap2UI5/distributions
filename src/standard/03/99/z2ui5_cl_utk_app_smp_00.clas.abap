@@ -46,7 +46,7 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `03`.
       temp2-text = `Image Edit`.
-      temp2-info = `pop_img_edit`.
+      temp2-info = `pop_img_edit, its options`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `04`.
       temp2-text = `HTML`.
@@ -106,7 +106,7 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `18`.
       temp2-text = `Demo Output`.
-      temp2-info = `pop_demo_out`.
+      temp2-info = `pop_demo_out: popup, stretched popup, page`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `19`.
       temp2-text = `Attachments in a store of the app`.
@@ -154,11 +154,11 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `30`.
       temp2-text = `Execute in Background`.
-      temp2-info = `pop_job`.
+      temp2-info = `pop_job: report and variant, job template and parameters`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `31`.
       temp2-text = `Application Log`.
-      temp2-info = `pop_log`.
+      temp2-info = `pop_log: factory, factory_by_msg, factory_by_handle`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `32`.
       temp2-text = `Send as Mail`.
@@ -174,11 +174,11 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `35`.
       temp2-text = `Select-Options`.
-      temp2-info = `pop_range`.
+      temp2-info = `pop_range, its row and text helpers`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `36`.
       temp2-text = `Transport Request`.
-      temp2-info = `pop_show_tr`.
+      temp2-info = `pop_show_tr, add_data_to_transport`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `37`.
       temp2-text = `Get Values`.
@@ -186,19 +186,19 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `38`.
       temp2-text = `Import a Spreadsheet`.
-      temp2-info = `pop_import`.
+      temp2-info = `pop_import: fields, check, date order, preview rows`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `41`.
-      temp2-text = `Layout - Table with cell controls`.
-      temp2-info = `layo_manager, layo_builder, layo_pop, utk_s_*`.
+      temp2-text = `Layout - Table with cell controls and the table options`.
+      temp2-info = `layo_manager, layo_builder=>xml_build_table, layo_pop, utk_s_*`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `42`.
       temp2-text = `Layout - Simple form`.
       temp2-info = `layo_manager, layo_pop`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `43`.
-      temp2-text = `Layout - Table from a database table`.
-      temp2-info = `layo_manager, layo_pop`.
+      temp2-text = `Layout - Table from a database table, its layouts by code`.
+      temp2-info = `layo_pop=>factory tabs, layo_manager=>choose_layout, factory_by_guid, copy_layouts`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `44`.
       temp2-text = `Layout - Form from a database record`.
@@ -210,15 +210,15 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `46`.
       temp2-text = `Layout - Any view (generic mode)`.
-      temp2-info = `layo_manager, layo_builder`.
+      temp2-info = `layo_manager=>factory_generic, register, register_by_xml, layo_builder`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `47`.
-      temp2-text = `Popup Multi Select with Layout`.
+      temp2-text = `Popup to Select with Layout, several rows or one`.
       temp2-info = `layo_pop_sel`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `48`.
       temp2-text = `Layout store of a list`.
-      temp2-info = `layo_store`.
+      temp2-info = `layo_store: save, load, delete, transport`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = `49`.
       temp2-text = `Layout authorization hook`.
@@ -243,6 +243,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-key = `55`.
       temp2-text = `Select-Options and variants of the app`.
       temp2-info = `var_filter=>factory_by_filter, var_pop_read, var_pop_save, pop_filter=>factory`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `56`.
+      temp2-text = `Variants and selection keys by code`.
+      temp2-info = `var_store=>dynamic_value, resolve, filter_of_values, transport, var_sel=>keys, delete, transport`.
       INSERT temp2 INTO TABLE temp1.
       mt_sample = temp1.
       view_display( ).
@@ -385,6 +389,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_54.
       WHEN `55`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_55.
+      WHEN `56`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_56.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

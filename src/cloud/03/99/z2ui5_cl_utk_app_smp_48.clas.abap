@@ -4,7 +4,9 @@
 "! under a name - the user's default, shared with every user or not -
 "! load( ) lists the layouts the user sees, delete( ) removes one. On the
 "! start the user's default layout is applied, the way an ALV report loads
-"! its default variant.
+"! its default variant. Transport records a saved layout on a transport
+"! request (transport( )) - the request is chosen in a popup first, whose
+"! Cancel and No Transport write nothing.
 CLASS z2ui5_cl_utk_app_smp_48 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -44,6 +46,8 @@ CLASS z2ui5_cl_utk_app_smp_48 DEFINITION PUBLIC.
     CONSTANTS cv_handle TYPE string VALUE `FLIGHTS`.
 
     DATA client TYPE REF TO z2ui5_if_client.
+    "! the layout the transport popup was opened for
+    DATA mv_transport_name TYPE string.
 
     METHODS model_init.
     METHODS view_display.
@@ -58,6 +62,12 @@ CLASS z2ui5_cl_utk_app_smp_48 DEFINITION PUBLIC.
     METHODS layout_delete
       IMPORTING
         name TYPE string.
+    "! asks for the transport request of a layout - nothing is written yet
+    METHODS layout_transport_ask
+      IMPORTING
+        name TYPE string.
+    "! back from the transport popup: records the layout on the request chosen
+    METHODS layout_transport.
     "! sort the list and total its columns as the columns say
     METHODS list_arrange.
 
@@ -93,6 +103,11 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
+      " true only on the way back from the transport popup - not on a
+      " restore, where get_app_prev( ) is no popup
+      IF client->check_on_nav_back( ) IS NOT INITIAL.
+        layout_transport( ).
+      ENDIF.
       RETURN.
     ENDIF.
 
@@ -156,6 +171,10 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
       WHEN `DELETE`.
         IF lt_arg IS NOT INITIAL.
           layout_delete( lt_arg[ 1 ] ).
+        ENDIF.
+      WHEN `TRANSPORT`.
+        IF lt_arg IS NOT INITIAL.
+          layout_transport_ask( lt_arg[ 1 ] ).
         ENDIF.
     ENDCASE.
 
@@ -267,6 +286,59 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
     layouts_load( ).
     view_display( ).
     client->message_toast_display( |Layout { name } deleted| ).
+
+  ENDMETHOD.
+
+
+  METHOD layout_transport_ask.
+
+    " table keys are recorded on Standard ABAP only - transport( ) writes
+    " nothing on ABAP Cloud, so the sample says so instead
+    IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
+      client->message_box_display( `A layout is not recorded on a transport request on ABAP Cloud.` ).
+      RETURN.
+    ENDIF.
+
+    " the name comes from the browser - only a layout of the list
+    READ TABLE mt_row TRANSPORTING NO FIELDS WITH KEY name = name.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    mv_transport_name = name.
+    client->nav_app_call( z2ui5_cl_utk_pop_show_tr=>factory( i_title = |Transport Request for Layout { name }| ) ).
+
+  ENDMETHOD.
+
+
+  METHOD layout_transport.
+
+    DATA lo_popup TYPE REF TO z2ui5_cl_utk_pop_show_tr.
+    DATA lx_error TYPE REF TO z2ui5_cx_utk_util_error.
+
+    TRY.
+        lo_popup ?= client->get_app_prev( ).
+      CATCH cx_sy_move_cast_error.
+        RETURN.
+    ENDTRY.
+    " Cancel, or No Transport - a local change: nothing to record
+    IF lo_popup->check_confirmed( ) = abap_false OR lo_popup->value_string( ) IS INITIAL.
+      client->message_toast_display( `No transport request - nothing recorded` ).
+      RETURN.
+    ENDIF.
+
+    TRY.
+        " the row of the layout goes on the request, committed at once -
+        " iv_commit = abap_false leaves the COMMIT WORK to the caller
+        z2ui5_cl_utk_layo_store=>factory( )->transport( app       = app_name( )
+                                                        handle    = cv_handle
+                                                        name      = mv_transport_name
+                                                        transport = lo_popup->ms_transport ).
+      CATCH z2ui5_cx_utk_util_error INTO lx_error.
+        client->message_box_display( text = lx_error->get_text( )
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
+    client->message_toast_display( |Layout { mv_transport_name } recorded on { lo_popup->value_string( ) }| ).
 
   ENDMETHOD.
 
@@ -455,6 +527,7 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
         )->a( n = `text` v = `Info` ).
     columns->tag( `Column` ).
     columns->tag( `Column` ).
+    columns->tag( `Column` ).
 
     cells = table->ele( `items`
         )->ele( `ColumnListItem`
@@ -468,6 +541,10 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
         )->tag( `Button`
         )->a( n = `text`  v = `Load`
         )->a( n = `press` v = client->_event( val = `LOAD`
+                                              arg = `${NAME}` )
+        )->tag( `Button`
+        )->a( n = `text`  v = `Transport...`
+        )->a( n = `press` v = client->_event( val = `TRANSPORT`
                                               arg = `${NAME}` )
         )->tag( `Button`
         )->a( n = `icon`    v = `sap-icon://delete`

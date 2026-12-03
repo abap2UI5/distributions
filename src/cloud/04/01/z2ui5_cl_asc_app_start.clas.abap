@@ -312,13 +312,13 @@ CLASS z2ui5_cl_asc_app_start IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       tiles->ele( `GenericTile`
-          )->a( n = `class`     v = `sapUiTinyMarginBegin sapUiTinyMarginTop`
-          )->a( n = `header`    t = ls_tool-header
-          )->a( n = `subheader` t = ls_tool-subtitle
-          )->a( n = `press`     v = client->_event( ls_tool-event )
+          )->a( n = `class`       v = `sapUiTinyMarginBegin sapUiTinyMarginTop`
+          )->a( n = `header`      t = ls_tool-header
+          )->a( n = `headerImage` v = ls_tool-icon
+          )->a( n = `press`       v = client->_event( ls_tool-event )
           )->ele( `TileContent`
-              )->ele( `ImageContent`
-                  )->a( n = `src` v = ls_tool-icon ).
+              )->tag( `Text`
+                  )->a( n = `text` t = ls_tool-subtitle ).
     ENDLOOP.
 
     client->view_display( view->stringify( ) ).

@@ -1,3 +1,7 @@
+"! Sample: z2ui5_cl_utk_var_filter - select-options for the fields of the
+"! table T100 inline in the page, the rows read with a dynamic WHERE. T100
+"! is a table of Standard ABAP: where it is not there or may not be used
+"! (ABAP Cloud) the page shows the error text instead of the selection.
 CLASS z2ui5_cl_utk_app_smp_51 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -7,6 +11,8 @@ CLASS z2ui5_cl_utk_app_smp_51 DEFINITION PUBLIC.
     DATA mo_multiselect TYPE REF TO z2ui5_cl_utk_var_filter.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA mv_expanded TYPE abap_bool VALUE abap_true.
+    "! why the sample cannot run on this system - empty where it can
+    DATA mv_error TYPE string.
 
     METHODS on_event.
     METHODS view_display.
@@ -28,7 +34,9 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
     CASE client->get( )-event.
 
       WHEN `BUTTON_START`.
-        set_data( ).
+        IF mo_multiselect IS BOUND.
+          set_data( ).
+        ENDIF.
 
       WHEN `BACK`.
         client->nav_app_leave( ).
@@ -102,6 +110,16 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
                )->a( n = `navButtonPress` v = client->_event( `BACK` )
                )->a( n = `showNavButton` b = client->check_app_prev_stack( ) ).
 
+    " no table to select from: the error text is the page
+    IF mv_error IS NOT INITIAL.
+      view->tag( `MessageStrip`
+          )->a( n = `text`     v = client->_bind( mv_error )
+          )->a( n = `type`     v = `Error`
+          )->a( n = `showIcon` v = `true`
+          )->a( n = `class`    v = `sapUiSmallMargin` ).
+      client->view_display( view->stringify( ) ).
+      RETURN.
+    ENDIF.
 
     vbox = view->ele( `VBox` ).
 
@@ -169,8 +187,11 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF mo_multiselect->main( client ) IS NOT INITIAL.
-      RETURN.
+    " not bound where the table is missing - see on_init( )
+    IF mo_multiselect IS BOUND.
+      IF mo_multiselect->main( client ) IS NOT INITIAL.
+        RETURN.
+      ENDIF.
     ENDIF.
 
     " navigated, but not back from a popup of the select-options (a restored
@@ -187,14 +208,27 @@ CLASS z2ui5_cl_utk_app_smp_51 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_init.
-    DATA temp2 TYPE z2ui5_cl_utk_var_db=>ty_s_db.
 
-    mr_table = z2ui5_cl_utk_util_context=>rtti_create_tab_by_name( mv_tabname ).
+    DATA ls_variant TYPE z2ui5_cl_utk_var_db=>ty_s_db.
+    DATA lx_error   TYPE REF TO cx_root.
 
-    CLEAR temp2.
-    temp2-handle01 = `TEST`.
-    mo_multiselect = z2ui5_cl_utk_var_filter=>factory_by_name( val       = mv_tabname
-                                                             s_variant = temp2 ).
+    " T100 is not there on every platform: rtti_create_tab_by_name( )
+    " answers an unbound reference for a type the system does not know, and
+    " a type that may not be used raises - either way the page shows why
+    TRY.
+        mr_table = z2ui5_cl_utk_util_context=>rtti_create_tab_by_name( mv_tabname ).
+        IF mr_table IS BOUND.
+          ls_variant-handle01 = `TEST`.
+          mo_multiselect = z2ui5_cl_utk_var_filter=>factory_by_name( val       = mv_tabname
+                                                                     s_variant = ls_variant ).
+        ELSE.
+          mv_error = |Table { mv_tabname } is not known on this system (ABAP Cloud has no { mv_tabname }) - |
+                  && `this sample needs it. The other select-option samples run on every platform.`.
+        ENDIF.
+      CATCH cx_root INTO lx_error.
+        CLEAR mo_multiselect.
+        mv_error = lx_error->get_text( ).
+    ENDTRY.
 
     view_display( ).
 

@@ -57,6 +57,16 @@ CLASS z2ui5_cl_asc_app_select DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_s_result.
 
+    "! The client field of a table by its fields - empty for a table
+    "! without one. By the fields alone: a cross-client table whose first
+    "! key field is a client (T000) counts as well, whether a table is
+    "! client-dependent is DD02L-CLIDEP, which no util method reads yet
+    CLASS-METHODS get_client_field
+      IMPORTING
+        dfies         TYPE z2ui5_cl_utk_util_context=>ty_t_dfies
+      RETURNING
+        VALUE(result) TYPE string.
+
     METHODS on_navigated.
 
   PROTECTED SECTION.
@@ -77,6 +87,11 @@ CLASS z2ui5_cl_asc_app_select DEFINITION PUBLIC.
     METHODS on_event.
     METHODS view_display.
     METHODS on_init.
+
+    "! Takes the client out of the select-options: the rows are those of
+    "! the logon client, whatever is selected there. Before every display
+    "! and before Go - a variant saved with the client brings it back.
+    METHODS drop_client_filter.
 
   PRIVATE SECTION.
 ENDCLASS.
@@ -156,6 +171,7 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
           on_init( ).
           RETURN.
         ENDIF.
+        drop_client_filter( ).
         IF mv_mode = cs_mode-maintain.
           CLEAR ms_result.
           ms_result-check_confirmed = abap_true.
@@ -212,10 +228,19 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
 
     vbox = page->ele( `VBox` ).
 
+    " a table name has up to thirty characters - room for it, and both
+    " inputs off the edge of the page
     vbox->ele( `HBox`
+        )->a( n = `class` v = `sapUiSmallMarginBegin sapUiTinyMarginTop`
+        )->a( n = `alignItems` v = `Center`
+        )->a( n = `wrap` v = `Wrap`
+        )->tag( `Label`
+        )->a( n = `text` v = `Table`
+        )->a( n = `width` v = `4rem`
         )->tag( `Input`
         )->a( n = `value` v = client->_bind( mv_tabname )
-        )->a( n = `description` v = `Table`
+        )->a( n = `width` v = `20rem`
+        )->a( n = `class` v = `sapUiTinyMarginEnd`
         )->a( n = `submit` v = client->_event( `UPDATE_TABLE` )
         )->tag( `Button`
         )->a( n = `press` v = client->_event( `UPDATE_TABLE` )
@@ -223,15 +248,23 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
     " the maintenance keeps layouts of its own - chosen in its table
     IF mv_mode <> cs_mode-maintain.
       vbox->ele( `HBox`
+          )->a( n = `class` v = `sapUiSmallMarginBegin`
+          )->a( n = `alignItems` v = `Center`
+          )->a( n = `wrap` v = `Wrap`
+          )->tag( `Label`
+          )->a( n = `text` v = `Layout`
+          )->a( n = `width` v = `4rem`
           )->tag( `Input`
           )->a( n = `value` v = client->_bind( ms_layout-layout )
-          )->a( n = `description` v = `Layout`
+          )->a( n = `width` v = `20rem`
+          )->a( n = `class` v = `sapUiTinyMarginEnd`
           )->a( n = `enabled` b = abap_false
           )->tag( `Button`
           )->a( n = `press` v = client->_event( `POPUP_LAYOUT` )
           )->a( n = `text` v = `Choose Layout` ).
     ENDIF.
     IF mo_multiselect IS BOUND.
+      drop_client_filter( ).
       mo_multiselect->set_output( client = client view = vbox ).
     ENDIF.
 
@@ -249,6 +282,45 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
         )->a( n = `press` v = client->_event( `GO` ) ).
 
     client->view_display( view->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD drop_client_filter.
+
+    DATA lv_client TYPE string.
+
+    IF mo_multiselect IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    TRY.
+        lv_client = get_client_field( z2ui5_cl_utk_util_context=>rtti_get_t_dfies_by_table_name( mv_tabname_loaded ) ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    IF lv_client IS NOT INITIAL.
+      DELETE mo_multiselect->ms_result-t_filter WHERE name = lv_client.
+      DELETE mo_multiselect->mt_component WHERE name = lv_client.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD get_client_field.
+
+    DATA ls_dfies TYPE z2ui5_cl_utk_util_context=>ty_s_dfies.
+
+    " the first key field, of the dictionary type CLNT or named MANDT - the
+    " column the lists hide by that name as well; where the dictionary
+    " names no type (ABAP Cloud) also a first key field CLIENT of three
+    " characters
+    READ TABLE dfies INTO ls_dfies WITH KEY keyflag = abap_true.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    IF ls_dfies-datatype = `CLNT`
+        OR ls_dfies-fieldname = `MANDT`
+        OR ( ls_dfies-datatype IS INITIAL AND ls_dfies-leng = 3 AND ls_dfies-fieldname = `CLIENT` ).
+      result = ls_dfies-fieldname.
+    ENDIF.
 
   ENDMETHOD.
 

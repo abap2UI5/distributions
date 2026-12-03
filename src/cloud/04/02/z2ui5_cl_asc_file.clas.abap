@@ -325,15 +325,15 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
         DATA lx_conversion TYPE REF TO cx_sy_conversion_error.
     lv_value = val.
 
-    lv_kind = cl_abap_typedescr=>describe_by_data( field )->type_kind.
+    lv_kind = z2ui5_cl_utk_util_context=>rtti_get_type_kind( field ).
 
-    IF lv_kind = cl_abap_typedescr=>typekind_date AND strlen( lv_value ) = 10.
+    IF lv_kind = z2ui5_cl_utk_util_context=>cv_typedescr_typekind_date AND strlen( lv_value ) = 10.
       IF lv_value+4(1) = `-`.
         lv_value = |{ lv_value(4) }{ lv_value+5(2) }{ lv_value+8(2) }|.
       ELSEIF lv_value+2(1) = `.`.
         lv_value = |{ lv_value+6(4) }{ lv_value+3(2) }{ lv_value(2) }|.
       ENDIF.
-    ELSEIF lv_kind = cl_abap_typedescr=>typekind_time AND strlen( lv_value ) = 8 AND lv_value+2(1) = `:`.
+    ELSEIF lv_kind = z2ui5_cl_utk_util_context=>cv_typedescr_typekind_time AND strlen( lv_value ) = 8 AND lv_value+2(1) = `:`.
       lv_value = |{ lv_value(2) }{ lv_value+3(2) }{ lv_value+6(2) }|.
     ENDIF.
 
@@ -354,7 +354,7 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
     FIELD-SYMBOLS <result> TYPE STANDARD TABLE.
 
     DATA lt_all TYPE abap_component_tab.
-    DATA lt_comp TYPE cl_abap_structdescr=>component_table.
+    DATA lt_comp TYPE abap_component_tab.
       DATA temp24 LIKE LINE OF lt_all.
       DATA lr_all LIKE REF TO temp24.
       DATA lv_field LIKE LINE OF fields.
@@ -362,7 +362,6 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
         DATA temp25 LIKE sy-subrc.
           FIELD-SYMBOLS <temp26> LIKE LINE OF lt_all.
           DATA temp27 LIKE sy-tabix.
-    DATA lo_table TYPE REF TO cl_abap_tabledescr.
     FIELD-SYMBOLS <line> TYPE ANY.
       FIELD-SYMBOLS <target> TYPE any.
     lt_all = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ).
@@ -373,7 +372,7 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
 
 
       LOOP AT lt_all REFERENCE INTO lr_all.
-        IF lr_all->type->kind = cl_abap_typedescr=>kind_elem.
+        IF lr_all->type->kind = z2ui5_cl_utk_util_context=>cv_typedescr_kind_elem.
           INSERT lr_all->* INTO TABLE lt_comp.
         ENDIF.
       ENDLOOP.
@@ -406,8 +405,7 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
     ENDIF.
 
 
-    lo_table = cl_abap_tabledescr=>create( cl_abap_structdescr=>create( lt_comp ) ).
-    CREATE DATA result TYPE HANDLE lo_table.
+    result = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( lt_comp ).
     ASSIGN result->* TO <result>.
 
 

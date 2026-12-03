@@ -116,6 +116,7 @@ CLASS z2ui5_cl_asc_file_xlsx IMPLEMENTATION.
     DATA temp15 LIKE LINE OF lt_comp.
     DATA lr_comp LIKE REF TO temp15.
             DATA ls_text TYPE z2ui5_cl_utk_util_context=>ty_s_data_element_text.
+    DATA lv_rollname TYPE string.
     lt_comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ).
 
 
@@ -129,11 +130,11 @@ CLASS z2ui5_cl_asc_file_xlsx IMPLEMENTATION.
       ls_field-name = lr_comp->name.
       ls_field-position = lines( result ) + 1.
       ls_field-visible = abap_true.
-      IF lr_comp->type->is_ddic_type( ) = abap_true.
+      lv_rollname = z2ui5_cl_utk_util_context=>rtti_get_ddic_name( lr_comp->type ).
+      IF lv_rollname IS NOT INITIAL.
         TRY.
 
-            ls_text = z2ui5_cl_utk_util_context=>rtti_get_data_element_texts(
-                                lr_comp->type->get_relative_name( ) ).
+            ls_text = z2ui5_cl_utk_util_context=>rtti_get_data_element_texts( lv_rollname ).
             ls_field-header = ls_text-medium.
             IF ls_field-header IS INITIAL.
               ls_field-header = ls_text-long.

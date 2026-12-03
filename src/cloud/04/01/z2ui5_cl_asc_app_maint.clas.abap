@@ -123,6 +123,15 @@ CLASS z2ui5_cl_asc_app_maint DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The components of a row of mt_table: those of the table, then the
+    "! technical columns ROW_ID and SELKZ - behind the fields, because a
+    "! default layout shows the first ten components of the row
+    CLASS-METHODS add_technical_comp
+      IMPORTING
+        comp          TYPE abap_component_tab
+      RETURNING
+        VALUE(result) TYPE abap_component_tab.
+
   PROTECTED SECTION.
     TYPES:
       BEGIN OF ty_s_keys,
@@ -225,6 +234,13 @@ CLASS z2ui5_cl_asc_app_maint DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    "! Whether val names a structured type - a table, a view
+    CLASS-METHODS check_table_exists
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     METHODS get_comp
       RETURNING
         VALUE(result) TYPE abap_component_tab.
@@ -315,12 +331,13 @@ CLASS z2ui5_cl_asc_app_maint DEFINITION
     "! DEQUEUE_E_TABLE, the counterpart of lock( )
     METHODS unlock.
 
-    "! The VARKEY of lock( ) and unlock( ): the logon client for a
-    "! client-dependent table, typed RSTABLE-VARKEY - unbound for a table
-    "! without a client, which is locked as a whole
-    METHODS get_lock_varkey
+    "! The parameters of ENQUEUE_E_TABLE and DEQUEUE_E_TABLE for lock( ) and
+    "! unlock( ), as the util's lock_call_function( ) takes them: the table
+    "! in exclusive mode and, for a client-dependent table, the logon client
+    "! as VARKEY - a table without a client is locked as a whole
+    METHODS get_lock_params
       RETURNING
-        VALUE(result) TYPE REF TO data.
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_lock_param.
 
     "! The lock for the changes that start now (add, edit, multi-edit): taken
     "! once and kept in a stateful session until the changes are saved or
@@ -490,8 +507,6 @@ DATA key_set     TYPE temp11.
       DATA keys TYPE z2ui5_cl_asc_app_maint=>ty_t_keys.
       DATA key LIKE LINE OF keys.
       DATA comp TYPE abap_component_tab.
-          DATA struct_desc TYPE REF TO cl_abap_structdescr.
-          DATA table_desc TYPE REF TO cl_abap_tabledescr.
           DATA lx_type TYPE REF TO cx_root.
       DATA keys_org TYPE z2ui5_cl_asc_app_maint=>ty_t_keys.
       FIELD-SYMBOLS <line_org> TYPE ANY.
@@ -588,16 +603,8 @@ DATA key_set     TYPE temp11.
 
       TRY.
 
-
-          struct_desc = cl_abap_structdescr=>create( comp ).
-
-
-          table_desc = cl_abap_tabledescr=>create( p_line_type  = struct_desc
-                                                         p_table_kind = cl_abap_tabledescr=>tablekind_std ).
-
-          CREATE DATA t_table     TYPE HANDLE table_desc.
-          CREATE DATA t_table_del TYPE HANDLE table_desc.
-
+          t_table     = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( comp ).
+          t_table_del = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( comp ).
 
         CATCH cx_root INTO lx_type.
           client->message_box_display( text = lx_type->get_text( )
@@ -913,11 +920,10 @@ DATA key_set     TYPE temp11.
 
     DATA lv_contflag TYPE c LENGTH 1.
     DATA lv_option   TYPE c LENGTH 1.
+    DATA ls_info     TYPE z2ui5_cl_utk_util_context=>ty_s_ddic_table_info.
+    DATA ls_client   TYPE z2ui5_cl_utk_util_context=>ty_s_client_settings.
     DATA temp11 LIKE sy-subrc.
     DATA temp12 LIKE sy-subrc.
-    DATA lv_dd02l TYPE string.
-    DATA lv_t000 TYPE string.
-        DATA lv_where TYPE string.
 
     IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
       RETURN.
@@ -934,42 +940,18 @@ DATA key_set     TYPE temp11.
       RETURN.
     ENDIF.
 
-    " by name: neither T000 nor DD02L is released for ABAP Cloud, where the
-    " class has to compile as well
+    " customizing only (delivery class C or G) - application data is not
+    " what the client's change option is about. What cannot be read stays
+    " empty, and the save goes on as before
+    ls_info = z2ui5_cl_utk_util_context=>ddic_get_table_info( mv_table ).
+    lv_contflag = ls_info-contflag.
+    IF lv_contflag <> 'C' AND lv_contflag <> 'G'.
+      RETURN.
+    ENDIF.
 
-    lv_dd02l = `DD02L`.
-
-    lv_t000  = `T000`.
-    TRY.
-        " customizing only (delivery class C or G) - application data is
-        " not what the client's change option is about
-        SELECT SINGLE contflag
-          FROM (lv_dd02l)
-          WHERE tabname  = @mv_table
-            AND as4local = 'A'
-            AND as4vers  = '0000'
-          INTO @lv_contflag.
-        IF sy-subrc <> 0 OR ( lv_contflag <> 'C' AND lv_contflag <> 'G' ).
-          RETURN.
-        ENDIF.
-
-        " T000 is cross-client: its MANDT is the key to read, not the
-        " client handling of the statement - a dynamic condition, as for a
-        " dynamic table
-
-        lv_where = |MANDT = '{ sy-mandt }'|.
-        SELECT SINGLE cccoractiv
-          FROM (lv_t000)
-          WHERE (lv_where)
-          INTO @lv_option.
-        IF sy-subrc = 0.
-          result = lv_option.
-        ENDIF.
-
-      CATCH cx_root.
-        " not readable here - the save goes on as before
-        CLEAR result.
-    ENDTRY.
+    ls_client = z2ui5_cl_utk_util_context=>sys_get_client_settings( ).
+    lv_option = ls_client-cccoractiv.
+    result = lv_option.
 
   ENDMETHOD.
 
@@ -981,8 +963,6 @@ DATA key_set     TYPE temp11.
     FIELD-SYMBOLS <tab_org> TYPE STANDARD TABLE.
       DATA db TYPE REF TO data.
       DATA comp TYPE abap_component_tab.
-          DATA struct_desc TYPE REF TO cl_abap_structdescr.
-          DATA table_desc TYPE REF TO cl_abap_tabledescr.
       DATA text TYPE string.
 
     IF ms_transport IS INITIAL.
@@ -1016,14 +996,7 @@ DATA key_set     TYPE temp11.
 
       TRY.
 
-
-          struct_desc = cl_abap_structdescr=>create( comp ).
-
-
-          table_desc = cl_abap_tabledescr=>create( p_line_type  = struct_desc
-                                                         p_table_kind = cl_abap_tabledescr=>tablekind_std ).
-
-          CREATE DATA t_table TYPE HANDLE table_desc.
+          t_table = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( comp ).
 
           ASSIGN t_table->* TO <tab_org>.
 
@@ -1062,95 +1035,56 @@ DATA key_set     TYPE temp11.
   ENDMETHOD.
 
   METHOD get_comp.
-    DATA id    TYPE c LENGTH 32.
-    DATA selkz TYPE abap_bool.
-        DATA comp TYPE abap_component_tab.
-        DATA temp13 LIKE sy-subrc.
-        DATA temp1 TYPE xsdboolean.
-          DATA temp14 TYPE cl_abap_structdescr=>component_table.
-          DATA temp15 LIKE LINE OF temp14.
-          DATA temp11 TYPE REF TO cl_abap_datadescr.
-        DATA temp16 LIKE sy-subrc.
-        DATA temp2 TYPE xsdboolean.
-          DATA temp17 TYPE cl_abap_structdescr=>component_table.
-          DATA temp18 LIKE LINE OF temp17.
-          DATA temp12 TYPE REF TO cl_abap_datadescr.
 
     TRY.
-
-
-        comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( mv_table ).
-
-
-        READ TABLE comp WITH KEY name = mc_row_id TRANSPORTING NO FIELDS.
-        temp13 = sy-subrc.
-
-        temp1 = boolc( temp13 = 0 ).
-        IF temp1 = abap_false.
-
-          CLEAR temp14.
-
-          temp15-name = mc_row_id.
-
-          temp11 ?= cl_abap_datadescr=>describe_by_data( id ).
-          temp15-type = temp11.
-          INSERT temp15 INTO TABLE temp14.
-          INSERT LINES OF temp14 INTO TABLE result.
-        ENDIF.
-
-        READ TABLE comp WITH KEY name = 'SELKZ' TRANSPORTING NO FIELDS.
-        temp16 = sy-subrc.
-
-        temp2 = boolc( temp16 = 0 ).
-        IF temp2 = abap_false.
-
-          CLEAR temp17.
-
-          temp18-name = 'SELKZ'.
-
-          temp12 ?= cl_abap_datadescr=>describe_by_data( selkz ).
-          temp18-type = temp12.
-          INSERT temp18 INTO TABLE temp17.
-          INSERT LINES OF temp17 INTO TABLE result.
-
-        ENDIF.
-
-        INSERT LINES OF comp INTO TABLE result.
-
+        result = add_technical_comp( z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( mv_table ) ).
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD add_technical_comp.
+
+    " the types of the technical columns, read from a structure of the
+    " class - no type description of its own
+    DATA:
+      BEGIN OF ls_technical,
+        row_id TYPE c LENGTH 32,
+        selkz  TYPE abap_bool,
+      END OF ls_technical.
+    DATA lt_technical TYPE abap_component_tab.
+    DATA ls_comp TYPE abap_componentdescr.
+
+    " the fields of the table first: a layout nobody saved shows the first
+    " ten columns of the row (ui-toolkit's z2ui5_cl_utk_layo_manager), and
+    " with ROW_ID and SELKZ in front two of the ten were columns that are
+    " never shown - a table with eight fields and a client lost its last one
+    result = comp.
+
+    lt_technical = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( ls_technical ).
+    LOOP AT lt_technical INTO ls_comp.
+      " a table with a column of that name of its own is refused by
+      " get_table_name - never a second component of the name
+      READ TABLE comp WITH KEY name = ls_comp-name TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        INSERT ls_comp INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
   ENDMETHOD.
 
   METHOD get_data.
     FIELD-SYMBOLS <table> TYPE STANDARD TABLE.
 
     DATA t_comp TYPE abap_component_tab.
-        DATA new_struct_desc TYPE REF TO cl_abap_structdescr.
-        DATA new_table_desc TYPE REF TO cl_abap_tabledescr.
-        DATA key_struct_desc TYPE REF TO cl_abap_structdescr.
-        DATA key_table_desc TYPE REF TO cl_abap_tabledescr.
     FIELD-SYMBOLS <mt_table_tmp> TYPE data.
     t_comp = get_comp( ).
     TRY.
 
 
-        new_struct_desc = cl_abap_structdescr=>create( t_comp ).
-
-
-        new_table_desc = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
-                                                           p_table_kind = cl_abap_tabledescr=>tablekind_std ).
-
-        CREATE DATA mt_table     TYPE HANDLE new_table_desc.
-        CREATE DATA mt_table_tmp TYPE HANDLE new_table_desc.
-
-
-        key_struct_desc = cl_abap_structdescr=>create( get_comp_key( t_comp ) ).
-
-
-        key_table_desc = cl_abap_tabledescr=>create( p_line_type  = key_struct_desc
-                                                           p_table_kind = cl_abap_tabledescr=>tablekind_std ).
-
-        CREATE DATA mt_table_org TYPE HANDLE key_table_desc.
+        mt_table     = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( t_comp ).
+        mt_table_tmp = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( t_comp ).
+        mt_table_org = z2ui5_cl_utk_util_context=>rtti_create_tab_by_comps( get_comp_key( t_comp ) ).
 
         ASSIGN mt_table->* TO <table>.
 
@@ -1187,12 +1121,14 @@ DATA key_set     TYPE temp11.
   METHOD get_comp_key.
 
     " a string: should the hash fail, the values themselves stand in
-    DATA hash TYPE string.
-
     DATA comp LIKE LINE OF t_comp.
       DATA temp19 LIKE sy-subrc.
+    DATA:
+      BEGIN OF ls_hash,
+        row_hash TYPE string,
+      END OF ls_hash.
+    DATA lt_hash TYPE abap_component_tab.
     DATA temp20 TYPE abap_componentdescr.
-    DATA temp13 TYPE REF TO cl_abap_datadescr.
     LOOP AT t_comp INTO comp.
 
       READ TABLE mt_dfies WITH KEY fieldname = comp-name keyflag = abap_true TRANSPORTING NO FIELDS.
@@ -1203,11 +1139,10 @@ DATA key_set     TYPE temp11.
     ENDLOOP.
 
 
-    CLEAR temp20.
+    " the type of the hash, read from a structure of the class
+    lt_hash = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( ls_hash ).
+    READ TABLE lt_hash INTO temp20 INDEX 1.
     temp20-name = mc_row_hash.
-
-    temp13 ?= cl_abap_datadescr=>describe_by_data( hash ).
-    temp20-type = temp13.
     INSERT temp20 INTO TABLE result.
 
   ENDMETHOD.
@@ -1292,11 +1227,11 @@ DATA key_set     TYPE temp11.
       values = |{ values }{ strlen( value ) }:{ value }|.
     ENDLOOP.
 
+    " where there is no hash the values themselves come back - they
+    " compare just as well
     TRY.
-        cl_abap_message_digest=>calculate_hash_for_char( EXPORTING if_data       = values
-                                                         IMPORTING ef_hashstring = result ).
+        result = z2ui5_cl_utk_util_context=>hash_string( values ).
       CATCH cx_root.
-        " no hash - the values themselves compare just as well
         result = values.
     ENDTRY.
 
@@ -1382,84 +1317,42 @@ DATA state_snapshot TYPE temp13.
 
   METHOD lock.
 
-    DATA lv_fm      TYPE c LENGTH 30 VALUE `ENQUEUE_E_TABLE`.
-    DATA lv_mode    TYPE c LENGTH 1 VALUE `E`.
-    DATA lv_scope   TYPE c LENGTH 1 VALUE `1`.
-    DATA lv_tabname TYPE c LENGTH 30.
-    DATA lr_varkey  TYPE REF TO data.
-    FIELD-SYMBOLS <varkey> TYPE any.
-        DATA subrc LIKE sy-subrc.
-        DATA temp27 TYPE string.
-        DATA user LIKE temp27.
-        DATA lx TYPE REF TO cx_root.
-        DATA temp28 TYPE string.
+    DATA lv_subrc TYPE i.
+    DATA lv_message TYPE string.
+    DATA lv_user TYPE string.
+    DATA lv_own TYPE string.
 
     result = abap_true.
     IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
       RETURN.
     ENDIF.
 
-    lv_tabname = mv_table.
-    lr_varkey = get_lock_varkey( ).
-    IF lr_varkey IS BOUND.
-      ASSIGN lr_varkey->* TO <varkey>.
-    ENDIF.
+    z2ui5_cl_utk_util_context=>lock_call_function( EXPORTING val     = `ENQUEUE_E_TABLE`
+                                                             t_param = get_lock_params( )
+                                                   IMPORTING subrc   = lv_subrc
+                                                             message = lv_message
+                                                             owner   = lv_user ).
 
-    " called by name, so the class compiles where the module does not exist
-    TRY.
-        IF <varkey> IS NOT ASSIGNED.
-          CALL FUNCTION lv_fm
-            EXPORTING
-              mode_rstable   = lv_mode
-              tabname        = lv_tabname
-              _scope         = lv_scope
-            EXCEPTIONS
-              foreign_lock   = 1
-              system_failure = 2
-              error_message  = 3
-              OTHERS         = 4.
-        ELSE.
-          CALL FUNCTION lv_fm
-            EXPORTING
-              mode_rstable   = lv_mode
-              tabname        = lv_tabname
-              varkey         = <varkey>
-              _scope         = lv_scope
-            EXCEPTIONS
-              foreign_lock   = 1
-              system_failure = 2
-              error_message  = 3
-              OTHERS         = 4.
-        ENDIF.
-
-        subrc = sy-subrc.
-
-        temp27 = sy-msgv1.
-
-        user = temp27.
-
-      CATCH cx_root INTO lx.
-        client->message_box_display( text = |Table { mv_table } could not be locked: { lx->get_text( ) }|
-                                     type = `error` ).
-        result = abap_false.
-        RETURN.
-    ENDTRY.
-
-    CASE subrc.
+    CASE lv_subrc.
       WHEN 0.
       WHEN 1.
-
-        temp28 = sy-uname.
-        IF condense( user ) = condense( temp28 ).
+        " the util names the user holding the lock
+        lv_own = sy-uname.
+        IF condense( lv_user ) = condense( lv_own ).
           " the own lock of another session: a second browser tab, or the
           " session before a reload, which still runs until it times out
           client->message_box_display( text = |Table { mv_table } is being edited in another session of yours (another browser tab or window). | &&
                                               |Save or leave the table there - a closed session releases it when it times out.|
                                        type = `error` ).
         ELSE.
-          client->message_box_display( text = |Table { mv_table } is being edited by user { user }. Try again once that user has saved or left the table.|
+          client->message_box_display( text = |Table { mv_table } is being edited by user { lv_user }. Try again once that user has saved or left the table.|
                                        type = `error` ).
         ENDIF.
+        result = abap_false.
+      WHEN 99.
+        " the call itself failed - no such module, a parameter it has not
+        client->message_box_display( text = |Table { mv_table } could not be locked: { lv_message }|
+                                     type = `error` ).
         result = abap_false.
       WHEN OTHERS.
         client->message_box_display( text = |Table { mv_table } could not be locked - the lock server did not answer.|
@@ -1471,73 +1364,38 @@ DATA state_snapshot TYPE temp13.
 
   METHOD unlock.
 
-    DATA lv_fm      TYPE c LENGTH 30 VALUE `DEQUEUE_E_TABLE`.
-    DATA lv_mode    TYPE c LENGTH 1 VALUE `E`.
-    DATA lv_scope   TYPE c LENGTH 1 VALUE `1`.
-    DATA lv_tabname TYPE c LENGTH 30.
-    DATA lr_varkey  TYPE REF TO data.
-    FIELD-SYMBOLS <varkey> TYPE any.
-
     IF z2ui5_cl_utk_util_context=>check_abap_cloud( ) = abap_true.
       RETURN.
     ENDIF.
 
-    lv_tabname = mv_table.
-    lr_varkey = get_lock_varkey( ).
-    IF lr_varkey IS BOUND.
-      ASSIGN lr_varkey->* TO <varkey>.
-    ENDIF.
-
-    TRY.
-        IF <varkey> IS NOT ASSIGNED.
-          CALL FUNCTION lv_fm
-            EXPORTING
-              mode_rstable = lv_mode
-              tabname      = lv_tabname
-              _scope       = lv_scope
-            EXCEPTIONS
-              error_message = 1
-              OTHERS        = 2.
-        ELSE.
-          CALL FUNCTION lv_fm
-            EXPORTING
-              mode_rstable = lv_mode
-              tabname      = lv_tabname
-              varkey       = <varkey>
-              _scope       = lv_scope
-            EXCEPTIONS
-              error_message = 1
-              OTHERS        = 2.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-        " a lock that cannot be released goes with the session
-    ENDTRY.
+    " a lock that cannot be released goes with the session
+    z2ui5_cl_utk_util_context=>lock_call_function( val     = `DEQUEUE_E_TABLE`
+                                                   t_param = get_lock_params( ) ).
 
   ENDMETHOD.
 
-  METHOD get_lock_varkey.
+  METHOD get_lock_params.
 
-    FIELD-SYMBOLS <varkey> TYPE any.
+    DATA ls_param TYPE z2ui5_cl_utk_util_context=>ty_s_lock_param.
 
-    " a client-dependent table is locked in the logon client only
-    DATA temp29 LIKE sy-subrc.
+    ls_param-name  = `MODE_RSTABLE`.
+    ls_param-value = `E`.
+    INSERT ls_param INTO TABLE result.
+    ls_param-name  = `TABNAME`.
+    ls_param-value = mv_table.
+    INSERT ls_param INTO TABLE result.
+    ls_param-name  = `_SCOPE`.
+    ls_param-value = `1`.
+    INSERT ls_param INTO TABLE result.
+
+    " a client-dependent table is locked in the logon client only: the
+    " client is the generic key (VARKEY) - without it the whole table
     READ TABLE mt_dfies WITH KEY keyflag = abap_true datatype = 'CLNT' TRANSPORTING NO FIELDS.
-    temp29 = sy-subrc.
-    IF NOT temp29 = 0.
-      RETURN.
+    IF sy-subrc = 0.
+      ls_param-name  = `VARKEY`.
+      ls_param-value = sy-mandt.
+      INSERT ls_param INTO TABLE result.
     ENDIF.
-
-    " VARKEY is passed by reference and must have the exact type of the
-    " module's parameter (RSTABLE-VARKEY - its length differs between
-    " releases); created by name, so the class also compiles on ABAP Cloud
-    TRY.
-        CREATE DATA result TYPE (`RSTABLE-VARKEY`).
-        ASSIGN result->* TO <varkey>.
-        <varkey> = sy-mandt.
-      CATCH cx_root.
-        " no such type: the whole table is locked, as without a client
-        CLEAR result.
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -1614,14 +1472,8 @@ DATA state_snapshot TYPE temp13.
 
     LOOP AT mt_dfies REFERENCE INTO dfies WHERE checktable IS NOT INITIAL.
       TRY.
-          " type_not_found is a classic exception - the functional call
-          " form dumps on it instead of reaching the CATCH
-          cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = dfies->checktable
-                                               EXCEPTIONS type_not_found = 1
-                                                          OTHERS         = 2 ).
-          IF sy-subrc <> 0.
-            CLEAR dfies->checktable.
-          ENDIF.
+          " raises where there is no such type
+          z2ui5_cl_utk_util_context=>rtti_describe_by_name( dfies->checktable ).
         CATCH cx_root.
           CLEAR dfies->checktable.
       ENDTRY.
@@ -1631,10 +1483,8 @@ DATA state_snapshot TYPE temp13.
 
   METHOD set_client_field.
 
-    DATA descr        TYPE REF TO cl_abap_typedescr.
-    DATA struct_descr TYPE REF TO cl_abap_structdescr.
-    DATA comp_descr   TYPE REF TO cl_abap_datadescr.
-    DATA elem_descr   TYPE REF TO cl_abap_elemdescr.
+    DATA lt_comp TYPE abap_component_tab.
+    DATA ls_comp TYPE abap_componentdescr.
 
     " the client is the first key field - on ABAP Cloud a column CLIENT (or
     " MANDT) of the built-in type CLNT, which RTTI shows as a CHAR 3
@@ -1648,27 +1498,20 @@ DATA state_snapshot TYPE temp13.
       RETURN.
     ENDIF.
 
-    cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = mv_table
-                                         RECEIVING  p_descr_ref    = descr
-                                         EXCEPTIONS type_not_found = 1
-                                                    OTHERS         = 2 ).
-    IF sy-subrc <> 0 OR descr->kind <> cl_abap_typedescr=>kind_struct.
+    TRY.
+        lt_comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_table_name( mv_table ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    READ TABLE lt_comp INTO ls_comp WITH KEY name = <dfies>-fieldname.
+    IF sy-subrc <> 0 OR ls_comp-type IS NOT BOUND
+        OR ls_comp-type->kind <> z2ui5_cl_utk_util_context=>cv_typedescr_kind_elem
+        OR ls_comp-type->type_kind <> z2ui5_cl_utk_util_context=>cv_typedescr_typekind_char.
       RETURN.
     ENDIF.
 
-    struct_descr ?= descr.
-    struct_descr->get_component_type( EXPORTING  p_name                 = <dfies>-fieldname
-                                      RECEIVING  p_descr_ref            = comp_descr
-                                      EXCEPTIONS component_not_found    = 1
-                                                 unsupported_input_type = 2
-                                                 OTHERS                 = 3 ).
-    IF sy-subrc <> 0 OR comp_descr->kind <> cl_abap_typedescr=>kind_elem
-        OR comp_descr->type_kind <> cl_abap_typedescr=>typekind_char.
-      RETURN.
-    ENDIF.
-
-    elem_descr ?= comp_descr.
-    IF elem_descr->output_length = 3.
+    " three characters - the length of a character field is in bytes
+    IF ls_comp-type->length = 3 * z2ui5_cl_utk_util_context=>cv_char_util_charsize.
       <dfies>-datatype = 'CLNT'.
     ENDIF.
 
@@ -1713,12 +1556,25 @@ DATA state_snapshot TYPE temp13.
 
   ENDMETHOD.
 
+  METHOD check_table_exists.
+
+    " a structured type of that name - the util raises where there is none
+    TRY.
+        IF z2ui5_cl_utk_util_context=>rtti_describe_by_name( val )->kind
+            = z2ui5_cl_utk_util_context=>cv_typedescr_kind_struct.
+          result = abap_true.
+        ENDIF.
+      CATCH cx_root.
+        result = abap_false.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD get_table_name.
       DATA startup_params TYPE z2ui5_if_client=>ty_t_name_value.
       DATA temp33 TYPE string.
       DATA temp34 TYPE z2ui5_if_client=>ty_s_name_value.
       DATA tab LIKE temp33.
-    DATA descr TYPE REF TO cl_abap_typedescr.
         DATA lt_comp TYPE abap_component_tab.
     DATA temp35 LIKE sy-subrc.
     DATA temp14 LIKE sy-subrc.
@@ -1742,8 +1598,10 @@ DATA state_snapshot TYPE temp13.
 
       tab = temp33.
       IF tab IS INITIAL.
-        tab = z2ui5_cl_utk_util_context=>url_param_get( val = 'table'
-                                                url = client->get( )-s_config-search ).
+        " percent-encoded as the browser has it: %2F of a namespace
+        tab = z2ui5_cl_utk_util_context=>url_decode(
+                  z2ui5_cl_utk_util_context=>url_param_get( val = 'table'
+                                                            url = client->get( )-s_config-search ) ).
       ENDIF.
 
       " no fallback table: without the parameter the app asks for one
@@ -1758,11 +1616,7 @@ DATA state_snapshot TYPE temp13.
     " a name that is no table left get_data without a table to fill - a
     " short dump; the app asks for the table instead, as without the parameter
 
-    cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = mv_table
-                                         RECEIVING  p_descr_ref    = descr
-                                         EXCEPTIONS type_not_found = 1
-                                                    OTHERS         = 2 ).
-    IF sy-subrc <> 0 OR descr->kind <> cl_abap_typedescr=>kind_struct.
+    IF check_table_exists( mv_table ) = abap_false.
       client->message_toast_display( |Table { mv_table } does not exist.| ).
       mv_table_input = mv_table.
       CLEAR mv_table.
@@ -1954,7 +1808,7 @@ DATA state_snapshot TYPE temp13.
           IF index = 1.
             sub_col = column.
           ELSE.
-            sub_col = |{ sub_col }{ cl_abap_char_utilities=>cr_lf }{ column }|.
+            sub_col = |{ sub_col }{ z2ui5_cl_utk_util_context=>cv_char_util_cr_lf }{ column }|.
           ENDIF.
         ENDLOOP.
       ENDIF.
@@ -2269,7 +2123,7 @@ DATA state_snapshot TYPE temp13.
         IF sy-subrc <> 0.
           CONTINUE.
         ENDIF.
-        lv_row = |{ lv_row }{ <field> }{ cl_abap_char_utilities=>newline }|.
+        lv_row = |{ lv_row }{ <field> }{ z2ui5_cl_utk_util_context=>cv_char_util_newline }|.
       ENDLOOP.
 
       IF lv_row NS mv_search_value.
@@ -2294,7 +2148,7 @@ DATA state_snapshot TYPE temp13.
       IF <row> IS ASSIGNED.
 
         TRY.
-            <row> = cl_system_uuid=>create_uuid_c32_static( ).
+            <row> = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
           CATCH cx_root ##NO_HANDLER.
         ENDTRY.
 
@@ -2944,8 +2798,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
 
     DATA class TYPE abap_abstypename.
       DATA control LIKE z2ui5_cl_utk_layo_manager=>m_table.
-    class = cl_abap_classdescr=>get_class_name( me ).
-    class = shift_left( val = class sub = `\CLASS=` ).
+    class = z2ui5_cl_utk_util_context=>rtti_get_classname_by_ref( me ).
 
     IF mv_multi_edit = abap_false.
 
@@ -3036,6 +2889,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
     DATA layout LIKE REF TO temp65.
       DATA lv_index LIKE sy-tabix.
       DATA path TYPE string.
+      DATA lv_pass TYPE i.
       DATA col TYPE REF TO z2ui5_cl_ui5_view_builder.
     READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = 'SELKZ' ASSIGNING <selkz_column>.
     IF <selkz_column> IS ASSIGNED.
@@ -3069,9 +2923,16 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
 
 
 
+    " the selection column first, wherever SELKZ stands in the layout - it
+    " is the last component of the row (add_technical_comp)
+    DO 2 TIMES.
+    lv_pass = sy-index.
     LOOP AT mo_layout->ms_layout-t_layout REFERENCE INTO layout.
 
       lv_index = sy-tabix.
+      IF ( lv_pass = 1 AND layout->fname <> 'SELKZ' ) OR ( lv_pass = 2 AND layout->fname = 'SELKZ' ).
+        CONTINUE.
+      ENDIF.
       " relative to the row: a namespaced column (/CWM/XCWMAT) is a level
       " of the row in the model - the cell, the sorter and the filter read
       " CWM/XCWMAT
@@ -3107,6 +2968,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
 
       ENDIF.
     ENDLOOP.
+    ENDDO.
 
   ENDMETHOD.
 
@@ -3225,7 +3087,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
         ASSIGN COMPONENT mc_row_id OF STRUCTURE <copy> TO <copy_id>.
         IF <copy_id> IS ASSIGNED.
           TRY.
-              <copy_id> = cl_system_uuid=>create_uuid_c32_static( ).
+              <copy_id> = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
             CATCH cx_root ##NO_HANDLER.
           ENDTRY.
         ENDIF.
@@ -3418,7 +3280,6 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
 
   METHOD on_event_table_input.
       DATA table TYPE string.
-      DATA descr TYPE REF TO cl_abap_typedescr.
 
     IF client->get( )-event = `TABLE_OPEN`.
 
@@ -3429,12 +3290,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
         RETURN.
       ENDIF.
 
-
-      cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = table
-                                           RECEIVING  p_descr_ref    = descr
-                                           EXCEPTIONS type_not_found = 1
-                                                      OTHERS         = 2 ).
-      IF sy-subrc <> 0 OR descr->kind <> cl_abap_typedescr=>kind_struct.
+      IF check_table_exists( table ) = abap_false.
         client->message_toast_display( |Table { table } does not exist.| ).
         RETURN.
       ENDIF.

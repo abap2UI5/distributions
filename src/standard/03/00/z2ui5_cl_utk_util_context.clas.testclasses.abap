@@ -476,3 +476,151 @@ CLASS ltcl_zip IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+
+"! ================================================================
+"! DICTIONARY, CLIENT, LOG HEADER AND TRANSPORT KEY READS
+"! ================================================================
+CLASS ltcl_system_reads DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+    METHODS ddic_name_no_ddic    FOR TESTING RAISING cx_static_check.
+    METHODS table_info_no_name   FOR TESTING RAISING cx_static_check.
+    METHODS table_info_name      FOR TESTING RAISING cx_static_check.
+    METHODS find_tables_empty    FOR TESTING RAISING cx_static_check.
+    METHODS client_no_client     FOR TESTING RAISING cx_static_check.
+    METHODS client_current       FOR TESTING RAISING cx_static_check.
+    METHODS bal_headers_empty    FOR TESTING RAISING cx_static_check.
+    METHODS bal_headers_unknown  FOR TESTING RAISING cx_static_check.
+    METHODS bal_refresh_answers  FOR TESTING RAISING cx_static_check.
+    METHODS tr_keys_empty        FOR TESTING RAISING cx_static_check.
+    METHODS lock_owner_empty     FOR TESTING RAISING cx_static_check.
+
+ENDCLASS.
+
+
+CLASS ltcl_system_reads IMPLEMENTATION.
+
+  METHOD ddic_name_no_ddic.
+    DATA lo_none TYPE REF TO cl_abap_typedescr.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>rtti_get_ddic_name( lo_none ) ).
+    " a type of the language is no dictionary type
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>rtti_get_ddic_name(
+                                             cl_abap_typedescr=>describe_by_data( `text` ) ) ).
+  ENDMETHOD.
+
+  METHOD table_info_no_name.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>ddic_get_table_info( `` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>ddic_get_table_info(
+                                             `ZABAPUTIL_A_NAME_LONGER_THAN_THIRTY` ) ).
+  ENDMETHOD.
+
+  METHOD table_info_name.
+    " never raises: the name comes back, the fields where the dictionary
+    " of the runtime answers - and nothing is read without a row
+    DATA ls_info TYPE z2ui5_cl_utk_util_context=>ty_s_ddic_table_info.
+    ls_info = z2ui5_cl_utk_util_context=>ddic_get_table_info( ` zabaputil_none ` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZABAPUTIL_NONE`
+                                        act = ls_info-tabname ).
+    cl_abap_unit_assert=>assert_false( ls_info-found ).
+    cl_abap_unit_assert=>assert_initial( ls_info-tabclass ).
+    cl_abap_unit_assert=>assert_initial( ls_info-contflag ).
+    cl_abap_unit_assert=>assert_false( ls_info-clidep ).
+    cl_abap_unit_assert=>assert_initial( ls_info-auth_group ).
+    cl_abap_unit_assert=>assert_initial( ls_info-srcsystem ).
+  ENDMETHOD.
+
+  METHOD find_tables_empty.
+        DATA temp1 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    " an empty selection finds nothing, it does not read every table
+    TRY.
+        CLEAR temp1.
+        cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>ddic_find_tables( temp1 ) ).
+        cl_abap_unit_assert=>assert_false( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+      CATCH z2ui5_cx_utk_util_error.
+        cl_abap_unit_assert=>assert_true( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD client_no_client.
+    " the client goes into a condition: anything but three digits reads nothing
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>sys_get_client_settings( `` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>sys_get_client_settings( `1234` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>sys_get_client_settings( `0' ` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>sys_get_client_settings( `A00` ) ).
+  ENDMETHOD.
+
+  METHOD client_current.
+      DATA temp2 TYPE string.
+    " never raises - T000 may not be there
+    cl_abap_unit_assert=>assert_equals( exp = `999`
+                                        act = z2ui5_cl_utk_util_context=>sys_get_client_settings( `999` )-client ).
+    IF sy-mandt IS NOT INITIAL.
+      temp2 = sy-mandt.
+      cl_abap_unit_assert=>assert_equals( exp = temp2
+                                          act = z2ui5_cl_utk_util_context=>sys_get_client_settings( )-client ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bal_headers_empty.
+        DATA temp3 TYPE string_table.
+    " no handle reads nothing - FOR ALL ENTRIES of an empty table would read all
+    TRY.
+        CLEAR temp3.
+        cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>bal_get_headers( temp3 ) ).
+        cl_abap_unit_assert=>assert_false( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+      CATCH z2ui5_cx_utk_util_error.
+        cl_abap_unit_assert=>assert_true( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD bal_headers_unknown.
+        DATA temp4 TYPE string_table.
+    TRY.
+        CLEAR temp4.
+        INSERT `ZABAPUTILNOSUCHHANDLE0` INTO TABLE temp4.
+        cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_util_context=>bal_get_headers(
+                                                 temp4 ) ).
+      CATCH z2ui5_cx_utk_util_error ##NO_HANDLER.
+        " ABAP Cloud, or a runtime without the table
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD bal_refresh_answers.
+    " never raises: no handle, and a log that is not in memory
+    DATA temp6 TYPE string_table.
+    DATA temp7 TYPE string_table.
+    CLEAR temp6.
+    z2ui5_cl_utk_util_context=>bal_refresh( temp6 ).
+    CLEAR temp7.
+    INSERT `ZABAPUTILNOSUCHHANDLE0` INTO TABLE temp7.
+    z2ui5_cl_utk_util_context=>bal_refresh( temp7 ).
+  ENDMETHOD.
+
+  METHOD tr_keys_empty.
+        DATA temp9 TYPE z2ui5_cl_utk_util_context=>ty_t_tr_table_key.
+    " no row records nothing, whatever the task
+    TRY.
+        CLEAR temp9.
+        z2ui5_cl_utk_util_context=>tr_add_table_keys( task  = `ZZZK900000`
+                                                           t_key = temp9 ).
+        cl_abap_unit_assert=>assert_false( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+      CATCH z2ui5_cx_utk_util_error.
+        cl_abap_unit_assert=>assert_true( z2ui5_cl_utk_util_context=>check_abap_cloud( ) ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD lock_owner_empty.
+    " the owner is the user holding a foreign lock - no lock, no owner
+    DATA lv_owner TYPE string.
+    DATA lv_result TYPE abap_bool.
+    lv_owner = `before`.
+    z2ui5_cl_utk_util_context=>lock_call_function( EXPORTING val    = `ENQUEUE_EZABAPUTIL0`
+                                                        IMPORTING result = lv_result
+                                                                  owner  = lv_owner ).
+    cl_abap_unit_assert=>assert_false( lv_result ).
+    cl_abap_unit_assert=>assert_initial( lv_owner ).
+  ENDMETHOD.
+
+ENDCLASS.

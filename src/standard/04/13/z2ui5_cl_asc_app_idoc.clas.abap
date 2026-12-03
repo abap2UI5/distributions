@@ -567,6 +567,7 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
 
       list->ele( `columns`
           )->ele( `Column`
+              )->a( n = `width` v = `10rem`
               )->tag( `Text`
                   )->a( n = `text` v = `IDoc`
           )->end(
@@ -575,22 +576,35 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
                   )->a( n = `text` v = `Status`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `10rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Message Type`
           )->end(
           )->ele( `Column`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Sender`
           )->end(
           )->ele( `Column`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Receiver`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Tablet`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Created`
           )->end(
           )->ele( `Column`
+              )->a( n = `width`          v = `11rem`
+              )->a( n = `minScreenWidth` v = `Desktop`
+              )->a( n = `demandPopin`    b = abap_true
               )->tag( `Text`
                   )->a( n = `text` v = `Changed` ).
 
@@ -646,6 +660,7 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
 
     list->ele( `columns`
         )->ele( `Column`
+            )->a( n = `width` v = `11rem`
             )->tag( `Text`
                 )->a( n = `text` v = `Created`
         )->end(
@@ -654,18 +669,29 @@ CLASS z2ui5_cl_asc_app_idoc IMPLEMENTATION.
                 )->a( n = `text` v = `Status`
         )->end(
         )->ele( `Column`
+            )->a( n = `minScreenWidth` v = `Tablet`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Message`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `8rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `User`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `14rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Program`
         )->end(
         )->ele( `Column`
+            )->a( n = `width`          v = `10rem`
+            )->a( n = `minScreenWidth` v = `Desktop`
+            )->a( n = `demandPopin`    b = abap_true
             )->tag( `Text`
                 )->a( n = `text` v = `Segment` ).
 

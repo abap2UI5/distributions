@@ -3,6 +3,10 @@
 "! check of this app refuses), then import it - or any .xlsx or .csv file
 "! with the columns Id, Product, Quantity, Price, Delivery date, Active.
 "! The sample is the check of its rows itself (z2ui5_if_utk_pop_import).
+"! Two options of the factory are on the page: how a date such as
+"! 03/04/2027 is read (i_date_order - the last row of the sample file
+"! becomes the 3rd of April or the 4th of March) and how many rows the
+"! preview shows (i_preview_rows).
 CLASS z2ui5_cl_utk_app_smp_38 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -23,6 +27,10 @@ CLASS z2ui5_cl_utk_app_smp_38 DEFINITION PUBLIC.
     DATA mt_order   TYPE ty_t_order.
     DATA mt_message TYPE z2ui5_if_utk_pop_import=>ty_t_message.
     DATA mv_all     TYPE abap_bool.
+    "! DMY or MDY - the order of a date written with day and month in front
+    DATA mv_date_order TYPE string.
+    "! the rows the preview shows at most
+    DATA mv_preview    TYPE i.
 
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
@@ -32,7 +40,8 @@ CLASS z2ui5_cl_utk_app_smp_38 DEFINITION PUBLIC.
     METHODS on_navigation.
 
     "! the sample file: row 3 has no date of the calendar, row 4 a quantity
-    "! the check refuses, row 5 a price the check warns about
+    "! the check refuses, row 5 a price the check warns about, row 7 a date
+    "! that reads differently with DMY and MDY
     METHODS sample_file
       RETURNING
         VALUE(result) TYPE string.
@@ -48,6 +57,8 @@ CLASS z2ui5_cl_utk_app_smp_38 IMPLEMENTATION.
     me->client = client.
 
     IF client->check_on_init( ) IS NOT INITIAL.
+      mv_date_order = `DMY`.
+      mv_preview    = 3.
       view_display( ).
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
@@ -87,6 +98,8 @@ CLASS z2ui5_cl_utk_app_smp_38 IMPLEMENTATION.
                                   i_check_class    = substring_after( val = cl_abap_classdescr=>get_class_name( me )
                                                                       sub = `\CLASS=` )
                                   i_all_or_nothing = mv_all
+                                  i_date_order     = mv_date_order
+                                  i_preview_rows   = mv_preview
                                   i_title          = `Import Orders` ) ).
 
       WHEN `SAMPLE`.
@@ -150,7 +163,8 @@ CLASS z2ui5_cl_utk_app_smp_38 IMPLEMENTATION.
           && |2;Monitor;2;349,90;31.02.2027;X\n|
           && |3;Keyboard;0;49,90;2027-04-01;\n|
           && |4;Cable;10;;01.04.2027;X\n|
-          && |5;Mouse;3;19,99;20270402;X\n|.
+          && |5;Mouse;3;19,99;20270402;X\n|
+          && |6;Webcam;1;59,00;03/04/2027;X\n|.
 
   ENDMETHOD.
 
@@ -164,6 +178,7 @@ CLASS z2ui5_cl_utk_app_smp_38 IMPLEMENTATION.
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
             )->a( n = `xmlns:mvc`    v = `sap.ui.core.mvc`
+            )->a( n = `xmlns:core`   v = `sap.ui.core`
             )->a( n = `displayBlock` v = `true`
             )->a( n = `height`       v = `100%` ).
 
@@ -186,6 +201,34 @@ CLASS z2ui5_cl_utk_app_smp_38 IMPLEMENTATION.
         )->tag( `Button`
             )->a( n = `text`  v = `Download sample file`
             )->a( n = `press` v = client->_event( `SAMPLE` ) ).
+
+    page->ele( `HBox`
+        )->a( n = `class`      v = `sapUiSmallMarginBeginEnd`
+        )->a( n = `alignItems` v = `Center`
+        )->tag( `Label`
+            )->a( n = `text`     v = `03/04/2027 is (i_date_order)`
+            )->a( n = `labelFor` v = `selDateOrder`
+        )->ele( `Select`
+            )->a( n = `id`          v = `selDateOrder`
+            )->a( n = `selectedKey` v = client->_bind( mv_date_order )
+            )->a( n = `class`       v = `sapUiSmallMarginBeginEnd`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `DMY`
+                )->a( n = `text` v = `DMY - the 3rd of April`
+            )->tag( n = `Item` ns = `core`
+                )->a( n = `key`  v = `MDY`
+                )->a( n = `text` v = `MDY - the 4th of March`
+        )->end(
+        )->tag( `Label`
+            )->a( n = `text`     v = `Rows in the preview (i_preview_rows)`
+            )->a( n = `labelFor` v = `stpPreview`
+        )->tag( `StepInput`
+            )->a( n = `id`    v = `stpPreview`
+            )->a( n = `value` v = client->_bind( mv_preview )
+            )->a( n = `min`   v = `1`
+            )->a( n = `max`   v = `100`
+            )->a( n = `width` v = `8rem`
+            )->a( n = `class` v = `sapUiSmallMarginBegin` ).
 
     page->ele( `Table`
         )->a( n = `items`      v = client->_bind( mt_order )
