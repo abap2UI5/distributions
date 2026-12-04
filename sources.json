@@ -18,9 +18,9 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "702",
-        "commit": "37f006a4104d2811201ba87067aaa0c116619d85",
-        "tree": "5b5a9648d33c0ade21913e3915ffd61e39dd33bf",
-        "date": "2026-12-03T14:15:51Z"
+        "commit": "742ecd71010b9e5f7ccf9ad188fe33d98bf0547c",
+        "tree": "4bf2aa2a61b9311df07624ca41d1ca28700ccd2c",
+        "date": "2026-12-04T14:34:57Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
@@ -48,9 +48,9 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "main",
-        "commit": "6476709875a8defbbcae571855a40f61e1ee64a2",
-        "tree": "ac7192a0cff17006665a0a0f8a34695bdf812deb",
-        "date": "2026-12-03T14:11:19Z"
+        "commit": "6c2073afba22f196a121badc9bfb9e78d47c8506",
+        "tree": "2622ec712bdeb03b3932314cdff0e4ac68a06019",
+        "date": "2026-12-04T15:30:50+01:00"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",

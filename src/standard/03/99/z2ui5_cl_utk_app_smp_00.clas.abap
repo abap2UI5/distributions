@@ -188,6 +188,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Import a Spreadsheet`.
       temp2-info = `pop_import: fields, check, date order, preview rows`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `39`.
+      temp2-text = `Export to Excel`.
+      temp2-info = `pop_export, columns_by_tab, xlsx_by_columns`.
+      INSERT temp2 INTO TABLE temp1.
       temp2-key = `41`.
       temp2-text = `Layout - Table with cell controls and the table options`.
       temp2-info = `layo_manager, layo_builder=>xml_build_table, layo_pop, utk_s_*`.
@@ -361,6 +365,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
       WHEN `38`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_38.
+      WHEN `39`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_39.
       WHEN `41`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
       WHEN `42`.

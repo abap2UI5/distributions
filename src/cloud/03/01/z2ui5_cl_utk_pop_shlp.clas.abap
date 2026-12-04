@@ -90,6 +90,17 @@ CLASS z2ui5_cl_utk_pop_shlp DEFINITION
     METHODS set_selopt.
 
   PRIVATE SECTION.
+    "! The selection of one value of the dialog: CP as typed where it holds
+    "! * or +, CP *value* (contains) for free text - a character field
+    "! without conversion exit the value does not fill -, otherwise EQ with
+    "! the value in its internal format (the INPUT function module of its conversion exit)
+    METHODS selopt_row_get
+      IMPORTING
+        is_dfies      TYPE z2ui5_cl_utk_util_context=>ty_s_dfies_2
+        iv_value      TYPE any
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_ddshselopt.
+
     METHODS read_search_help.
     METHODS shlp_get_by_name.
     METHODS init_set_row.
@@ -391,8 +402,6 @@ CLASS z2ui5_cl_utk_pop_shlp IMPLEMENTATION.
     FIELD-SYMBOLS <data_row> TYPE data.
     DATA dfies LIKE LINE OF mt_result_desc.
       FIELD-SYMBOLS <value> TYPE any.
-      DATA temp14 TYPE z2ui5_cl_utk_util_context=>ty_shlp_descr-selopt.
-      DATA temp15 LIKE LINE OF temp14.
 
     CLEAR ms_shlp-selopt.
 
@@ -413,21 +422,68 @@ CLASS z2ui5_cl_utk_pop_shlp IMPLEMENTATION.
       ENDIF.
 
 
-      CLEAR temp14.
-      temp14 = ms_shlp-selopt.
-
-      temp15-shlpfield = dfies-fieldname.
-      temp15-shlpname = ''.
-      temp15-sign = 'I'.
-      temp15-option = 'CP'.
-      temp15-low = |*{ <value> }*|.
-      INSERT temp15 INTO TABLE temp14.
-      ms_shlp-selopt = temp14.
+      INSERT selopt_row_get( is_dfies = dfies
+                             iv_value = <value> ) INTO TABLE ms_shlp-selopt.
 
     ENDLOOP.
 
     " the prefill that has no input field in the dialog stays selected
     INSERT LINES OF init_get_selopt( ) INTO TABLE ms_shlp-selopt.
+
+  ENDMETHOD.
+
+  METHOD selopt_row_get.
+
+    DATA lv_value TYPE string.
+    DATA lv_fm    TYPE string.
+    DATA lv_input TYPE c LENGTH 45.
+    DATA lv_output TYPE c LENGTH 45.
+
+    lv_value = iv_value.
+    lv_value = condense( lv_value ).
+    IF is_dfies-inttype = `C` AND is_dfies-lowercase IS INITIAL.
+      lv_value = to_upper( lv_value ).
+    ENDIF.
+
+    result-shlpname  = ms_shlp-shlpname.
+    result-shlpfield = is_dfies-fieldname.
+    result-sign      = `I`.
+
+    IF lv_value CA `*+`.
+      result-option = `CP`.
+      result-low    = lv_value.
+      RETURN.
+    ENDIF.
+
+    IF is_dfies-inttype = `C` AND is_dfies-convexit IS INITIAL AND strlen( lv_value ) < is_dfies-leng.
+      result-option = `CP`.
+      result-low    = |*{ lv_value }*|.
+      RETURN.
+    ENDIF.
+
+    result-option = `EQ`.
+    result-low    = lv_value.
+    IF is_dfies-convexit IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    lv_fm = |CONVERSION_EXIT_{ is_dfies-convexit }_INPUT|.
+    lv_input = lv_value.
+    TRY.
+        CALL FUNCTION lv_fm
+          EXPORTING
+            input  = lv_input
+          IMPORTING
+            output = lv_output
+          EXCEPTIONS
+            error_message = 1
+            OTHERS        = 2.
+        IF sy-subrc = 0.
+          result-low = lv_output.
+        ENDIF.
+      CATCH cx_sy_dyn_call_error ##NO_HANDLER.
+        " no such exit - the value as typed
+    ENDTRY.
 
   ENDMETHOD.
 

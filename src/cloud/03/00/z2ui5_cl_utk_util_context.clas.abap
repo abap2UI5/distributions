@@ -2022,6 +2022,15 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         textsearch TYPE ty_ddshtextsearch,
       END OF ty_shlp_descr.
 
+    "! The value a default of a search help parameter (DDSHFPROP-DEFAULTVAL)
+    "! stands for: 'literal' as it is, SY-field from the system field,
+    "! otherwise the user's value of that parameter ID - empty if none
+    CLASS-METHODS bus_search_help_default
+      IMPORTING
+        iv_default    TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
     CLASS-METHODS bus_tr_read
       RETURNING
         VALUE(mt_data) TYPE ty_t_data.
@@ -8032,6 +8041,46 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD bus_search_help_default.
+
+    DATA lv_default TYPE string.
+    DATA lv_parid   TYPE c LENGTH 20.
+
+    lv_default = condense( iv_default ).
+    IF lv_default IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    IF lv_default(1) = `'`.
+      result = replace( val = lv_default sub = `'` with = `` occ = 0 ).
+      RETURN.
+    ENDIF.
+
+    IF strlen( lv_default ) > 3 AND to_upper( lv_default(3) ) = `SY-`.
+      FIELD-SYMBOLS <sy_value> TYPE any.
+      ASSIGN COMPONENT to_upper( substring( val = lv_default off = 3 ) ) OF STRUCTURE sy TO <sy_value>.
+      IF sy-subrc = 0.
+        result = <sy_value>.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    " the user's parameter values (SU3) - GET PARAMETER ID is no ABAP Cloud
+    " statement, and in a request of abap2UI5 its memory holds nothing else
+    lv_parid = to_upper( lv_default ).
+    DATA(lv_tabname) = `USR05`.
+    TRY.
+        SELECT SINGLE parva
+          FROM (lv_tabname)
+          WHERE bname = @sy-uname
+            AND parid = @lv_parid
+          INTO @result.
+      CATCH cx_sy_dynamic_osql_error.
+        CLEAR result.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD bus_search_help_read.
 
     DATA lt_result_tab TYPE TABLE OF string.
@@ -8137,7 +8186,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
         ms_shlp-selopt = VALUE #( BASE ms_shlp-selopt
                                   ( shlpfield = interface-shlpfield
-                                    shlpname  = interface-valtabname
+                                    shlpname  = ms_shlp-shlpname
                                     option    = COND #( WHEN interface-value CA `*` THEN `CP` ELSE `EQ` )
                                     sign      = `I`
                                     low       = interface-value  ) ).
@@ -8146,18 +8195,29 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
     ENDLOOP.
 
+    " Default values of the search help, resolved as the SAP F4 does: a quoted
+    " literal as it is, SY-<field> from the system field, anything else is a
+    " parameter ID. A field the caller or the user already restricts keeps
+    " that restriction, an empty default restricts nothing
     LOOP AT ms_shlp-fieldprop INTO DATA(fieldrop).
 
       IF fieldrop-defaultval IS INITIAL.
         CONTINUE.
       ENDIF.
 
-      DATA(default_value) = fieldrop-defaultval.
-      default_value = replace( val = default_value sub = `'` with = `` occ = 0 ).
+      IF line_exists( ms_shlp-selopt[ shlpfield = fieldrop-fieldname ] ).
+        CONTINUE.
+      ENDIF.
+
+      DATA(default_value) = bus_search_help_default( fieldrop-defaultval ).
+      IF default_value IS INITIAL.
+        CONTINUE.
+      ENDIF.
 
       ms_shlp-selopt = VALUE #( BASE ms_shlp-selopt
                                 ( shlpfield = fieldrop-fieldname
-                                  option    = COND #( WHEN fieldrop-defaultval CA `*` THEN `CP` ELSE `EQ` )
+                                  shlpname  = ms_shlp-shlpname
+                                  option    = COND #( WHEN default_value CA `*+` THEN `CP` ELSE `EQ` )
                                   sign      = `I`
                                   low       = default_value  ) ).
 
