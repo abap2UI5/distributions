@@ -170,6 +170,15 @@ CLASS z2ui5_cl_utk_pop_range DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_s_texts.
 
+    "! the texts of the dialog in a language - German for `D` and `DE`
+    "! (case does not matter), English for any other
+    "! @parameter langu | the language, sy-langu (`D`) or its ISO code (`DE`)
+    CLASS-METHODS texts_by_language
+      IMPORTING
+        langu         TYPE clike DEFAULT sy-langu
+      RETURNING
+        VALUE(result) TYPE ty_s_texts.
+
     "! the lines of a range table as text; an initial date is empty
     CLASS-METHODS rows_from_range
       IMPORTING
@@ -378,6 +387,48 @@ CLASS z2ui5_cl_utk_pop_range IMPLEMENTATION.
     result-nb = `not between`.
     result-cp = `pattern`.
     result-np = `not pattern`.
+
+  ENDMETHOD.
+
+  METHOD texts_by_language.
+
+    DATA lv_langu TYPE string.
+
+    lv_langu = to_upper( condense( langu ) ).
+    IF lv_langu <> `D` AND lv_langu <> `DE`.
+      result = default_texts( ).
+      RETURN.
+    ENDIF.
+
+    result-title = `Mehrfachselektion`.
+    result-include = `Einschließen`.
+    result-exclude = `Ausschließen`.
+    result-add = `Hinzufügen`.
+    result-pick_values = `Werte auswählen`.
+    result-paste = `Aus Zwischenablage einfügen`.
+    result-delete_all = `Alle löschen`.
+    result-delete_line = `Zeile löschen`.
+    result-selection = `Selektion`.
+    result-option = `Option`.
+    result-from = `Von`.
+    result-to = `Bis`.
+    result-take_over = `Übernehmen`.
+    result-paste_placeholder = `Werte einfügen, einer je Zeile`.
+    result-ok = `OK`.
+    result-cancel = `Abbrechen`.
+    result-invalid_value = `Zeile &1: bitte einen gültigen Wert eingeben`.
+    result-low_above_high = `Zeile &1: die Untergrenze ist größer als die Obergrenze`.
+    result-no_data = `Keine Bedingungen`.
+    result-eq = `gleich`.
+    result-ne = `ungleich`.
+    result-gt = `größer als`.
+    result-ge = `größer oder gleich`.
+    result-lt = `kleiner als`.
+    result-le = `kleiner oder gleich`.
+    result-bt = `zwischen`.
+    result-nb = `nicht zwischen`.
+    result-cp = `Muster`.
+    result-np = `nicht Muster`.
 
   ENDMETHOD.
 

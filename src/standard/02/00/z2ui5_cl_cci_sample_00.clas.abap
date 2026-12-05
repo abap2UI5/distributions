@@ -257,7 +257,7 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     " CodeEditor has no row of its own - it has no demo of its own either. It
     " is the editor on the left of the Markdown demo, which is where it is
     " shown; a second row launching the very same app was noise.
-    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _24.
+    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _44.
     " Their names are derived from this class's own rather than written out,
     " so an installation renamed into another namespace launches its own demos
     " and not the original names (the rename rewrites no literal).
@@ -413,6 +413,126 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     temp4-description = `A key pressed while the focus is in one control - Delete in a list - and not while the user types in a field`.
     temp4-library = `none`.
     temp4-app = |{ demo }24|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `FloorPlan layout`.
+    temp4-module = `z2ui5_cci/cc/FloorPlan`.
+    temp4-description = `Places for the boxes nobody measured, below the others, and an outline around every group`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }25|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Bands and levels`.
+    temp4-module = `ABAP only`.
+    temp4-description = `A number as a colour of the theme by thresholds, and values ranked into terciles`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }26|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Chart.js configs`.
+    temp4-module = `z2ui5_cci/cc/ChartJs`.
+    temp4-description = `Stacked bars, bars with a line and a threshold, and a timeline built from typed tables`.
+    temp4-library = `Chart.js`.
+    temp4-app = |{ demo }27|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `WorldMap`.
+    temp4-module = `z2ui5_cci/cc/WorldMap`.
+    temp4-description = `A map of the world with markers, routes between them and countries coloured by a value`.
+    temp4-library = `jsvectormap`.
+    temp4-app = |{ demo }28|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Chart.js plugins`.
+    temp4-module = `z2ui5_cci/cc/ChartJs`.
+    temp4-description = `Sankey, treemap, calendar heatmap, choropleth and bubbles on the world map, from typed tables`.
+    temp4-library = `Chart.js and its plugins`.
+    temp4-app = |{ demo }29|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `MicroChart`.
+    temp4-module = `z2ui5_cci/cc/MicroChart`.
+    temp4-description = `A line, columns or a bullet chart small enough for a table cell, coloured by a state`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }30|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `FillLevel`.
+    temp4-module = `z2ui5_cci/cc/FillLevel`.
+    temp4-description = `A silo, a tank or a rack that fills up to a share, coloured by bands`.
+    temp4-library = `none`.
+    temp4-app = |{ demo }31|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `DocFlow`.
+    temp4-module = `z2ui5_cci/cc/DocFlow`.
+    temp4-description = `Document flow from order to invoice as a graph laid out left to right; a click reports the document`.
+    temp4-library = `Cytoscape.js, cytoscape-dagre`.
+    temp4-app = |{ demo }32|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Gantt`.
+    temp4-module = `z2ui5_cci/cc/Gantt`.
+    temp4-description = `Bars on a time axis per row - work centres, dock doors; dragged dates go back into the table`.
+    temp4-library = `Frappe Gantt`.
+    temp4-app = |{ demo }33|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `ImageMarkup`.
+    temp4-module = `z2ui5_cci/cc/ImageMarkup`.
+    temp4-description = `Arrows, circles, boxes and text drawn on a photo; the result goes back as a PNG`.
+    temp4-library = `Konva`.
+    temp4-app = |{ demo }34|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Hall3D`.
+    temp4-module = `z2ui5_cci/cc/Hall3D`.
+    temp4-description = `A warehouse hall in 3D - racks with a fill level, doors, forklifts and routes; a click reports the bay`.
+    temp4-library = `three.js`.
+    temp4-app = |{ demo }35|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Chart.js finance and quality`.
+    temp4-module = `z2ui5_cci/cc/ChartJs`.
+    temp4-description = `Waterfall, control chart, Pareto, burn-down, box plot and funnel, built from typed tables`.
+    temp4-library = `Chart.js and its plugins`.
+    temp4-app = |{ demo }36|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `PaymentQr`.
+    temp4-module = `z2ui5_cci/cc/Barcode`.
+    temp4-description = `The EPC QR code (GiroCode) and the Swiss QR-bill code built and checked in ABAP, drawn as a QR code`.
+    temp4-library = `bwip-js`.
+    temp4-app = |{ demo }37|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Kanban`.
+    temp4-module = `z2ui5_cci/cc/Kanban`.
+    temp4-description = `A board of columns with cards dragged from one to the next - the new order goes back into the table`.
+    temp4-library = `SortableJS`.
+    temp4-app = |{ demo }38|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `OrgChart`.
+    temp4-module = `z2ui5_cci/cc/OrgChart`.
+    temp4-description = `An organisation chart laid out top down, teams folded with a click; a click reports the person`.
+    temp4-library = `Cytoscape.js, cytoscape-dagre`.
+    temp4-app = |{ demo }39|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Scheduler`.
+    temp4-module = `z2ui5_cci/cc/Scheduler`.
+    temp4-description = `Service orders on technicians over a week; dragged, stretched and new orders go back into the table`.
+    temp4-library = `EventCalendar`.
+    temp4-app = |{ demo }40|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `ProjectGantt`.
+    temp4-module = `z2ui5_cci/cc/ProjectGantt`.
+    temp4-description = `A project plan - phases, tasks, milestones and their links; dragged dates and new links go back into the tables`.
+    temp4-library = `dhtmlxGantt`.
+    temp4-app = |{ demo }41|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `DataGrid`.
+    temp4-module = `z2ui5_cci/cc/DataGrid`.
+    temp4-description = `Cells to type and paste into like a spreadsheet - planning values, price lists; every edit goes back into the table`.
+    temp4-library = `Tabulator`.
+    temp4-app = |{ demo }42|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `DocPreview`.
+    temp4-module = `z2ui5_cci/cc/DocPreview`.
+    temp4-description = `An attachment shown without a download - a Word document, pictures with zoom, a PDF, a text`.
+    temp4-library = `docx-preview, JSZip, Viewer.js`.
+    temp4-app = |{ demo }43|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `ModelViewer`.
+    temp4-module = `z2ui5_cci/cc/ModelViewer`.
+    temp4-description = `A 3D model of a product or a spare part - glTF, STL or OBJ - turned, coloured by state; a click reports the part`.
+    temp4-library = `three.js`.
+    temp4-app = |{ demo }44|.
     INSERT temp4 INTO TABLE temp3.
     t_controls = temp3.
 

@@ -2022,9 +2022,9 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         textsearch TYPE ty_ddshtextsearch,
       END OF ty_shlp_descr.
 
-    "! The value a default of a search help parameter (DDSHFPROP-DEFAULTVAL)
-    "! stands for: 'literal' as it is, SY-field from the system field,
-    "! otherwise the user's value of that parameter ID - empty if none
+    "! Resolves the default of a search help parameter (DDSHFPROP-DEFAULTVAL) as the SAP F4 does.
+    "! 'literal' as it is, SY-field from the system field, anything else is a
+    "! parameter ID: the user's value of it (USR05) - empty if there is none
     CLASS-METHODS bus_search_help_default
       IMPORTING
         iv_default    TYPE clike

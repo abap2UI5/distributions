@@ -253,3 +253,239 @@ CLASS ltcl_texts IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+" the values of the fields read and set by the app - no client, no database
+CLASS ltcl_values DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS cut
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_cl_utk_var_filter.
+
+    METHODS range_as_given FOR TESTING.
+    METHODS range_upper FOR TESTING.
+    METHODS range_unknown_empty FOR TESTING.
+    METHODS set_value_eq FOR TESTING.
+    METHODS set_value_pattern FOR TESTING.
+    METHODS set_value_empty_ignored FOR TESTING.
+    METHODS is_empty FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_values IMPLEMENTATION.
+
+  METHOD cut.
+
+    DATA temp23 TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA temp24 LIKE LINE OF temp23.
+    DATA temp3 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp4 LIKE LINE OF temp3.
+    CLEAR temp23.
+    CLEAR temp24.
+    temp24-name = `MATNR`.
+    CLEAR temp3.
+    temp4-sign = `I`.
+    temp4-option = `EQ`.
+    temp4-low = ` ab1 `.
+    INSERT temp4 INTO TABLE temp3.
+    temp24-t_range = temp3.
+    INSERT temp24 INTO TABLE temp23.
+    CLEAR temp24.
+    temp24-name = `WERKS`.
+    INSERT temp24 INTO TABLE temp23.
+    result = z2ui5_cl_utk_var_filter=>factory_by_filter(
+                 temp23 ).
+
+  ENDMETHOD.
+
+  METHOD range_as_given.
+
+    DATA temp25 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp26 LIKE LINE OF temp25.
+    CLEAR temp25.
+    temp26-sign = `I`.
+    temp26-option = `EQ`.
+    temp26-low = ` ab1 `.
+    INSERT temp26 INTO TABLE temp25.
+    cl_abap_unit_assert=>assert_equals( exp = temp25
+                                        act = cut( )->range( `matnr` ) ).
+
+  ENDMETHOD.
+
+  METHOD range_upper.
+
+    DATA temp27 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp28 LIKE LINE OF temp27.
+    CLEAR temp27.
+    temp28-sign = `I`.
+    temp28-option = `EQ`.
+    temp28-low = `AB1`.
+    INSERT temp28 INTO TABLE temp27.
+    cl_abap_unit_assert=>assert_equals( exp = temp27
+                                        act = cut( )->range( name  = `MATNR`
+                                                             upper = abap_true ) ).
+
+  ENDMETHOD.
+
+  METHOD range_unknown_empty.
+
+    cl_abap_unit_assert=>assert_initial( cut( )->range( `WERKS` ) ).
+    cl_abap_unit_assert=>assert_initial( cut( )->range( `NO_FIELD` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_eq.
+
+    DATA lo_cut TYPE REF TO z2ui5_cl_utk_var_filter.
+    DATA temp29 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp30 LIKE LINE OF temp29.
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    lo_cut = cut( ).
+
+    lo_cut->set_value( name  = `werks`
+                       val   = ` 1000 `
+                       upper = abap_true ).
+
+    CLEAR temp29.
+    temp30-sign = `I`.
+    temp30-option = `EQ`.
+    temp30-low = `1000`.
+    INSERT temp30 INTO TABLE temp29.
+    cl_abap_unit_assert=>assert_equals( exp = temp29
+                                        act = lo_cut->range( `WERKS` ) ).
+    READ TABLE lo_cut->ms_result-t_filter INTO ls_filter WITH KEY name = `WERKS`.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( ls_filter-t_token ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_pattern.
+
+    DATA lo_cut TYPE REF TO z2ui5_cl_utk_var_filter.
+    DATA temp31 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp32 LIKE LINE OF temp31.
+    DATA temp33 TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+    DATA temp34 LIKE LINE OF temp33.
+    lo_cut = cut( ).
+
+    lo_cut->set_value( name  = `MATNR`
+                       val   = `ab*`
+                       upper = abap_true ).
+
+    CLEAR temp31.
+    temp32-sign = `I`.
+    temp32-option = `CP`.
+    temp32-low = `AB*`.
+    INSERT temp32 INTO TABLE temp31.
+    cl_abap_unit_assert=>assert_equals( exp = temp31
+                                        act = lo_cut->range( `MATNR` ) ).
+
+    lo_cut->set_value( name = `MATNR`
+                       val  = `ab*` ).
+
+    CLEAR temp33.
+    temp34-sign = `I`.
+    temp34-option = `CP`.
+    temp34-low = `ab*`.
+    INSERT temp34 INTO TABLE temp33.
+    cl_abap_unit_assert=>assert_equals( exp = temp33
+                                        act = lo_cut->range( `MATNR` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_empty_ignored.
+
+    DATA lo_cut TYPE REF TO z2ui5_cl_utk_var_filter.
+    lo_cut = cut( ).
+
+    lo_cut->set_value( name = `MATNR`
+                       val  = `  ` ).
+    lo_cut->set_value( name = `NO_FIELD`
+                       val  = `X` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = cut( )->ms_result
+                                        act = lo_cut->ms_result ).
+
+  ENDMETHOD.
+
+  METHOD is_empty.
+
+    DATA temp35 TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA temp36 LIKE LINE OF temp35.
+    DATA lo_cut TYPE REF TO z2ui5_cl_utk_var_filter.
+    CLEAR temp35.
+    temp36-name = `MATNR`.
+    INSERT temp36 INTO TABLE temp35.
+    lo_cut = z2ui5_cl_utk_var_filter=>factory_by_filter( temp35 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = lo_cut->is_empty( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = cut( )->is_empty( ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+" the texts in a language - no client, no database
+CLASS ltcl_language DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS german FOR TESTING.
+    METHODS english_for_others FOR TESTING.
+    METHODS set_language_keeps_title FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_language IMPLEMENTATION.
+
+  METHOD german.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>texts_by_language( `DE` )
+                                        act = z2ui5_cl_utk_var_filter=>texts_by_language( `d` ) ).
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_utk_var_filter=>default_texts( )
+                                         act = z2ui5_cl_utk_var_filter=>texts_by_language( `D` ) ).
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_utk_pop_range=>default_texts( )
+                                         act = z2ui5_cl_utk_pop_range=>texts_by_language( `DE` ) ).
+
+  ENDMETHOD.
+
+  METHOD english_for_others.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>default_texts( )
+                                        act = z2ui5_cl_utk_var_filter=>texts_by_language( `E` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pop_range=>default_texts( )
+                                        act = z2ui5_cl_utk_pop_range=>texts_by_language( `FR` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_language_keeps_title.
+
+    DATA temp37 TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA temp38 LIKE LINE OF temp37.
+    DATA temp5 TYPE z2ui5_cl_utk_var_filter=>ty_s_texts.
+    DATA lo_filter TYPE REF TO z2ui5_cl_utk_var_filter.
+    CLEAR temp37.
+    temp38-name = `MATNR`.
+    INSERT temp38 INTO TABLE temp37.
+    CLEAR temp5.
+    temp5-title = `Material`.
+    lo_filter = z2ui5_cl_utk_var_filter=>factory_by_filter( val   = temp37
+                                                                  texts = temp5 ).
+
+    lo_filter->set_language( `DE` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `Material`
+                                        act = lo_filter->ms_texts-title ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>texts_by_language( `DE` )-load
+                                        act = lo_filter->ms_texts-load ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pop_range=>texts_by_language( `DE` )
+                                        act = lo_filter->ms_range_texts ).
+
+  ENDMETHOD.
+
+ENDCLASS.

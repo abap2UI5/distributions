@@ -8,8 +8,12 @@
 "! (z2ui5_cl_utk_pop_filter=>factory( )). Go filters the table with
 "! filter_itab( ). The fields of the table have no data element, so the app
 "! passes the labels of the Name column (t_label) - variants and the filter
-"! keep the technical names. texts gives the select-options a title
-"! (and could translate their buttons, range_texts the range popup).
+"! keep the technical names. texts gives the select-options a title;
+"! Deutsch / English switches their buttons and the range popup between
+"! German and English (set_language( ), texts_by_language( )). Lufthansa
+"! sets a value by code (set_value( ), as a start parameter would), Go tells
+"! when nothing is restricted (is_empty( )) and shows the range of the
+"! airline (range( )).
 CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -43,6 +47,8 @@ CLASS z2ui5_cl_utk_app_smp_55 DEFINITION PUBLIC.
       END OF cs_tag.
 
     DATA client TYPE REF TO z2ui5_if_client.
+    "! abap_true: the select-options speak German
+    DATA mv_german TYPE abap_bool.
 
     METHODS view_display.
     METHODS on_event.
@@ -109,6 +115,25 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
     CASE client->get_event( ).
 
       WHEN `GO`.
+        select( ).
+        IF mo_filter->is_empty( ) = abap_true.
+          client->message_toast_display( `No restriction - all flights` ).
+        ELSE.
+          client->message_toast_display( |Airline: { lines( mo_filter->range( `CARRID` ) ) } condition(s)| ).
+        ENDIF.
+
+      WHEN `LANGUAGE`.
+        " the texts of the select-options and their range popup - the title
+        " the app gave stays
+        mv_german = boolc( mv_german = abap_false ).
+        mo_filter->set_language( COND string( WHEN mv_german = abap_true THEN `DE` ELSE `EN` ) ).
+        view_display( ).
+
+      WHEN `LUFTHANSA`.
+        " a value set by code, as a start parameter of the app would
+        mo_filter->set_value( name  = `CARRID`
+                              val   = `lh`
+                              upper = abap_true ).
         select( ).
 
       WHEN `VARIANT_SAVE`.
@@ -255,6 +280,13 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
             )->tag( `Title`
                 )->a( n = `text` v = `Flights`
             )->tag( `ToolbarSpacer`
+            )->tag( `Button`
+                )->a( n = `text`  v = COND string( WHEN mv_german = abap_true THEN `English` ELSE `Deutsch` )
+                )->a( n = `icon`  v = `sap-icon://globe`
+                )->a( n = `press` v = client->_event( `LANGUAGE` )
+            )->tag( `Button`
+                )->a( n = `text`  v = `Lufthansa`
+                )->a( n = `press` v = client->_event( `LUFTHANSA` )
             )->tag( `Button`
                 )->a( n = `text`  v = `Filter as Popup...`
                 )->a( n = `icon`  v = `sap-icon://filter`

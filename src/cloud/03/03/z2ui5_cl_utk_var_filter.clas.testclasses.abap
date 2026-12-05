@@ -172,3 +172,174 @@ CLASS ltcl_texts IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+" the values of the fields read and set by the app - no client, no database
+CLASS ltcl_values DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS cut
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_cl_utk_var_filter.
+
+    METHODS range_as_given FOR TESTING.
+    METHODS range_upper FOR TESTING.
+    METHODS range_unknown_empty FOR TESTING.
+    METHODS set_value_eq FOR TESTING.
+    METHODS set_value_pattern FOR TESTING.
+    METHODS set_value_empty_ignored FOR TESTING.
+    METHODS is_empty FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_values IMPLEMENTATION.
+
+  METHOD cut.
+
+    result = z2ui5_cl_utk_var_filter=>factory_by_filter(
+                 VALUE #( ( name = `MATNR` t_range = VALUE #( ( sign = `I` option = `EQ` low = ` ab1 ` ) ) )
+                          ( name = `WERKS` ) ) ).
+
+  ENDMETHOD.
+
+  METHOD range_as_given.
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_utk_util_context=>ty_t_range(
+                                                  ( sign = `I` option = `EQ` low = ` ab1 ` ) )
+                                        act = cut( )->range( `matnr` ) ).
+
+  ENDMETHOD.
+
+  METHOD range_upper.
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_utk_util_context=>ty_t_range(
+                                                  ( sign = `I` option = `EQ` low = `AB1` ) )
+                                        act = cut( )->range( name  = `MATNR`
+                                                             upper = abap_true ) ).
+
+  ENDMETHOD.
+
+  METHOD range_unknown_empty.
+
+    cl_abap_unit_assert=>assert_initial( cut( )->range( `WERKS` ) ).
+    cl_abap_unit_assert=>assert_initial( cut( )->range( `NO_FIELD` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_eq.
+
+    DATA(lo_cut) = cut( ).
+
+    lo_cut->set_value( name  = `werks`
+                       val   = ` 1000 `
+                       upper = abap_true ).
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_utk_util_context=>ty_t_range(
+                                                  ( sign = `I` option = `EQ` low = `1000` ) )
+                                        act = lo_cut->range( `WERKS` ) ).
+    READ TABLE lo_cut->ms_result-t_filter INTO DATA(ls_filter) WITH KEY name = `WERKS`.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( ls_filter-t_token ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_pattern.
+
+    DATA(lo_cut) = cut( ).
+
+    lo_cut->set_value( name  = `MATNR`
+                       val   = `ab*`
+                       upper = abap_true ).
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_utk_util_context=>ty_t_range(
+                                                  ( sign = `I` option = `CP` low = `AB*` ) )
+                                        act = lo_cut->range( `MATNR` ) ).
+
+    lo_cut->set_value( name = `MATNR`
+                       val  = `ab*` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_utk_util_context=>ty_t_range(
+                                                  ( sign = `I` option = `CP` low = `ab*` ) )
+                                        act = lo_cut->range( `MATNR` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_value_empty_ignored.
+
+    DATA(lo_cut) = cut( ).
+
+    lo_cut->set_value( name = `MATNR`
+                       val  = `  ` ).
+    lo_cut->set_value( name = `NO_FIELD`
+                       val  = `X` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = cut( )->ms_result
+                                        act = lo_cut->ms_result ).
+
+  ENDMETHOD.
+
+  METHOD is_empty.
+
+    DATA(lo_cut) = z2ui5_cl_utk_var_filter=>factory_by_filter( VALUE #( ( name = `MATNR` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = lo_cut->is_empty( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = cut( )->is_empty( ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+" the texts in a language - no client, no database
+CLASS ltcl_language DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS german FOR TESTING.
+    METHODS english_for_others FOR TESTING.
+    METHODS set_language_keeps_title FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_language IMPLEMENTATION.
+
+  METHOD german.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>texts_by_language( `DE` )
+                                        act = z2ui5_cl_utk_var_filter=>texts_by_language( `d` ) ).
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_utk_var_filter=>default_texts( )
+                                         act = z2ui5_cl_utk_var_filter=>texts_by_language( `D` ) ).
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_utk_pop_range=>default_texts( )
+                                         act = z2ui5_cl_utk_pop_range=>texts_by_language( `DE` ) ).
+
+  ENDMETHOD.
+
+  METHOD english_for_others.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>default_texts( )
+                                        act = z2ui5_cl_utk_var_filter=>texts_by_language( `E` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pop_range=>default_texts( )
+                                        act = z2ui5_cl_utk_pop_range=>texts_by_language( `FR` ) ).
+
+  ENDMETHOD.
+
+  METHOD set_language_keeps_title.
+
+    DATA(lo_filter) = z2ui5_cl_utk_var_filter=>factory_by_filter( val   = VALUE #( ( name = `MATNR` ) )
+                                                                  texts = VALUE #( title = `Material` ) ).
+
+    lo_filter->set_language( `DE` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `Material`
+                                        act = lo_filter->ms_texts-title ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>texts_by_language( `DE` )-load
+                                        act = lo_filter->ms_texts-load ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_pop_range=>texts_by_language( `DE` )
+                                        act = lo_filter->ms_range_texts ).
+
+  ENDMETHOD.
+
+ENDCLASS.

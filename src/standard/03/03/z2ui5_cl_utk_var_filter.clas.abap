@@ -84,6 +84,47 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_texts.
 
+    "! the texts of the select-options in a language - German for `D` and
+    "! `DE` (case does not matter), English for any other; title stays empty
+    "! @parameter langu | the language, sy-langu (`D`) or its ISO code (`DE`)
+    CLASS-METHODS texts_by_language
+      IMPORTING
+        langu         TYPE clike DEFAULT sy-langu
+      RETURNING
+        VALUE(result) TYPE ty_s_texts.
+
+    "! the texts of the select-options and of the range popup of a field in
+    "! a language (texts_by_language( ) of both) - a title already set stays
+    METHODS set_language
+      IMPORTING
+        langu TYPE clike DEFAULT sy-langu.
+
+    "! the range of a field (case of the name does not matter) - empty when
+    "! the field has no values or the selection has no such field
+    "! @parameter upper | abap_true: low and high condensed and in upper case
+    METHODS range
+      IMPORTING
+        name          TYPE clike
+        upper         TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_range.
+
+    "! a value into a field (case of the name does not matter), replacing
+    "! its values: `I EQ value`, or `I CP value` when it holds `*` or `+`;
+    "! the value condensed. An empty value or a name the selection has not
+    "! leaves the selection as it is - for a start parameter
+    "! @parameter upper | abap_true: the value in upper case
+    METHODS set_value
+      IMPORTING
+        name  TYPE clike
+        val   TYPE clike
+        upper TYPE abap_bool DEFAULT abap_false.
+
+    "! abap_true when no field has a value
+    METHODS is_empty
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     "! @parameter t_label | labels that replace the texts of the data elements
     CLASS-METHODS factory_by_name
       IMPORTING
@@ -221,6 +262,106 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD texts_by_language.
+
+    DATA lv_langu TYPE string.
+
+    lv_langu = to_upper( condense( langu ) ).
+    IF lv_langu <> `D` AND lv_langu <> `DE`.
+      result = default_texts( ).
+      RETURN.
+    ENDIF.
+
+    result-name    = `Feld`.
+    result-options = `Werte`.
+    result-select  = `Auswählen`.
+    result-clear   = `Löschen`.
+    result-load    = `Variante laden`.
+    result-save    = `Variante sichern`.
+
+  ENDMETHOD.
+
+  METHOD set_language.
+
+    DATA lv_title TYPE string.
+
+    lv_title = ms_texts-title.
+    ms_texts = texts_by_language( langu ).
+    ms_texts-title = lv_title.
+    ms_range_texts = z2ui5_cl_utk_pop_range=>texts_by_language( langu ).
+
+  ENDMETHOD.
+
+  METHOD range.
+
+    DATA lv_name TYPE string.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+    FIELD-SYMBOLS <ls_filter> TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+
+    lv_name = to_upper( name ).
+    LOOP AT ms_result-t_filter ASSIGNING <ls_filter>.
+      IF to_upper( <ls_filter>-name ) <> lv_name.
+        CONTINUE.
+      ENDIF.
+      IF upper = abap_false.
+        result = <ls_filter>-t_range.
+        RETURN.
+      ENDIF.
+      LOOP AT <ls_filter>-t_range INTO ls_range.
+        ls_range-low  = to_upper( condense( ls_range-low ) ).
+        ls_range-high = to_upper( condense( ls_range-high ) ).
+        INSERT ls_range INTO TABLE result.
+      ENDLOOP.
+      RETURN.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD set_value.
+
+    DATA lv_name TYPE string.
+    DATA lv_value TYPE string.
+    DATA ls_range TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+    FIELD-SYMBOLS <ls_filter> TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+
+    lv_value = condense( val ).
+    IF upper = abap_true.
+      lv_value = to_upper( lv_value ).
+    ENDIF.
+    IF lv_value IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    ls_range-sign = `I`.
+    IF lv_value CA `*+`.
+      ls_range-option = `CP`.
+    ELSE.
+      ls_range-option = `EQ`.
+    ENDIF.
+    ls_range-low = lv_value.
+
+    lv_name = to_upper( name ).
+    LOOP AT ms_result-t_filter ASSIGNING <ls_filter>.
+      IF to_upper( <ls_filter>-name ) = lv_name.
+        CLEAR <ls_filter>-t_range.
+        INSERT ls_range INTO TABLE <ls_filter>-t_range.
+        <ls_filter>-t_token = z2ui5_cl_utk_util_context=>filter_get_token_t_by_range_t( <ls_filter>-t_range ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD is_empty.
+
+    result = abap_true.
+    LOOP AT ms_result-t_filter TRANSPORTING NO FIELDS WHERE t_range IS NOT INITIAL.
+      result = abap_false.
+      RETURN.
+    ENDLOOP.
+
+  ENDMETHOD.
+
   METHOD texts_or_default.
 
     FIELD-SYMBOLS <text>    TYPE any.
@@ -267,24 +408,24 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
     DATA tab TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA toolbar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA temp23 TYPE string.
+    DATA temp39 TYPE string.
     DATA columns TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA items TYPE REF TO z2ui5_cl_ui5_view_builder.
       DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
-      DATA temp24 TYPE string_table.
-      DATA temp26 TYPE string_table.
+      DATA temp40 TYPE string_table.
+      DATA temp42 TYPE string_table.
     tab = view->ele( `Table` ).
 
     toolbar = tab->ele( `headerToolbar`
                         )->ele( `OverflowToolbar` ).
 
     IF ms_texts-title IS INITIAL.
-      temp23 = ms_result-tab_name.
+      temp39 = ms_result-tab_name.
     ELSE.
-      temp23 = ms_texts-title.
+      temp39 = ms_texts-title.
     ENDIF.
     toolbar->tag( `Title`
-        )->a( n = `text` t = temp23 ).
+        )->a( n = `text` t = temp39 ).
     toolbar->tag( `ToolbarSpacer` ).
     toolbar->tag( `Button`
         )->a( n = `text`  t = ms_texts-clear
@@ -365,44 +506,44 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
                   )->a( n = `selected` v = `{SELKZ}`
                   )->a( n = `editable` v = `{EDITABLE}` ).
 
-      CLEAR temp24.
-      INSERT <filter>-name INTO TABLE temp24.
+      CLEAR temp40.
+      INSERT <filter>-name INTO TABLE temp40.
       cells->tag( `Button`
           )->a( n = `text`  t = ms_texts-select
           )->a( n = `press` v = client->_event( val   = `LIST_OPEN`
-                                                t_arg = temp24 ) ).
+                                                t_arg = temp40 ) ).
 
-      CLEAR temp26.
-      INSERT <filter>-name INTO TABLE temp26.
+      CLEAR temp42.
+      INSERT <filter>-name INTO TABLE temp42.
       cells->tag( `Button`
           )->a( n = `icon`    v = `sap-icon://delete`
           )->a( n = `type`    v = `Transparent`
           )->a( n = `tooltip` t = ms_texts-clear
           )->a( n = `press`   v = client->_event( val   = `LIST_DELETE`
-                                                  t_arg = temp26 ) ).
+                                                  t_arg = temp42 ) ).
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD labels_by_data.
-        DATA temp28 TYPE abap_component_tab.
-        DATA temp3 LIKE LINE OF temp28.
-        DATA lr_comp LIKE REF TO temp3.
+        DATA temp44 TYPE abap_component_tab.
+        DATA temp6 LIKE LINE OF temp44.
+        DATA lr_comp LIKE REF TO temp6.
           DATA lv_label TYPE string.
-            DATA temp29 TYPE z2ui5_cl_utk_var_filter=>ty_s_label.
+            DATA temp45 TYPE z2ui5_cl_utk_var_filter=>ty_s_label.
 
     TRY.
-        temp28 = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ).
-        LOOP AT temp28 REFERENCE INTO lr_comp.
+        temp44 = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ).
+        LOOP AT temp44 REFERENCE INTO lr_comp.
           IF lr_comp->type IS NOT BOUND.
             CONTINUE.
           ENDIF.
           lv_label = z2ui5_cl_utk_util_context=>rtti_get_label_by_descr( lr_comp->type ).
           IF lv_label IS NOT INITIAL.
-            CLEAR temp29.
-            temp29-name = lr_comp->name.
-            temp29-label = lv_label.
-            INSERT temp29 INTO TABLE result.
+            CLEAR temp45.
+            temp45-name = lr_comp->name.
+            temp45-label = lv_label.
+            INSERT temp45 INTO TABLE result.
           ENDIF.
         ENDLOOP.
       CATCH cx_root ##NO_HANDLER.
@@ -456,7 +597,7 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
         DATA lo_popup4 TYPE REF TO z2ui5_cl_utk_var_pop_save.
         DATA temp9 LIKE LINE OF ms_result-t_filter.
         DATA lr_sql LIKE REF TO temp9.
-        DATA temp30 TYPE z2ui5_cl_utk_pop_range=>ty_s_setting.
+        DATA temp46 TYPE z2ui5_cl_utk_pop_range=>ty_s_setting.
 
     result = abap_true.
 
@@ -489,11 +630,11 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
         ENDIF.
         mv_popup_name = <ls_open>-name.
         " the label of the field as the title of the dialog
-        CLEAR temp30.
-        temp30-title = label( <ls_open>-name ).
+        CLEAR temp46.
+        temp46-title = label( <ls_open>-name ).
         client->nav_app_call( app = z2ui5_cl_utk_pop_range=>factory(
                                         t_range = <ls_open>-t_range
-                                        setting = temp30
+                                        setting = temp46
                                         texts   = ms_range_texts )
                               tag = nav_tag( cs_nav-range ) ).
 
