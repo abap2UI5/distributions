@@ -297,6 +297,14 @@ CLASS z2ui5_cl_asc_app_log DEFINITION
     METHODS on_init.
     METHODS on_event.
     METHODS on_search.
+    "! why a search in the application log failed, said for the user: a
+    "! system without the application log (no BAL_DB_SEARCH, as the demo
+    "! without SAP) gets a sentence of its own, any other error its text
+    CLASS-METHODS search_error_text
+      IMPORTING
+        !error        TYPE REF TO cx_root
+      RETURNING
+        VALUE(result) TYPE string.
     METHODS on_select.
     METHODS on_condense.
     METHODS view_display.
@@ -747,8 +755,14 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     ENDIF.
 
     " every log of the selection - the list of the mode Logs stops at 500
-    search_logs( EXPORTING max_rows = 0
-                 IMPORTING logs     = lt_log ).
+    TRY.
+        search_logs( EXPORTING max_rows = 0
+                     IMPORTING logs     = lt_log ).
+      CATCH cx_root INTO lx_error.
+        client->message_box_display( text = search_error_text( lx_error )
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
 
     IF mv_check_cloud = abap_true.
       " ABAP Cloud: no transaction, program, problem class or log mode in
@@ -978,6 +992,36 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD search_error_text.
+
+    " the cause is asked with a cast down the chain (IS INSTANCE OF has no
+    " 7.02 downport): without the application log the search finds neither
+    " its types (BAL_S_LFIL, BALHDR_T) nor its function module BAL_DB_SEARCH
+    DATA lo_no_type TYPE REF TO cx_sy_create_data_error.
+    DATA lo_no_func TYPE REF TO cx_sy_dyn_call_illegal_func.
+    DATA lo_x       TYPE REF TO cx_root.
+
+    lo_x = error.
+    WHILE lo_x IS BOUND AND lo_no_type IS NOT BOUND AND lo_no_func IS NOT BOUND.
+      TRY.
+          lo_no_type ?= lo_x.
+        CATCH cx_sy_move_cast_error.
+          TRY.
+              lo_no_func ?= lo_x.
+            CATCH cx_sy_move_cast_error.
+              lo_x = lo_x->previous.
+          ENDTRY.
+      ENDTRY.
+    ENDWHILE.
+
+    IF lo_no_type IS BOUND OR lo_no_func IS BOUND.
+      result = `This system has no application log (BAL): its types and the function module BAL_DB_SEARCH are missing, as in the demo without an SAP system.`.
+    ELSE.
+      result = |The application log could not be searched: { error->get_text( ) }|.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD on_search.
 
     DATA lv_more TYPE abap_bool.
@@ -987,9 +1031,15 @@ CLASS z2ui5_cl_asc_app_log IMPLEMENTATION.
     ENDIF.
 
     CLEAR: mt_log, mo_log, mv_log_title.
-    search_logs( EXPORTING max_rows = mc_max_rows
-                 IMPORTING logs     = mt_log
-                           more     = lv_more ).
+    TRY.
+        search_logs( EXPORTING max_rows = mc_max_rows
+                     IMPORTING logs     = mt_log
+                               more     = lv_more ).
+      CATCH cx_root INTO DATA(lx_error).
+        client->message_box_display( text = search_error_text( lx_error )
+                                     type = `error` ).
+        RETURN.
+    ENDTRY.
     IF lv_more = abap_true.
       client->message_toast_display( |Only the newest { mc_max_rows } logs are shown| ).
     ELSEIF mt_log IS INITIAL.

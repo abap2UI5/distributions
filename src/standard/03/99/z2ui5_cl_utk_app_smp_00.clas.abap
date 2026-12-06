@@ -252,6 +252,14 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
       temp2-text = `Variants and selection keys by code`.
       temp2-info = `var_store=>dynamic_value, resolve, filter_of_values, transport, var_sel=>keys, delete, transport`.
       INSERT temp2 INTO TABLE temp1.
+      temp2-key = `57`.
+      temp2-text = `Search fields of a list`.
+      temp2-info = `var_filter=>factory_by_fields: labels, language, variants of the app`.
+      INSERT temp2 INTO TABLE temp1.
+      temp2-key = `61`.
+      temp2-text = `Message strip`.
+      temp2-info = `msg_strip: set, set_by_msg, clear, set_output`.
+      INSERT temp2 INTO TABLE temp1.
       mt_sample = temp1.
       view_display( ).
       RETURN.
@@ -397,6 +405,10 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_55.
       WHEN `56`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_56.
+      WHEN `57`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_57.
+      WHEN `61`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_61.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

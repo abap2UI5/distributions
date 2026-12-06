@@ -12,8 +12,9 @@
 "! a selection bound to the rows (i_sel_mode, i_sel_bind_to), a colour per
 "! row (i_row_color), controls and subcolumns in one cell
 "! (i_sub_col_controls) and the table without its toolbar (i_toolbar). The
-"! search field (i_search_value) and the column Light, a structure of the
-"! app drawn as an icon (i_t_cell_control), are always there.
+"! search field (i_search_value), a button of the app in the toolbar
+"! (i_t_toolbar_button) and the column Light, a structure of the app drawn
+"! as an icon (i_t_cell_control), are always there.
 CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -127,6 +128,11 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
         " the switch of a row: CHANGE and CHANGE_VALUE
         client->message_toast_display( |Switch of { client->get_event_arg( ) } changed| ).
 
+      WHEN `RELOAD`.
+        " the button of the app in the toolbar (i_t_toolbar_button)
+        get_data( ).
+        client->message_toast_display( `Rows read again` ).
+
       WHEN `OPTION`.
         " a check box above the table: the table is built anew with it
         render_main( ).
@@ -179,11 +185,13 @@ z2ui5_cl_utk_layo_pop=>on_event_layout( client = client
     DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA temp6 LIKE REF TO mv_search.
 DATA temp1 LIKE REF TO mt_table.
-DATA temp2 TYPE z2ui5_cl_utk_layo_builder=>ty_t_cell_control.
+DATA temp2 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
 DATA temp3 LIKE LINE OF temp2.
-DATA temp4 TYPE string.
-DATA temp5 TYPE string.
+DATA temp4 TYPE z2ui5_cl_utk_layo_builder=>ty_t_cell_control.
+DATA temp5 LIKE LINE OF temp4.
 DATA temp7 TYPE string.
+DATA temp8 TYPE string.
+DATA temp9 TYPE string.
     view = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
@@ -238,23 +246,28 @@ DATA temp7 TYPE string.
     GET REFERENCE OF mv_search INTO temp6.
 GET REFERENCE OF mt_table INTO temp1.
 CLEAR temp2.
-temp3-rollname = `TY_S_LIGHT`.
-temp3-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
+temp3-text = `Reload`.
+temp3-icon = `sap-icon://refresh`.
+temp3-press = client->_event( `RELOAD` ).
 INSERT temp3 INTO TABLE temp2.
+CLEAR temp4.
+temp5-rollname = `TY_S_LIGHT`.
+temp5-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
+INSERT temp5 INTO TABLE temp4.
 IF mv_opt_select = abap_true.
-  temp4 = `MultiSelect`.
-ELSE.
-  CLEAR temp4.
-ENDIF.
-IF mv_opt_select = abap_true.
-  temp5 = `SELKZ`.
-ELSE.
-  CLEAR temp5.
-ENDIF.
-IF mv_opt_color = abap_true.
-  temp7 = `COLOR`.
+  temp7 = `MultiSelect`.
 ELSE.
   CLEAR temp7.
+ENDIF.
+IF mv_opt_select = abap_true.
+  temp8 = `SELKZ`.
+ELSE.
+  CLEAR temp8.
+ENDIF.
+IF mv_opt_color = abap_true.
+  temp9 = `COLOR`.
+ELSE.
+  CLEAR temp9.
 ENDIF.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_data             = temp1
@@ -265,15 +278,17 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_col_sort         = abap_true
         " a search field in the toolbar, bound to mv_search - its event is SEARCH
         i_search_value     = temp6
+        " a button of the app in the toolbar, before the settings button
+        i_t_toolbar_button = temp2
         " the structure of the app (the column LIGHT) drawn as an icon - the
         " rollname is the name of its type, a pattern
-        i_t_cell_control   = temp2
+        i_t_cell_control   = temp4
         " a mode of sap.m.Table, and the field of the row that is the
         " selection - the event is SELECTION_CHANGE (or i_sel_event)
-        i_sel_mode         = temp4
-        i_sel_bind_to      = temp5
+        i_sel_mode         = temp7
+        i_sel_bind_to      = temp8
         " the field of the row with the colour key
-        i_row_color        = temp7
+        i_row_color        = temp9
         " a control column shows its subcolumns below the control - without
         " it the column Icon shows the icon only (see init_layout( ))
         i_sub_col_controls = mv_opt_stack

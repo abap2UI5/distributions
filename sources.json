@@ -18,16 +18,16 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "702",
-        "commit": "3d19d7121bdbd88c8de1898a43da9a44909748ec",
-        "tree": "cc577920bc623c4f23f389dd0af09daec6ead091",
-        "date": "2026-12-04T14:50:06Z"
+        "commit": "647aacc98ae1f6c48bb656a4983032aa13bdc8ee",
+        "tree": "e1933e9e48c3d5273e5f56acbd5d5cd4d2f08fe5",
+        "date": "2026-12-06T11:37:41Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "702",
-        "commit": "1c71ed5d5dac55b63592f59f1b3d603436b67740",
-        "tree": "82b6408e17e85ca5019c80e2bd4b14e354b1f288",
-        "date": "2026-12-03T14:07:01Z"
+        "commit": "9577106d9d66c7184d20582743d53ec05bad424c",
+        "tree": "fc8303dd7bb247056de64406052a1450c885b556",
+        "date": "2026-12-05T14:52:33Z"
       }
     },
     "cloud": {
@@ -48,16 +48,16 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "main",
-        "commit": "97b95381e2e9d7a32451e555b0ec3d169506a72e",
-        "tree": "648ca24870e2e4d289f620bf2689ccdfda4f367d",
-        "date": "2026-12-04T15:46:43+01:00"
+        "commit": "594da8145c1fb3064216e25d52ca911e6e069ce4",
+        "tree": "5c69e54ce7cf1784e7e834c50b8a8c0eebc01fee",
+        "date": "2026-12-06T11:34:38Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "main",
-        "commit": "588b1cce7d7e178fa8baaa12b35a6b582a9f9b81",
-        "tree": "b165edc789f09a9a8156f4d9c25a28f5d38c70d1",
-        "date": "2026-12-03T14:02:34Z"
+        "commit": "fab92c9c07b7b4640bb4a9a895072774c36b585d",
+        "tree": "983eaab6bd6aad210eafb0dbe2b4156f5e120105",
+        "date": "2026-12-05T14:49:03Z"
       }
     }
   }
