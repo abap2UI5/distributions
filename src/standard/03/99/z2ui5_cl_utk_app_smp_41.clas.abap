@@ -11,10 +11,12 @@
 "! xml_build_table( ) on and off, one each - render_main( ) has the call:
 "! a selection bound to the rows (i_sel_mode, i_sel_bind_to), a colour per
 "! row (i_row_color), controls and subcolumns in one cell
-"! (i_sub_col_controls) and the table without its toolbar (i_toolbar). The
+"! (i_sub_col_controls), the table without its toolbar (i_toolbar) and a
+"! press on a row with two of its fields (i_col_bind_to, i_t_col_bind_to). The
 "! search field (i_search_value), a button of the app in the toolbar
 "! (i_t_toolbar_button) and the column Light, a structure of the app drawn
-"! as an icon (i_t_cell_control), are always there.
+"! as an icon (i_t_cell_control), are always there. The column Approve is a
+"! button of the app's own type (*_CELL_BUTTON) with VISIBLE per row.
 CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -29,6 +31,16 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         size  TYPE string,
         color TYPE string,
       END OF ty_s_light.
+    TYPES:
+      "! a button of the app's own - a type named *_CELL_BUTTON is drawn as
+      "! a button; ENABLED and VISIBLE per row are only taken from such a type
+      BEGIN OF ty_s_approve_cell_button,
+        text        TYPE string,
+        icon        TYPE string,
+        visible     TYPE abap_bool,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_approve_cell_button.
 
     TYPES:
       BEGIN OF ty_s_tab,
@@ -46,6 +58,7 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         object            TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objident,
         details           TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_link,
         light             TYPE ty_s_light,
+        approve           TYPE ty_s_approve_cell_button,
         "! the colour key of the row - i_row_color writes it to the DOM
         color             TYPE string,
         selkz             TYPE abap_bool,
@@ -62,6 +75,7 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
     DATA mv_opt_color   TYPE abap_bool.
     DATA mv_opt_stack   TYPE abap_bool.
     DATA mv_opt_toolbar TYPE abap_bool.
+    DATA mv_opt_press   TYPE abap_bool.
 
   PROTECTED SECTION.
     DATA client            TYPE REF TO z2ui5_if_client.
@@ -92,7 +106,7 @@ ENDCLASS.
 CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
 
   METHOD on_event.
-        DATA temp1 LIKE REF TO mt_table.
+          DATA temp1 LIKE REF TO mt_table.
         DATA ls_row TYPE z2ui5_cl_utk_app_smp_41=>ty_s_tab.
         DATA temp2 TYPE i.
         DATA n TYPE i.
@@ -103,9 +117,14 @@ CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
     CASE client->get( )-event.
 
       WHEN 'ROW_SELECT'.
-        GET REFERENCE OF mt_table INTO temp1.
+        IF mv_opt_press = abap_true.
+          " the press on a row: its fields as the arguments
+          client->message_toast_display( |{ client->get_event_arg( ) }: { client->get_event_arg( 2 ) }| ).
+        ELSE.
+          GET REFERENCE OF mt_table INTO temp1.
 mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
-                              data        = temp1 ).
+                                data        = temp1 ).
+        ENDIF.
 
       WHEN 'BACK'.
         client->nav_app_leave( ).
@@ -118,6 +137,11 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
         IF sy-subrc = 0.
           client->message_toast_display( |{ ls_row-names }: remark "{ ls_row-remark-value }", active "{ ls_row-active-state }"| ).
         ENDIF.
+
+      WHEN `ROW_APPROVE`.
+        " the button of the app's own type, visible only where the row is
+        " not on track
+        client->message_toast_display( |{ client->get_event_arg( ) } approved| ).
 
       WHEN 'ROW_LINK'.
         " the link and the title of the object identifier: PRESS and
@@ -189,9 +213,13 @@ DATA temp2 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
 DATA temp3 LIKE LINE OF temp2.
 DATA temp4 TYPE z2ui5_cl_utk_layo_builder=>ty_t_cell_control.
 DATA temp5 LIKE LINE OF temp4.
-DATA temp7 TYPE string.
+DATA temp7 TYPE string_table.
 DATA temp8 TYPE string.
 DATA temp9 TYPE string.
+DATA temp10 TYPE string.
+DATA temp11 TYPE string.
+DATA temp12 TYPE string.
+DATA temp13 TYPE string_table.
     view = z2ui5_cl_ui5_view_builder=>factory(
         )->ele( n = `View` ns = `mvc`
             )->a( n = `xmlns`        v = `sap.m`
@@ -231,6 +259,10 @@ DATA temp9 TYPE string.
         )->tag( `CheckBox`
             )->a( n = `text`     v = `Toolbar (i_toolbar)`
             )->a( n = `selected` v = client->_bind( mv_opt_toolbar )
+            )->a( n = `select`   v = client->_event( `OPTION` )
+        )->tag( `CheckBox`
+            )->a( n = `text`     v = `Press on a row (i_col_type, i_col_bind_to, i_t_col_bind_to)`
+            )->a( n = `selected` v = client->_bind( mv_opt_press )
             )->a( n = `select`   v = client->_event( `OPTION` ) ).
 
     " i_row_color only writes the key of the row to the DOM
@@ -254,20 +286,37 @@ CLEAR temp4.
 temp5-rollname = `TY_S_LIGHT`.
 temp5-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
 INSERT temp5 INTO TABLE temp4.
+CLEAR temp7.
+INSERT `STATUS-TEXT` INTO TABLE temp7.
 IF mv_opt_select = abap_true.
-  temp7 = `MultiSelect`.
-ELSE.
-  CLEAR temp7.
-ENDIF.
-IF mv_opt_select = abap_true.
-  temp8 = `SELKZ`.
+  temp8 = `MultiSelect`.
 ELSE.
   CLEAR temp8.
 ENDIF.
-IF mv_opt_color = abap_true.
-  temp9 = `COLOR`.
+IF mv_opt_select = abap_true.
+  temp9 = `SELKZ`.
 ELSE.
   CLEAR temp9.
+ENDIF.
+IF mv_opt_color = abap_true.
+  temp10 = `COLOR`.
+ELSE.
+  CLEAR temp10.
+ENDIF.
+IF mv_opt_press = abap_true.
+  temp11 = `Navigation`.
+ELSE.
+  CLEAR temp11.
+ENDIF.
+IF mv_opt_press = abap_true.
+  temp12 = `NAMES`.
+ELSE.
+  CLEAR temp12.
+ENDIF.
+IF mv_opt_press = abap_true.
+  temp13 = temp7.
+ELSE.
+  CLEAR temp13.
 ENDIF.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_data             = temp1
@@ -285,16 +334,22 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_t_cell_control   = temp4
         " a mode of sap.m.Table, and the field of the row that is the
         " selection - the event is SELECTION_CHANGE (or i_sel_event)
-        i_sel_mode         = temp7
-        i_sel_bind_to      = temp8
+        i_sel_mode         = temp8
+        i_sel_bind_to      = temp9
         " the field of the row with the colour key
-        i_row_color        = temp9
+        i_row_color        = temp10
         " a control column shows its subcolumns below the control - without
         " it the column Icon shows the icon only (see init_layout( ))
         i_sub_col_controls = mv_opt_stack
         " abap_false: no header toolbar - no settings button, no search
         " field, the header text is the table's own
-        i_toolbar          = mv_opt_toolbar ).
+        i_toolbar          = mv_opt_toolbar
+        " a row that can be pressed: ROW_SELECT with the name of the row and
+        " the text of its status - a field of a structured column - as the
+        " arguments
+        i_col_type         = temp11
+        i_col_bind_to      = temp12
+        i_t_col_bind_to    = temp13 ).
 
     client->view_display( view->stringify( ) ).
 
@@ -415,6 +470,13 @@ mo_layout->sort( data = temp7 ).
     result-details-text = 'Details'.
     result-details-press = 'ROW_LINK'.
     result-details-press_value = name.
+    " the button of the app's own type: only the rows not on track show it
+    CLEAR result-approve.
+    result-approve-text = `Approve`.
+    result-approve-icon = `sap-icon://accept`.
+    result-approve-visible = boolc( state <> `Success` ).
+    result-approve-press = `ROW_APPROVE`.
+    result-approve-press_value = name.
     " the structure of the app, drawn as an icon: SRC, SIZE and COLOR
     CLEAR result-light.
     result-light-src = `sap-icon://circle-task-2`.

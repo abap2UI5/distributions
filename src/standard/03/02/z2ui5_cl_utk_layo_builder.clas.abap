@@ -200,6 +200,11 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
     "!   (noDataText) - UI5's own text when empty
     "! @parameter i_t_toolbar_button | buttons of the app in the header
     "!   toolbar, before the settings button - ignored without the toolbar
+    "! @parameter i_t_col_bind_to | further fields of the row (relative to
+    "!   the row, as i_col_bind_to) the press of a row passes: ROW_SELECT gets
+    "!   i_col_bind_to as its first argument and these as the second, third,
+    "!   ... - for a row that a single field does not name; a component of
+    "!   a structured column is written with a dash (`STATUS-TEXT`)
     CLASS-METHODS xml_build_table
       IMPORTING
         i_data             TYPE REF TO data
@@ -221,7 +226,8 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
         i_sel_event        TYPE string            OPTIONAL
         i_toolbar          TYPE abap_bool         DEFAULT abap_true
         i_no_data_text     TYPE string            OPTIONAL
-        i_t_toolbar_button TYPE ty_t_toolbar_button OPTIONAL.
+        i_t_toolbar_button TYPE ty_t_toolbar_button OPTIONAL
+        i_t_col_bind_to    TYPE string_table OPTIONAL.
 
     "! The click on a column header of a table rendered with i_col_sort:
     "! switches the sorting of the column in the layout (none -&gt; ascending
@@ -914,6 +920,7 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
       DATA column TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA temp57 TYPE string_table.
     DATA temp15 TYPE string.
+    DATA bind_to TYPE string.
     DATA temp16 TYPE string.
     DATA temp1 TYPE string.
     DATA column_list_item TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -1062,6 +1069,16 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
       temp15 = |$\{{ z2ui5_cl_ui5_view_builder=>component_path( i_col_bind_to ) }\}|.
     ENDIF.
     INSERT temp15 INTO TABLE temp57.
+    " further fields of the row: the arguments 2, 3, ... of ROW_SELECT; a
+    " component of a structured column (STATUS-TEXT) is bound as its path
+    LOOP AT i_t_col_bind_to INTO bind_to.
+      bind_to = replace( val  = z2ui5_cl_ui5_view_builder=>component_path( bind_to )
+                         sub  = `-`
+                         with = `/`
+                         occ  = 0 ).
+      temp15 = |$\{{ bind_to }\}|.
+      INSERT temp15 INTO TABLE temp57.
+    ENDLOOP.
 
     IF i_sel_bind_to = space.
       temp16 = ``.
@@ -1225,10 +1242,10 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
 
     DATA entry LIKE LINE OF t_cell_control.
     DATA lv_name TYPE string.
-    DATA temp4 TYPE string_table.
-    DATA lt_kind LIKE temp4.
-    DATA temp6 TYPE string_table.
-    DATA lt_control LIKE temp6.
+    DATA temp5 TYPE string_table.
+    DATA lt_kind LIKE temp5.
+    DATA temp7 TYPE string_table.
+    DATA lt_control LIKE temp7.
     DATA lv_kind LIKE LINE OF lt_kind.
     LOOP AT t_cell_control INTO entry.
       IF rollname CP entry-rollname.
@@ -1240,34 +1257,34 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
     " the type name ends in _CELL_<kind> (ty_s_cell_* of this class) or in
     " _UTK_S_<kind> (a structure of an app, a column of an older layout)
     lv_name = to_upper( rollname ).
-    CLEAR temp4.
-    INSERT `ICON` INTO TABLE temp4.
-    INSERT `RADIALCHART` INTO TABLE temp4.
-    INSERT `PROGRESSIND` INTO TABLE temp4.
-    INSERT `STATUSIND` INTO TABLE temp4.
-    INSERT `GENERICTAG` INTO TABLE temp4.
-    INSERT `SWITCH` INTO TABLE temp4.
-    INSERT `INPUT` INTO TABLE temp4.
-    INSERT `BUTTON` INTO TABLE temp4.
-    INSERT `OBJSTATUS` INTO TABLE temp4.
-    INSERT `OBJNUMBER` INTO TABLE temp4.
-    INSERT `OBJIDENT` INTO TABLE temp4.
-    INSERT `LINK` INTO TABLE temp4.
-    lt_kind = temp4.
-    CLEAR temp6.
-    INSERT cs_cell_control-icon INTO TABLE temp6.
-    INSERT cs_cell_control-radial_chart INTO TABLE temp6.
-    INSERT cs_cell_control-progress_ind INTO TABLE temp6.
-    INSERT cs_cell_control-status_ind INTO TABLE temp6.
-    INSERT cs_cell_control-generic_tag INTO TABLE temp6.
-    INSERT cs_cell_control-switch INTO TABLE temp6.
-    INSERT cs_cell_control-input INTO TABLE temp6.
-    INSERT cs_cell_control-button INTO TABLE temp6.
-    INSERT cs_cell_control-obj_status INTO TABLE temp6.
-    INSERT cs_cell_control-obj_number INTO TABLE temp6.
-    INSERT cs_cell_control-obj_ident INTO TABLE temp6.
-    INSERT cs_cell_control-link INTO TABLE temp6.
-    lt_control = temp6.
+    CLEAR temp5.
+    INSERT `ICON` INTO TABLE temp5.
+    INSERT `RADIALCHART` INTO TABLE temp5.
+    INSERT `PROGRESSIND` INTO TABLE temp5.
+    INSERT `STATUSIND` INTO TABLE temp5.
+    INSERT `GENERICTAG` INTO TABLE temp5.
+    INSERT `SWITCH` INTO TABLE temp5.
+    INSERT `INPUT` INTO TABLE temp5.
+    INSERT `BUTTON` INTO TABLE temp5.
+    INSERT `OBJSTATUS` INTO TABLE temp5.
+    INSERT `OBJNUMBER` INTO TABLE temp5.
+    INSERT `OBJIDENT` INTO TABLE temp5.
+    INSERT `LINK` INTO TABLE temp5.
+    lt_kind = temp5.
+    CLEAR temp7.
+    INSERT cs_cell_control-icon INTO TABLE temp7.
+    INSERT cs_cell_control-radial_chart INTO TABLE temp7.
+    INSERT cs_cell_control-progress_ind INTO TABLE temp7.
+    INSERT cs_cell_control-status_ind INTO TABLE temp7.
+    INSERT cs_cell_control-generic_tag INTO TABLE temp7.
+    INSERT cs_cell_control-switch INTO TABLE temp7.
+    INSERT cs_cell_control-input INTO TABLE temp7.
+    INSERT cs_cell_control-button INTO TABLE temp7.
+    INSERT cs_cell_control-obj_status INTO TABLE temp7.
+    INSERT cs_cell_control-obj_number INTO TABLE temp7.
+    INSERT cs_cell_control-obj_ident INTO TABLE temp7.
+    INSERT cs_cell_control-link INTO TABLE temp7.
+    lt_control = temp7.
     LOOP AT lt_kind INTO lv_kind.
       IF lv_name CP |*_CELL_{ lv_kind }| OR lv_name CP |*_UTK_S_{ lv_kind }|.
         READ TABLE lt_control INTO result INDEX sy-tabix.
@@ -1842,6 +1859,11 @@ GET REFERENCE OF <temp62> INTO line.
     ENDIF.
     IF has_comp_strict( t_comp = i_t_comp name = `ENABLED` ) = abap_true.
       button->a( n = `enabled` v = |\{{ path }/ENABLED\}| ).
+    ENDIF.
+    " only where an app's own type has it - ty_s_cell_button has no VISIBLE,
+    " an initial one would hide the button of every app that uses the type
+    IF has_comp_strict( t_comp = i_t_comp name = `VISIBLE` ) = abap_true.
+      button->a( n = `visible` v = |\{{ path }/VISIBLE\}| ).
     ENDIF.
     IF has_comp( t_comp = i_t_comp name = `PRESS` ) = abap_true.
       button->a( n = `press` v = row_event( i_client = i_client
