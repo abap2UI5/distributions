@@ -58,7 +58,10 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp1 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_series.
     DATA temp2 LIKE LINE OF temp1.
     DATA temp4 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp5 LIKE LINE OF temp4.
+    DATA temp8 LIKE LINE OF temp4.
     DATA temp7 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp9 LIKE LINE OF temp7.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp3 TYPE string_table.
     FIELD-SYMBOLS <temp9> LIKE LINE OF ls_chart-data-datasets.
@@ -70,14 +73,17 @@ CLASS ltcl_cfg IMPLEMENTATION.
     temp2-label = `New`.
     temp2-color = `#107e3e`.
     CLEAR temp4.
-    INSERT 8 INTO TABLE temp4.
-    INSERT 9 INTO TABLE temp4.
+    temp5 = 8.
+    INSERT temp5 INTO TABLE temp4.
+    temp8 = 9.
+    INSERT temp8 INTO TABLE temp4.
     temp2-values = temp4.
     INSERT temp2 INTO TABLE temp1.
     CLEAR temp2.
     temp2-label = `Old`.
     CLEAR temp7.
-    INSERT 4 INTO TABLE temp7.
+    temp9 = 4.
+    INSERT temp9 INTO TABLE temp7.
     INSERT '5.5' INTO TABLE temp7.
     temp2-values = temp7.
     INSERT temp2 INTO TABLE temp1.
@@ -124,11 +130,15 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp7 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_series.
     DATA temp8 LIKE LINE OF temp7.
     DATA temp11 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp13 LIKE LINE OF temp11.
+    DATA temp17 LIKE LINE OF temp11.
     DATA temp15 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_series.
     DATA temp16 LIKE LINE OF temp15.
-    DATA temp1 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp3 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_threshold.
-    DATA temp4 LIKE LINE OF temp3.
+    DATA temp18 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp1 LIKE LINE OF temp18.
+    DATA temp2 LIKE LINE OF temp18.
+    DATA temp20 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_threshold.
+    DATA temp21 LIKE LINE OF temp20.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     FIELD-SYMBOLS <temp9> LIKE LINE OF ls_chart-data-datasets.
     DATA temp10 LIKE sy-tabix.
@@ -139,28 +149,32 @@ CLASS ltcl_cfg IMPLEMENTATION.
     CLEAR temp7.
     temp8-label = `Receipt`.
     CLEAR temp11.
-    INSERT 120 INTO TABLE temp11.
-    INSERT 140 INTO TABLE temp11.
+    temp13 = 120.
+    INSERT temp13 INTO TABLE temp11.
+    temp17 = 140.
+    INSERT temp17 INTO TABLE temp11.
     temp8-values = temp11.
     INSERT temp8 INTO TABLE temp7.
     CLEAR temp15.
     temp16-label = `Stock`.
     temp16-color = `#0a6ed1`.
-    CLEAR temp1.
-    INSERT 720 INTO TABLE temp1.
-    INSERT 780 INTO TABLE temp1.
-    temp16-values = temp1.
+    CLEAR temp18.
+    temp1 = 720.
+    INSERT temp1 INTO TABLE temp18.
+    temp2 = 780.
+    INSERT temp2 INTO TABLE temp18.
+    temp16-values = temp18.
     INSERT temp16 INTO TABLE temp15.
-    CLEAR temp3.
-    temp4-value = 900.
-    temp4-label = `Capacity`.
-    temp4-color = `#bb0000`.
-    INSERT temp4 INTO TABLE temp3.
+    CLEAR temp20.
+    temp21-value = 900.
+    temp21-label = `Capacity`.
+    temp21-color = `#bb0000`.
+    INSERT temp21 INTO TABLE temp20.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>bar_line(
         labels     = labels( )
         bars       = temp7
         lines      = temp15
-        thresholds = temp3 ).
+        thresholds = temp20 ).
 
     temp10 = sy-tabix.
     READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp9>.
@@ -202,16 +216,16 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp15 TYPE string_table.
     DATA temp17 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_span_series.
     DATA temp20 LIKE LINE OF temp17.
-    DATA temp5 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_span.
-    DATA temp6 LIKE LINE OF temp5.
+    DATA temp24 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_span.
+    DATA temp26 LIKE LINE OF temp24.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     FIELD-SYMBOLS <temp17> LIKE LINE OF ls_chart-data-datasets.
     DATA temp18 LIKE sy-tabix.
     DATA temp19 TYPE string_table.
     FIELD-SYMBOLS <temp22> LIKE LINE OF ls_chart-data-datasets.
     DATA temp23 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp7> LIKE LINE OF <temp22>-data_span.
-    DATA temp8 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp27> LIKE LINE OF <temp22>-data_span.
+    DATA temp28 LIKE sy-tabix.
     FIELD-SYMBOLS <temp21> LIKE LINE OF ls_chart-data-datasets.
     DATA temp22 LIKE sy-tabix.
     FIELD-SYMBOLS <temp24> LIKE LINE OF <temp21>-data_span.
@@ -221,16 +235,16 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `Dock 2` INTO TABLE temp15.
     CLEAR temp17.
     temp20-label = `Inbound`.
-    CLEAR temp5.
-    temp6-row = `Dock 1`.
-    temp6-from = 6.
-    temp6-to = 8.
-    INSERT temp6 INTO TABLE temp5.
-    temp6-row = `Dock 1`.
-    temp6-from = 10.
-    temp6-to = '12.5'.
-    INSERT temp6 INTO TABLE temp5.
-    temp20-spans = temp5.
+    CLEAR temp24.
+    temp26-row = `Dock 1`.
+    temp26-from = 6.
+    temp26-to = 8.
+    INSERT temp26 INTO TABLE temp24.
+    temp26-row = `Dock 1`.
+    temp26-from = 10.
+    temp26-to = '12.5'.
+    INSERT temp26 INTO TABLE temp24.
+    temp20-spans = temp24.
     INSERT temp20 INTO TABLE temp17.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>timeline(
         rows     = temp15
@@ -257,14 +271,14 @@ CLASS ltcl_cfg IMPLEMENTATION.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp8 = sy-tabix.
-    READ TABLE <temp22>-data_span INDEX 2 ASSIGNING <temp7>.
-    sy-tabix = temp8.
+    temp28 = sy-tabix.
+    READ TABLE <temp22>-data_span INDEX 2 ASSIGNING <temp27>.
+    sy-tabix = temp28.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp19
-                                        act = <temp7>-x ).
+                                        act = <temp27>-x ).
     temp22 = sy-tabix.
     READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp21>.
     sy-tabix = temp22.
@@ -793,14 +807,24 @@ CLASS ltcl_cfg IMPLEMENTATION.
 
     " mean 10, sample standard deviation 2 (squares 4 + 4 + 0 + 4 + 4 over 4)
     DATA temp79 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp61 LIKE LINE OF temp79.
+    DATA temp62 LIKE LINE OF temp79.
+    DATA temp63 LIKE LINE OF temp79.
+    DATA temp64 LIKE LINE OF temp79.
+    DATA temp65 LIKE LINE OF temp79.
     DATA ls_limits TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_limits.
     DATA temp81 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
     CLEAR temp79.
-    INSERT 8 INTO TABLE temp79.
-    INSERT 12 INTO TABLE temp79.
-    INSERT 10 INTO TABLE temp79.
-    INSERT 8 INTO TABLE temp79.
-    INSERT 12 INTO TABLE temp79.
+    temp61 = 8.
+    INSERT temp61 INTO TABLE temp79.
+    temp62 = 12.
+    INSERT temp62 INTO TABLE temp79.
+    temp63 = 10.
+    INSERT temp63 INTO TABLE temp79.
+    temp64 = 8.
+    INSERT temp64 INTO TABLE temp79.
+    temp65 = 12.
+    INSERT temp65 INTO TABLE temp79.
     ls_limits = z2ui5_cl_cci_chartjs_cfg=>control_limits( temp79 ).
 
     cl_abap_unit_assert=>assert_equals( exp = 10
@@ -819,12 +843,17 @@ CLASS ltcl_cfg IMPLEMENTATION.
   METHOD control_chart_out_of_limits.
 
     DATA temp82 TYPE string_table.
-    DATA temp61 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp9 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_limits.
+    DATA temp66 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp29 LIKE LINE OF temp66.
+    DATA temp30 LIKE LINE OF temp66.
+    DATA temp31 LIKE LINE OF temp66.
+    DATA temp32 LIKE LINE OF temp66.
+    DATA temp33 LIKE LINE OF temp66.
+    DATA temp34 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_limits.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA ls_dataset TYPE z2ui5_cl_cci_chartjs=>ty_dataset.
-    FIELD-SYMBOLS <temp63> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp64 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp68> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp69 LIKE sy-tabix.
     DATA temp84 TYPE string_table.
     CLEAR temp82.
     INSERT `1` INTO TABLE temp82.
@@ -832,28 +861,33 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `3` INTO TABLE temp82.
     INSERT `4` INTO TABLE temp82.
     INSERT `5` INTO TABLE temp82.
-    CLEAR temp61.
-    INSERT 8 INTO TABLE temp61.
-    INSERT 12 INTO TABLE temp61.
-    INSERT 10 INTO TABLE temp61.
-    INSERT 8 INTO TABLE temp61.
-    INSERT 12 INTO TABLE temp61.
-    CLEAR temp9.
-    temp9-ucl = 11.
-    temp9-lcl = 9.
+    CLEAR temp66.
+    temp29 = 8.
+    INSERT temp29 INTO TABLE temp66.
+    temp30 = 12.
+    INSERT temp30 INTO TABLE temp66.
+    temp31 = 10.
+    INSERT temp31 INTO TABLE temp66.
+    temp32 = 8.
+    INSERT temp32 INTO TABLE temp66.
+    temp33 = 12.
+    INSERT temp33 INTO TABLE temp66.
+    CLEAR temp34.
+    temp34-ucl = 11.
+    temp34-lcl = 9.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>control_chart(
         labels = temp82
-        values = temp61
-        limits = temp9
+        values = temp66
+        limits = temp34
         label  = `Weight` ).
 
-    temp64 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp63>.
-    sy-tabix = temp64.
+    temp69 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp68>.
+    sy-tabix = temp69.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_dataset = <temp63>.
+    ls_dataset = <temp68>.
     cl_abap_unit_assert=>assert_equals( exp = `line`
                                         act = ls_chart-type ).
     " outside the given limits: 8 and 12 - the centre is the mean
@@ -892,15 +926,21 @@ CLASS ltcl_cfg IMPLEMENTATION.
 
     " no limits given: mean +- 3 sigma, nothing outside
     DATA temp86 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp70 LIKE LINE OF temp86.
+    DATA temp71 LIKE LINE OF temp86.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp88 TYPE string_table.
-    FIELD-SYMBOLS <temp65> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp66 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp72> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp73 LIKE sy-tabix.
     DATA temp90 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp67 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_limits.
+    DATA temp74 LIKE LINE OF temp90.
+    DATA temp75 LIKE LINE OF temp90.
+    DATA temp76 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_limits.
     CLEAR temp86.
-    INSERT 9 INTO TABLE temp86.
-    INSERT 11 INTO TABLE temp86.
+    temp70 = 9.
+    INSERT temp70 INTO TABLE temp86.
+    temp71 = 11.
+    INSERT temp71 INTO TABLE temp86.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>control_chart( labels = labels( )
                                                               values = temp86 ).
 
@@ -909,25 +949,27 @@ CLASS ltcl_cfg IMPLEMENTATION.
     CLEAR temp88.
     INSERT `#0a6ed1` INTO TABLE temp88.
     INSERT `#0a6ed1` INTO TABLE temp88.
-    temp66 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp65>.
-    sy-tabix = temp66.
+    temp73 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp72>.
+    sy-tabix = temp73.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp88
-                                        act = <temp65>-point_background_color_t ).
+                                        act = <temp72>-point_background_color_t ).
     " given ones with a centre of their own
     CLEAR temp90.
-    INSERT 9 INTO TABLE temp90.
-    INSERT 11 INTO TABLE temp90.
-    CLEAR temp67.
-    temp67-center = '10.5'.
-    temp67-ucl = 12.
-    temp67-lcl = 9.
+    temp74 = 9.
+    INSERT temp74 INTO TABLE temp90.
+    temp75 = 11.
+    INSERT temp75 INTO TABLE temp90.
+    CLEAR temp76.
+    temp76-center = '10.5'.
+    temp76-ucl = 12.
+    temp76-lcl = 9.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>control_chart( labels = labels( )
                                                         values = temp90
-                                                        limits = temp67 ).
+                                                        limits = temp76 ).
     cl_abap_unit_assert=>assert_equals( exp = `10.5`
                                         act = ls_chart-options-plugins-annotation-annotations-shape1-y_min ).
 
@@ -940,11 +982,11 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp94 TYPE string_table.
     DATA ls_line TYPE z2ui5_cl_cci_chartjs=>ty_dataset.
-    FIELD-SYMBOLS <temp68> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp69 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp77> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp78 LIKE sy-tabix.
     DATA ls_bars TYPE z2ui5_cl_cci_chartjs=>ty_dataset.
-    FIELD-SYMBOLS <temp70> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp71 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp79> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp80 LIKE sy-tabix.
     DATA temp96 TYPE string_table.
     DATA temp98 TYPE string_table.
     DATA ls_cutoff LIKE ls_chart-options-plugins-annotation-annotations-shape1.
@@ -974,20 +1016,20 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `Scratch` INTO TABLE temp94.
     cl_abap_unit_assert=>assert_equals( exp = temp94
                                         act = ls_chart-data-labels ).
-    temp69 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp68>.
-    sy-tabix = temp69.
+    temp78 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp77>.
+    sy-tabix = temp78.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_line = <temp68>.
-    temp71 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 2 ASSIGNING <temp70>.
-    sy-tabix = temp71.
+    ls_line = <temp77>.
+    temp80 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 2 ASSIGNING <temp79>.
+    sy-tabix = temp80.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_bars = <temp70>.
+    ls_bars = <temp79>.
     CLEAR temp96.
     INSERT `50` INTO TABLE temp96.
     INSERT `25` INTO TABLE temp96.
@@ -1036,14 +1078,14 @@ CLASS ltcl_cfg IMPLEMENTATION.
     FIELD-SYMBOLS <temp104> LIKE LINE OF ls_chart-data-labels.
     DATA temp105 LIKE sy-tabix.
     DATA temp106 TYPE string_table.
-    FIELD-SYMBOLS <temp72> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp73 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp81> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp82 LIKE sy-tabix.
     DATA temp108 TYPE string_table.
-    FIELD-SYMBOLS <temp74> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp75 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp83> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp84 LIKE sy-tabix.
     DATA temp110 TYPE z2ui5_cl_cci_chartjs=>ty_dash.
-    FIELD-SYMBOLS <temp76> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp77 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp85> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp86 LIKE sy-tabix.
     CLEAR temp102.
     temp103-date = '20261207'.
     temp103-value = 38.
@@ -1076,39 +1118,39 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `20` INTO TABLE temp106.
     INSERT `10` INTO TABLE temp106.
     INSERT `0` INTO TABLE temp106.
-    temp73 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp72>.
-    sy-tabix = temp73.
+    temp82 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp81>.
+    sy-tabix = temp82.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp106
-                                        act = <temp72>-data ).
+                                        act = <temp81>-data ).
     " the third day keeps the second's, the fifth is not drawn yet
     CLEAR temp108.
     INSERT `38` INTO TABLE temp108.
     INSERT `30` INTO TABLE temp108.
     INSERT `30` INTO TABLE temp108.
     INSERT `12` INTO TABLE temp108.
-    temp75 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 2 ASSIGNING <temp74>.
-    sy-tabix = temp75.
+    temp84 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 2 ASSIGNING <temp83>.
+    sy-tabix = temp84.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp108
-                                        act = <temp74>-data ).
+                                        act = <temp83>-data ).
     CLEAR temp110.
     INSERT 6 INTO TABLE temp110.
     INSERT 6 INTO TABLE temp110.
-    temp77 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp76>.
-    sy-tabix = temp77.
+    temp86 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp85>.
+    sy-tabix = temp86.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp110
-                                        act = <temp76>-border_dash ).
+                                        act = <temp85>-border_dash ).
 
   ENDMETHOD.
 
@@ -1116,43 +1158,51 @@ CLASS ltcl_cfg IMPLEMENTATION.
 
     DATA temp112 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_box_series.
     DATA temp113 LIKE LINE OF temp112.
-    DATA temp78 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value_list.
-    DATA temp10 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp12 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp87 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value_list.
+    DATA temp35 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp3 LIKE LINE OF temp35.
+    DATA temp4 LIKE LINE OF temp35.
+    DATA temp37 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp5 LIKE LINE OF temp37.
+    DATA temp6 LIKE LINE OF temp37.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA ls_dataset TYPE z2ui5_cl_cci_chartjs=>ty_dataset.
-    FIELD-SYMBOLS <temp80> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp81 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp89> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp90 LIKE sy-tabix.
     DATA temp114 TYPE string_table.
-    FIELD-SYMBOLS <temp82> LIKE LINE OF ls_dataset-data_lists.
-    DATA temp83 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp91> LIKE LINE OF ls_dataset-data_lists.
+    DATA temp92 LIKE sy-tabix.
     DATA temp116 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_box_series.
     CLEAR temp112.
     temp113-label = `Batch`.
     temp113-color = `#0a6ed1`.
-    CLEAR temp78.
-    CLEAR temp10.
-    INSERT '499.5' INTO TABLE temp10.
-    INSERT 501 INTO TABLE temp10.
-    INSERT 500 INTO TABLE temp10.
-    INSERT temp10 INTO TABLE temp78.
-    CLEAR temp12.
-    INSERT 498 INTO TABLE temp12.
-    INSERT 502 INTO TABLE temp12.
-    INSERT temp12 INTO TABLE temp78.
-    temp113-lists = temp78.
+    CLEAR temp87.
+    CLEAR temp35.
+    INSERT '499.5' INTO TABLE temp35.
+    temp3 = 501.
+    INSERT temp3 INTO TABLE temp35.
+    temp4 = 500.
+    INSERT temp4 INTO TABLE temp35.
+    INSERT temp35 INTO TABLE temp87.
+    CLEAR temp37.
+    temp5 = 498.
+    INSERT temp5 INTO TABLE temp37.
+    temp6 = 502.
+    INSERT temp6 INTO TABLE temp37.
+    INSERT temp37 INTO TABLE temp87.
+    temp113-lists = temp87.
     INSERT temp113 INTO TABLE temp112.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>box_plot(
         labels = labels( )
         series = temp112 ).
 
-    temp81 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp80>.
-    sy-tabix = temp81.
+    temp90 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp89>.
+    sy-tabix = temp90.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_dataset = <temp80>.
+    ls_dataset = <temp89>.
     cl_abap_unit_assert=>assert_equals( exp = `boxplot`
                                         act = ls_chart-type ).
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -1161,14 +1211,14 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `499.5` INTO TABLE temp114.
     INSERT `501` INTO TABLE temp114.
     INSERT `500` INTO TABLE temp114.
-    temp83 = sy-tabix.
-    READ TABLE ls_dataset-data_lists INDEX 1 ASSIGNING <temp82>.
-    sy-tabix = temp83.
+    temp92 = sy-tabix.
+    READ TABLE ls_dataset-data_lists INDEX 1 ASSIGNING <temp91>.
+    sy-tabix = temp92.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp114
-                                        act = <temp82> ).
+                                        act = <temp91> ).
     cl_abap_unit_assert=>assert_equals( exp = `#0a6ed180`
                                         act = ls_dataset-background_color ).
     " the axis: 498 to 502 and a tenth of that range on each side
@@ -1196,16 +1246,16 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp118 LIKE LINE OF temp117.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp119 TYPE string_table.
-    FIELD-SYMBOLS <temp84> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp85 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp93> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp94 LIKE sy-tabix.
     DATA temp121 TYPE string_table.
     FIELD-SYMBOLS <temp123> LIKE LINE OF ls_chart-data-datasets.
     DATA temp124 LIKE sy-tabix.
     DATA temp125 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_category.
     DATA temp126 LIKE LINE OF temp125.
     DATA temp127 TYPE string_table.
-    FIELD-SYMBOLS <temp86> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp87 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp95> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp96 LIKE sy-tabix.
     CLEAR temp117.
     temp118-label = `Leads`.
     temp118-value = 1200.
@@ -1225,14 +1275,14 @@ CLASS ltcl_cfg IMPLEMENTATION.
     INSERT `1` INTO TABLE temp119.
     INSERT `0.25` INTO TABLE temp119.
     INSERT `0.07` INTO TABLE temp119.
-    temp85 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp84>.
-    sy-tabix = temp85.
+    temp94 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp93>.
+    sy-tabix = temp94.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp119
-                                        act = <temp84>-data ).
+                                        act = <temp93>-data ).
     CLEAR temp121.
     INSERT `Leads (1200)` INTO TABLE temp121.
     INSERT `Offers (300)` INTO TABLE temp121.
@@ -1262,14 +1312,14 @@ CLASS ltcl_cfg IMPLEMENTATION.
     CLEAR temp127.
     INSERT `#0a6ed1` INTO TABLE temp127.
     INSERT `#5899da` INTO TABLE temp127.
-    temp87 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp86>.
-    sy-tabix = temp87.
+    temp96 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp95>.
+    sy-tabix = temp96.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp127
-                                        act = <temp86>-background_color_t ).
+                                        act = <temp95>-background_color_t ).
 
   ENDMETHOD.
 
@@ -1279,10 +1329,10 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp130 LIKE LINE OF temp129.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp131 TYPE z2ui5_cl_cci_chartjs=>ty_geo_data.
-    FIELD-SYMBOLS <temp88> LIKE LINE OF ls_chart-data-datasets.
-    DATA temp89 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp14> LIKE LINE OF <temp88>-data_geo.
-    DATA temp15 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp97> LIKE LINE OF ls_chart-data-datasets.
+    DATA temp98 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp39> LIKE LINE OF <temp97>-data_geo.
+    DATA temp40 LIKE sy-tabix.
     DATA temp132 TYPE string_table.
     CLEAR temp129.
     temp130-key = `HAM`.
@@ -1302,20 +1352,20 @@ CLASS ltcl_cfg IMPLEMENTATION.
     temp131-latitude = `53.55`.
     temp131-longitude = `9.99`.
     temp131-description = `Hamburg`.
-    temp89 = sy-tabix.
-    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp88>.
-    sy-tabix = temp89.
+    temp98 = sy-tabix.
+    READ TABLE ls_chart-data-datasets INDEX 1 ASSIGNING <temp97>.
+    sy-tabix = temp98.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp15 = sy-tabix.
-    READ TABLE <temp88>-data_geo INDEX 1 ASSIGNING <temp14>.
-    sy-tabix = temp15.
+    temp40 = sy-tabix.
+    READ TABLE <temp97>-data_geo INDEX 1 ASSIGNING <temp39>.
+    sy-tabix = temp40.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = temp131
-                                        act = <temp14> ).
+                                        act = <temp39> ).
     CLEAR temp132.
     INSERT `4` INTO TABLE temp132.
     INSERT `28` INTO TABLE temp132.

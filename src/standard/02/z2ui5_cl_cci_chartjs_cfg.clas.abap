@@ -673,7 +673,7 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
     DATA ls_series LIKE LINE OF series.
       DATA ls_span LIKE LINE OF ls_series-spans.
         DATA temp137 TYPE z2ui5_cl_cci_chartjs=>ty_span_data.
-        DATA temp90 TYPE string_table.
+        DATA temp99 TYPE string_table.
 
     result = frame( type   = `bar`
                     labels = rows
@@ -686,10 +686,10 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
       ls_dataset-background_color = ls_series-color.
       LOOP AT ls_series-spans INTO ls_span.
         CLEAR temp137.
-        CLEAR temp90.
-        INSERT number( ls_span-from ) INTO TABLE temp90.
-        INSERT number( ls_span-to ) INTO TABLE temp90.
-        temp137-x = temp90.
+        CLEAR temp99.
+        INSERT number( ls_span-from ) INTO TABLE temp99.
+        INSERT number( ls_span-to ) INTO TABLE temp99.
+        temp137-x = temp99.
         temp137-y = ls_span-row.
         INSERT temp137 INTO TABLE ls_dataset-data_span.
       ENDLOOP.
@@ -764,11 +764,11 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
     DATA temp143 TYPE string_table.
     DATA lt_day TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_day.
       DATA lv_first TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_day-date.
-      FIELD-SYMBOLS <temp92> LIKE LINE OF lt_day.
-      DATA temp93 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp101> LIKE LINE OF lt_day.
+      DATA temp102 LIKE sy-tabix.
       DATA lv_last TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_day-date.
-      FIELD-SYMBOLS <temp94> LIKE LINE OF lt_day.
-      DATA temp95 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp103> LIKE LINE OF lt_day.
+      DATA temp104 LIKE sy-tabix.
       DATA lv_date LIKE lv_first.
         DATA lv_weekday TYPE i.
         DATA temp145 TYPE d.
@@ -777,8 +777,8 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
         DATA temp147 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_s_day.
         DATA lv_value LIKE temp146.
         DATA temp148 TYPE z2ui5_cl_cci_chartjs=>ty_matrix_data.
-        FIELD-SYMBOLS <temp96> LIKE LINE OF result-options-scales-y-labels.
-        DATA temp97 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp105> LIKE LINE OF result-options-scales-y-labels.
+        DATA temp106 LIKE sy-tabix.
     CLEAR temp142.
     result = frame( type   = z2ui5_cl_cci_chartjs=>cs_type-matrix
                     labels = temp142
@@ -803,20 +803,20 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
 
     lt_day = days_summed( days ).
     IF lt_day IS NOT INITIAL.
-      temp93 = sy-tabix.
-      READ TABLE lt_day INDEX 1 ASSIGNING <temp92>.
-      sy-tabix = temp93.
+      temp102 = sy-tabix.
+      READ TABLE lt_day INDEX 1 ASSIGNING <temp101>.
+      sy-tabix = temp102.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_first = <temp92>-date.
-      temp95 = sy-tabix.
-      READ TABLE lt_day INDEX lines( lt_day ) ASSIGNING <temp94>.
-      sy-tabix = temp95.
+      lv_first = <temp101>-date.
+      temp104 = sy-tabix.
+      READ TABLE lt_day INDEX lines( lt_day ) ASSIGNING <temp103>.
+      sy-tabix = temp104.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_last  = <temp94>-date.
+      lv_last  = <temp103>-date.
       lv_date = lv_first.
       WHILE lv_date <= lv_last.
         lv_weekday = ( lv_date - lc_monday ) MOD 7.
@@ -834,13 +834,13 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
         lv_value = temp146.
         CLEAR temp148.
         temp148-x = lv_week.
-        temp97 = sy-tabix.
-        READ TABLE result-options-scales-y-labels INDEX lv_weekday + 1 ASSIGNING <temp96>.
-        sy-tabix = temp97.
+        temp106 = sy-tabix.
+        READ TABLE result-options-scales-y-labels INDEX lv_weekday + 1 ASSIGNING <temp105>.
+        sy-tabix = temp106.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        temp148-y = <temp96>.
+        temp148-y = <temp105>.
         temp148-v = number( lv_value ).
         temp148-d = iso_date( lv_date ).
         INSERT temp148 INTO TABLE ls_dataset-data_matrix.
@@ -857,8 +857,8 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
       DATA temp149 LIKE sy-subrc.
         FIELD-SYMBOLS <temp150> LIKE LINE OF result.
         DATA temp151 LIKE sy-tabix.
-        FIELD-SYMBOLS <temp98> LIKE LINE OF result.
-        DATA temp99 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp107> LIKE LINE OF result.
+        DATA temp108 LIKE sy-tabix.
     LOOP AT days INTO ls_day WHERE date IS NOT INITIAL.
       READ TABLE result WITH KEY date = ls_day-date TRANSPORTING NO FIELDS.
       temp149 = sy-subrc.
@@ -869,13 +869,13 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        temp99 = sy-tabix.
-        READ TABLE result WITH KEY date = ls_day-date ASSIGNING <temp98>.
-        sy-tabix = temp99.
+        temp108 = sy-tabix.
+        READ TABLE result WITH KEY date = ls_day-date ASSIGNING <temp107>.
+        sy-tabix = temp108.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        <temp150>-value = <temp98>-value + ls_day-value.
+        <temp150>-value = <temp107>-value + ls_day-value.
       ELSE.
         INSERT ls_day INTO TABLE result.
       ENDIF.
@@ -1031,14 +1031,14 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
 
   METHOD add_span.
     DATA temp159 TYPE z2ui5_cl_cci_chartjs=>ty_span_data.
-    DATA temp100 TYPE string_table.
+    DATA temp109 TYPE string_table.
 
     INSERT label INTO TABLE labels.
     CLEAR temp159.
-    CLEAR temp100.
-    INSERT number( from ) INTO TABLE temp100.
-    INSERT number( to ) INTO TABLE temp100.
-    temp159-x = temp100.
+    CLEAR temp109.
+    INSERT number( from ) INTO TABLE temp109.
+    INSERT number( to ) INTO TABLE temp109.
+    temp159-x = temp109.
     temp159-y = label.
     INSERT temp159 INTO TABLE dataset-data_span.
     INSERT color INTO TABLE dataset-background_color_t.
@@ -1224,8 +1224,8 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
 
     DATA lt_day TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_day.
     DATA temp165 TYPE d.
-      FIELD-SYMBOLS <temp102> LIKE LINE OF lt_day.
-      DATA temp103 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp111> LIKE LINE OF lt_day.
+      DATA temp112 LIKE sy-tabix.
     DATA lv_last LIKE temp165.
     DATA lv_days TYPE i.
     DATA lv_rest LIKE total.
@@ -1237,13 +1237,13 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
     IF lt_day IS INITIAL.
       temp165 = start - 1.
     ELSE.
-      temp103 = sy-tabix.
-      READ TABLE lt_day INDEX lines( lt_day ) ASSIGNING <temp102>.
-      sy-tabix = temp103.
+      temp112 = sy-tabix.
+      READ TABLE lt_day INDEX lines( lt_day ) ASSIGNING <temp111>.
+      sy-tabix = temp112.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      temp165 = <temp102>-date.
+      temp165 = <temp111>-date.
     ENDIF.
     lv_last = temp165.
     lv_days = finish - start.
@@ -1292,11 +1292,11 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
     DATA temp169 TYPE string.
     DATA lt_all TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
       DATA lv_low LIKE LINE OF lt_all.
-      FIELD-SYMBOLS <temp104> LIKE LINE OF lt_all.
-      DATA temp105 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp113> LIKE LINE OF lt_all.
+      DATA temp114 LIKE sy-tabix.
       DATA lv_high LIKE LINE OF lt_all.
-      FIELD-SYMBOLS <temp106> LIKE LINE OF lt_all.
-      DATA temp107 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp115> LIKE LINE OF lt_all.
+      DATA temp116 LIKE sy-tabix.
       DATA temp170 TYPE ty_value.
       DATA lv_margin LIKE temp170.
     DATA ls_series LIKE LINE OF series.
@@ -1318,20 +1318,20 @@ CLASS z2ui5_cl_cci_chartjs_cfg IMPLEMENTATION.
     lt_all = all_values( series ).
     SORT lt_all BY table_line.
     IF lt_all IS NOT INITIAL.
-      temp105 = sy-tabix.
-      READ TABLE lt_all INDEX 1 ASSIGNING <temp104>.
-      sy-tabix = temp105.
+      temp114 = sy-tabix.
+      READ TABLE lt_all INDEX 1 ASSIGNING <temp113>.
+      sy-tabix = temp114.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_low = <temp104>.
-      temp107 = sy-tabix.
-      READ TABLE lt_all INDEX lines( lt_all ) ASSIGNING <temp106>.
-      sy-tabix = temp107.
+      lv_low = <temp113>.
+      temp116 = sy-tabix.
+      READ TABLE lt_all INDEX lines( lt_all ) ASSIGNING <temp115>.
+      sy-tabix = temp116.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_high = <temp106>.
+      lv_high = <temp115>.
       IF lv_high > lv_low.
         temp170 = ( lv_high - lv_low ) / 10.
       ELSE.

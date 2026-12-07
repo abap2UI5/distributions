@@ -1028,21 +1028,14 @@ CLASS z2ui5_cl_cci_payment_qr IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD mod97.
-
-    " seven digits at a time: 96 * 10^7 + 9999999 still fits into an i
-    DATA lv_rest LIKE val.
-      DATA lv_length TYPE i.
       DATA temp45 TYPE i.
-    lv_rest = val.
-    WHILE lv_rest IS NOT INITIAL.
-      lv_length = nmin( val1 = 7
-                              val2 = strlen( lv_rest ) ).
-      temp45 = substring( val = lv_rest len = lv_length ).
-      result = ( result * ipow( base = 10
-                                exp  = lv_length ) + temp45 ) MOD 97.
-      lv_rest = substring( val = lv_rest
-                           off = lv_length ).
-    ENDWHILE.
+
+    " one digit at a time: 96 * 10 + 9 always fits into an i, and no ipow( ),
+    " which the downported sources for 7.02 cannot use (7.40 SP02 on)
+    DO strlen( val ) TIMES.
+      temp45 = substring( val = val off = sy-index - 1 len = 1 ).
+      result = ( result * 10 + temp45 ) MOD 97.
+    ENDDO.
 
   ENDMETHOD.
 

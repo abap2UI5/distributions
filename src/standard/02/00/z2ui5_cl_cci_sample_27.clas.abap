@@ -79,24 +79,43 @@ CLASS z2ui5_cl_cci_sample_27 IMPLEMENTATION.
     DATA temp10 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
     DATA temp11 LIKE LINE OF temp10.
     DATA temp13 LIKE LINE OF temp10.
+    DATA temp15 LIKE LINE OF temp10.
     DATA temp12 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp15 LIKE LINE OF temp12.
+    DATA temp17 LIKE LINE OF temp12.
+    DATA temp24 LIKE LINE OF temp12.
+    DATA temp25 LIKE LINE OF temp12.
     DATA temp14 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp17 LIKE LINE OF temp14.
+    DATA temp26 LIKE LINE OF temp14.
+    DATA temp27 LIKE LINE OF temp14.
+    DATA temp28 LIKE LINE OF temp14.
     DATA temp3 TYPE string_table.
     DATA temp6 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_series.
     DATA temp7 LIKE LINE OF temp6.
     DATA temp16 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp24 LIKE LINE OF temp16.
-    DATA temp25 LIKE LINE OF temp16.
+    DATA temp29 LIKE LINE OF temp16.
+    DATA temp30 LIKE LINE OF temp16.
+    DATA temp31 LIKE LINE OF temp16.
+    DATA temp32 LIKE LINE OF temp16.
+    DATA temp33 LIKE LINE OF temp16.
+    DATA temp34 LIKE LINE OF temp16.
     DATA temp18 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_series.
     DATA temp19 LIKE LINE OF temp18.
-    DATA temp26 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp27 LIKE LINE OF temp26.
-    DATA temp28 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp29 LIKE LINE OF temp28.
-    DATA temp30 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_threshold.
-    DATA temp31 LIKE LINE OF temp30.
+    DATA temp35 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp36 LIKE LINE OF temp35.
+    DATA temp38 LIKE LINE OF temp35.
+    DATA temp41 LIKE LINE OF temp35.
+    DATA temp42 LIKE LINE OF temp35.
+    DATA temp43 LIKE LINE OF temp35.
+    DATA temp44 LIKE LINE OF temp35.
+    DATA temp37 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
+    DATA temp45 LIKE LINE OF temp37.
+    DATA temp46 LIKE LINE OF temp37.
+    DATA temp47 LIKE LINE OF temp37.
+    DATA temp48 LIKE LINE OF temp37.
+    DATA temp49 LIKE LINE OF temp37.
+    DATA temp50 LIKE LINE OF temp37.
+    DATA temp39 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_threshold.
+    DATA temp40 LIKE LINE OF temp39.
     DATA temp5 TYPE string_table.
     DATA temp8 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_span_series.
     DATA temp9 LIKE LINE OF temp8.
@@ -116,27 +135,32 @@ CLASS z2ui5_cl_cci_sample_27 IMPLEMENTATION.
     CLEAR temp10.
     temp11 = 8 + lv_run.
     INSERT temp11 INTO TABLE temp10.
-    INSERT 9 INTO TABLE temp10.
-    temp13 = 10 - lv_run.
+    temp13 = 9.
     INSERT temp13 INTO TABLE temp10.
+    temp15 = 10 - lv_run.
+    INSERT temp15 INTO TABLE temp10.
     temp4-values = temp10.
     INSERT temp4 INTO TABLE temp2.
     temp4-label = `15 to 60 min`.
     temp4-color = `#e9730c`.
     CLEAR temp12.
-    INSERT 6 INTO TABLE temp12.
-    temp15 = 7 + lv_run.
-    INSERT temp15 INTO TABLE temp12.
-    INSERT 8 INTO TABLE temp12.
+    temp17 = 6.
+    INSERT temp17 INTO TABLE temp12.
+    temp24 = 7 + lv_run.
+    INSERT temp24 INTO TABLE temp12.
+    temp25 = 8.
+    INSERT temp25 INTO TABLE temp12.
     temp4-values = temp12.
     INSERT temp4 INTO TABLE temp2.
     temp4-label = `over 60 min`.
     temp4-color = `#bb0000`.
     CLEAR temp14.
-    INSERT 4 INTO TABLE temp14.
-    INSERT 5 INTO TABLE temp14.
-    temp17 = 6 + lv_run.
-    INSERT temp17 INTO TABLE temp14.
+    temp26 = 4.
+    INSERT temp26 INTO TABLE temp14.
+    temp27 = 5.
+    INSERT temp27 INTO TABLE temp14.
+    temp28 = 6 + lv_run.
+    INSERT temp28 INTO TABLE temp14.
     temp4-values = temp14.
     INSERT temp4 INTO TABLE temp2.
     s_queue = z2ui5_cl_cci_chartjs_cfg=>stacked_bar(
@@ -154,51 +178,65 @@ CLASS z2ui5_cl_cci_sample_27 IMPLEMENTATION.
     temp7-label = `Stock`.
     temp7-color = `#0a6ed1`.
     CLEAR temp16.
-    INSERT 720 INTO TABLE temp16.
-    INSERT 780 INTO TABLE temp16.
-    temp24 = 850 + lv_run * 20.
-    INSERT temp24 INTO TABLE temp16.
-    INSERT 910 INTO TABLE temp16.
-    temp25 = 940 - lv_run * 30.
-    INSERT temp25 INTO TABLE temp16.
-    INSERT 880 INTO TABLE temp16.
+    temp29 = 720.
+    INSERT temp29 INTO TABLE temp16.
+    temp30 = 780.
+    INSERT temp30 INTO TABLE temp16.
+    temp31 = 850 + lv_run * 20.
+    INSERT temp31 INTO TABLE temp16.
+    temp32 = 910.
+    INSERT temp32 INTO TABLE temp16.
+    temp33 = 940 - lv_run * 30.
+    INSERT temp33 INTO TABLE temp16.
+    temp34 = 880.
+    INSERT temp34 INTO TABLE temp16.
     temp7-values = temp16.
     INSERT temp7 INTO TABLE temp6.
     CLEAR temp18.
     temp19-label = `Goods receipt`.
     temp19-color = `#107e3e`.
-    CLEAR temp26.
-    INSERT 120 INTO TABLE temp26.
-    INSERT 140 INTO TABLE temp26.
-    INSERT 150 INTO TABLE temp26.
-    temp27 = 130 + lv_run * 10.
-    INSERT temp27 INTO TABLE temp26.
-    INSERT 90 INTO TABLE temp26.
-    INSERT 20 INTO TABLE temp26.
-    temp19-values = temp26.
+    CLEAR temp35.
+    temp36 = 120.
+    INSERT temp36 INTO TABLE temp35.
+    temp38 = 140.
+    INSERT temp38 INTO TABLE temp35.
+    temp41 = 150.
+    INSERT temp41 INTO TABLE temp35.
+    temp42 = 130 + lv_run * 10.
+    INSERT temp42 INTO TABLE temp35.
+    temp43 = 90.
+    INSERT temp43 INTO TABLE temp35.
+    temp44 = 20.
+    INSERT temp44 INTO TABLE temp35.
+    temp19-values = temp35.
     INSERT temp19 INTO TABLE temp18.
     temp19-label = `Goods issue`.
     temp19-color = `#6a6d70`.
-    CLEAR temp28.
-    INSERT 60 INTO TABLE temp28.
-    INSERT 70 INTO TABLE temp28.
-    INSERT 90 INTO TABLE temp28.
-    INSERT 100 INTO TABLE temp28.
-    temp29 = 150 - lv_run * 10.
-    INSERT temp29 INTO TABLE temp28.
-    INSERT 80 INTO TABLE temp28.
-    temp19-values = temp28.
+    CLEAR temp37.
+    temp45 = 60.
+    INSERT temp45 INTO TABLE temp37.
+    temp46 = 70.
+    INSERT temp46 INTO TABLE temp37.
+    temp47 = 90.
+    INSERT temp47 INTO TABLE temp37.
+    temp48 = 100.
+    INSERT temp48 INTO TABLE temp37.
+    temp49 = 150 - lv_run * 10.
+    INSERT temp49 INTO TABLE temp37.
+    temp50 = 80.
+    INSERT temp50 INTO TABLE temp37.
+    temp19-values = temp37.
     INSERT temp19 INTO TABLE temp18.
-    CLEAR temp30.
-    temp31-value = 900.
-    temp31-label = `Capacity 900`.
-    temp31-color = `#bb0000`.
-    INSERT temp31 INTO TABLE temp30.
+    CLEAR temp39.
+    temp40-value = 900.
+    temp40-label = `Capacity 900`.
+    temp40-color = `#bb0000`.
+    INSERT temp40 INTO TABLE temp39.
     s_stock = z2ui5_cl_cci_chartjs_cfg=>bar_line(
         labels     = temp3
         lines      = temp6
         bars       = temp18
-        thresholds = temp30 ).
+        thresholds = temp39 ).
 
     CLEAR temp5.
     INSERT `Dock 1` INTO TABLE temp5.
