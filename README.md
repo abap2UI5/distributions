@@ -50,8 +50,12 @@ Each folder has its own two lint configurations, pointing at that folder only:
 
 | Folder | abaplint | abap2UI5-linter |
 |---|---|---|
-| `src/standard` | `abaplint.standard.jsonc` (v702) | `abap2ui5lint.standard.jsonc` |
+| `src/standard` | `abaplint.jsonc` (v702) | `abap2ui5lint.standard.jsonc` |
 | `src/cloud` | `abaplint.cloud.jsonc` (Cloud) | `abap2ui5lint.cloud.jsonc` |
+
+`abaplint.jsonc` sits at the root, so it is the configuration abaplint.app
+reads; without one the app checks all of `main` with every default rule.
+`src/cloud` is checked by the workflow.
 
 ```bash
 npm ci

@@ -742,10 +742,17 @@ MIT - [LICENSE](LICENSE) is abap2UI5's. The licences of the addons and the notic
 // ---------------------------------------------------------------------------
 // deliver 5: abaplint on the result
 // ---------------------------------------------------------------------------
+// the abaplint config of a variant on main: standard's is abaplint.jsonc,
+// the one at the root, which abaplint.app reads; the others are
+// abaplint.<variant>.jsonc
+export function abaplintConfig(variant) {
+  return variant === "standard" ? "abaplint.jsonc" : `abaplint.${variant}.jsonc`;
+}
+
 // the config the result is checked with, on the branch next to src/: the
-// main config of the variant (abaplint.<variant>.jsonc), pointed at src/
+// main config of the variant (abaplintConfig), pointed at src/
 export function lintConfig(variant) {
-  const text = readFileSync(join(here, `abaplint.${variant}.jsonc`), "utf8");
+  const text = readFileSync(join(here, abaplintConfig(variant)), "utf8");
   const cfg = JSON.parse(strip(text));
   cfg.global.files = "/src/**/*.*";
   // what main leaves out of the check is left out here too, one level up

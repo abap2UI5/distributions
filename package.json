@@ -10,7 +10,7 @@
   "scripts": {
     "sync": "node build.mjs sync",
     "deliver": "node build.mjs deliver",
-    "lint:standard": "abaplint abaplint.standard.jsonc && abap2ui5lint --config abap2ui5lint.standard.jsonc",
+    "lint:standard": "abaplint abaplint.jsonc && abap2ui5lint --config abap2ui5lint.standard.jsonc",
     "lint:cloud": "abaplint abaplint.cloud.jsonc && abap2ui5lint --config abap2ui5lint.cloud.jsonc",
     "lint": "npm run lint:standard && npm run lint:cloud",
     "test": "node --test \"test/*.test.mjs\""
