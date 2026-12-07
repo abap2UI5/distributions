@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMPONENTS, NOTICES, VARIANTS, badge, cloudServicePatterns, deriveNames, lintConfig, noticeFile, outRefusal, readNotices, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
+import { COMPONENTS, NOTICES, VARIANTS, abaplintConfig, badge, cloudServicePatterns, deriveNames, lintConfig, noticeFile, outRefusal, readNotices, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const strip = (text) => JSON.parse(text.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"));
@@ -72,7 +72,7 @@ test("--out refuses this repository and what the build reads", () => {
 // pointing at its folder and at nothing else
 test("the lint configs of main point at their folder only", () => {
   for (const variant of Object.keys(VARIANTS)) {
-    const abaplint = strip(readFileSync(join(root, `abaplint.${variant}.jsonc`), "utf8"));
+    const abaplint = strip(readFileSync(join(root, abaplintConfig(variant)), "utf8"));
     assert.equal(abaplint.global.files, `/src/${variant}/**/*.*`);
     assert.equal(abaplint.syntax.errorNamespace, ".");
     const linter = strip(readFileSync(join(root, `abap2ui5lint.${variant}.jsonc`), "utf8"));
@@ -86,10 +86,10 @@ test("the lint config of a delivery", () => {
   for (const variant of Object.keys(VARIANTS)) {
     const cfg = JSON.parse(lintConfig(variant));
     assert.equal(cfg.global.files, "/src/**/*.*");
-    const main = strip(readFileSync(join(root, `abaplint.${variant}.jsonc`), "utf8")).global.noIssues ?? [];
+    const main = strip(readFileSync(join(root, abaplintConfig(variant)), "utf8")).global.noIssues ?? [];
     assert.deepEqual(cfg.global.noIssues ?? [], main.map((p) => p.replace(`/src/${variant}/`, "/src/")));
     assert.ok((cfg.global.noIssues ?? []).every((p) => !p.includes(variant)));
-    assert.deepEqual(cfg.rules, strip(readFileSync(join(root, `abaplint.${variant}.jsonc`), "utf8")).rules);
+    assert.deepEqual(cfg.rules, strip(readFileSync(join(root, abaplintConfig(variant)), "utf8")).rules);
   }
 });
 
