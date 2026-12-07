@@ -16,7 +16,11 @@
 "! search field (i_search_value), a button of the app in the toolbar
 "! (i_t_toolbar_button) and the column Light, a structure of the app drawn
 "! as an icon (i_t_cell_control), are always there. The column Approve is a
-"! button of the app's own type (*_CELL_BUTTON) with VISIBLE per row.
+"! button of the app's own type (*_CELL_BUTTON) with VISIBLE per row, the
+"! column Actions two buttons in one cell (an own type *_CELL_BUTTONS of
+"! button structures, ENABLED per row). The column Status indicator moves
+"! into the row on a screen narrower than a desktop (min_screen_width of
+"! the app's t_column, see init_layout( )).
 CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
   PUBLIC
   CREATE PUBLIC.
@@ -41,6 +45,31 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         press       TYPE string,
         press_value TYPE string,
       END OF ty_s_approve_cell_button.
+    TYPES:
+      "! a button of the cell Actions - any structure of the button fields
+      BEGIN OF ty_s_copy_button,
+        text        TYPE string,
+        icon        TYPE string,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_copy_button.
+    TYPES:
+      "! the other button of the cell Actions, ENABLED per row
+      BEGIN OF ty_s_remove_button,
+        text        TYPE string,
+        icon        TYPE string,
+        type        TYPE string,
+        enabled     TYPE abap_bool,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_remove_button.
+    TYPES:
+      "! several buttons in one cell - a type named *_CELL_BUTTONS whose
+      "! components are button structures, drawn side by side in their order
+      BEGIN OF ty_s_row_cell_buttons,
+        copy   TYPE ty_s_copy_button,
+        remove TYPE ty_s_remove_button,
+      END OF ty_s_row_cell_buttons.
 
     TYPES:
       BEGIN OF ty_s_tab,
@@ -59,6 +88,7 @@ CLASS z2ui5_cl_utk_app_smp_41 DEFINITION
         details           TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_link,
         light             TYPE ty_s_light,
         approve           TYPE ty_s_approve_cell_button,
+        actions           TYPE ty_s_row_cell_buttons,
         "! the colour key of the row - i_row_color writes it to the DOM
         color             TYPE string,
         selkz             TYPE abap_bool,
@@ -108,11 +138,12 @@ CLASS z2ui5_cl_utk_app_smp_41 IMPLEMENTATION.
   METHOD on_event.
           DATA temp1 LIKE REF TO mt_table.
         DATA ls_row TYPE z2ui5_cl_utk_app_smp_41=>ty_s_tab.
-        DATA temp2 TYPE i.
+        DATA temp2 TYPE string.
+        DATA temp3 TYPE i.
         DATA n TYPE i.
         DATA ls_sel LIKE LINE OF mt_table.
-        DATA temp3 TYPE string_table.
-        DATA temp5 LIKE REF TO mt_table.
+        DATA temp4 TYPE string_table.
+        DATA temp6 LIKE REF TO mt_table.
 
     CASE client->get( )-event.
 
@@ -143,6 +174,15 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
         " not on track
         client->message_toast_display( |{ client->get_event_arg( ) } approved| ).
 
+      WHEN `ROW_COPY` OR `ROW_REMOVE`.
+        " a button of the cell Actions: its own PRESS and PRESS_VALUE
+        IF client->get( )-event = `ROW_COPY`.
+          temp2 = `Copy`.
+        ELSE.
+          temp2 = `Remove`.
+        ENDIF.
+        client->message_toast_display( |{ temp2 } { client->get_event_arg( ) }| ).
+
       WHEN 'ROW_LINK'.
         " the link and the title of the object identifier: PRESS and
         " PRESS_VALUE, as the button
@@ -168,27 +208,27 @@ mo_layout->set_selkz( t_event_arg = client->get( )-t_event_arg
         LOOP AT mt_table INTO ls_sel WHERE selkz = abap_true.
           n = n + 1.
         ENDLOOP.
-        temp2 = n.
-        client->message_toast_display( |{ temp2 } row(s) selected| ).
+        temp3 = n.
+        client->message_toast_display( |{ temp3 } row(s) selected| ).
 
       WHEN `SEARCH`.
         " i_search_value: the field is bound to mv_search and raises SEARCH -
         " which rows match is the app's part. The sample builds its rows
         " anew and keeps those whose name matches
         get_data( ).
-        CLEAR temp3.
-        INSERT `NAMES` INTO TABLE temp3.
+        CLEAR temp4.
+        INSERT `NAMES` INTO TABLE temp4.
         z2ui5_cl_utk_util_context=>itab_filter_by_val( EXPORTING val         = mv_search
-                                                                 fields      = temp3
+                                                                 fields      = temp4
                                                                  ignore_case = abap_true
                                                        CHANGING  tab         = mt_table ).
 
       WHEN OTHERS.
         " the settings button, and a click on a column header (i_col_sort)
-        GET REFERENCE OF mt_table INTO temp5.
+        GET REFERENCE OF mt_table INTO temp6.
 z2ui5_cl_utk_layo_pop=>on_event_layout( client = client
                                                 layout = mo_layout
-                                                data   = temp5 ).
+                                                data   = temp6 ).
 
     ENDCASE.
 
@@ -207,13 +247,13 @@ z2ui5_cl_utk_layo_pop=>on_event_layout( client = client
 
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA temp6 LIKE REF TO mv_search.
+    DATA temp7 LIKE REF TO mv_search.
 DATA temp1 LIKE REF TO mt_table.
 DATA temp2 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
 DATA temp3 LIKE LINE OF temp2.
 DATA temp4 TYPE z2ui5_cl_utk_layo_builder=>ty_t_cell_control.
 DATA temp5 LIKE LINE OF temp4.
-DATA temp7 TYPE string_table.
+DATA temp6 TYPE string_table.
 DATA temp8 TYPE string.
 DATA temp9 TYPE string.
 DATA temp10 TYPE string.
@@ -275,7 +315,7 @@ DATA temp13 TYPE string_table.
                                && `</style>` ).
     ENDIF.
 
-    GET REFERENCE OF mv_search INTO temp6.
+    GET REFERENCE OF mv_search INTO temp7.
 GET REFERENCE OF mt_table INTO temp1.
 CLEAR temp2.
 temp3-text = `Reload`.
@@ -286,8 +326,8 @@ CLEAR temp4.
 temp5-rollname = `TY_S_LIGHT`.
 temp5-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
 INSERT temp5 INTO TABLE temp4.
-CLEAR temp7.
-INSERT `STATUS-TEXT` INTO TABLE temp7.
+CLEAR temp6.
+INSERT `STATUS-TEXT` INTO TABLE temp6.
 IF mv_opt_select = abap_true.
   temp8 = `MultiSelect`.
 ELSE.
@@ -314,7 +354,7 @@ ELSE.
   CLEAR temp12.
 ENDIF.
 IF mv_opt_press = abap_true.
-  temp13 = temp7.
+  temp13 = temp6.
 ELSE.
   CLEAR temp13.
 ENDIF.
@@ -326,7 +366,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_headertext       = `Cell controls`
         i_col_sort         = abap_true
         " a search field in the toolbar, bound to mv_search - its event is SEARCH
-        i_search_value     = temp6
+        i_search_value     = temp7
         " a button of the app in the toolbar, before the settings button
         i_t_toolbar_button = temp2
         " the structure of the app (the column LIGHT) drawn as an icon - the
@@ -356,7 +396,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   ENDMETHOD.
 
   METHOD z2ui5_if_app~main.
-    DATA temp7 LIKE REF TO mt_table.
+    DATA temp8 LIKE REF TO mt_table.
 
     me->client = client.
 
@@ -370,19 +410,19 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
 
     " the table again: the restored draft holds the layout's reference to a
     " copy of it (z2ui5_cl_utk_layo_manager=>set_data)
-    GET REFERENCE OF mt_table INTO temp7.
-mo_layout->sort( data = temp7 ).
+    GET REFERENCE OF mt_table INTO temp8.
+mo_layout->sort( data = temp8 ).
 
   ENDMETHOD.
 
   METHOD get_data.
 
-    DATA temp8 TYPE z2ui5_cl_utk_app_smp_41=>ty_t_table.
-    CLEAR temp8.
-    INSERT row( name = `Viktor` icon = `sap-icon://customer` percent = `70` state = `Warning` active = abap_true ) INTO TABLE temp8.
-    INSERT row( name = `Lars` icon = `sap-icon://end-user-experience-monitoring` percent = `20` state = `Success` active = abap_false ) INTO TABLE temp8.
-    INSERT row( name = `Anna` icon = `sap-icon://employee` percent = `95` state = `Error` active = abap_true ) INTO TABLE temp8.
-    mt_table = temp8.
+    DATA temp9 TYPE z2ui5_cl_utk_app_smp_41=>ty_t_table.
+    CLEAR temp9.
+    INSERT row( name = `Viktor` icon = `sap-icon://customer` percent = `70` state = `Warning` active = abap_true ) INTO TABLE temp9.
+    INSERT row( name = `Lars` icon = `sap-icon://end-user-experience-monitoring` percent = `20` state = `Success` active = abap_false ) INTO TABLE temp9.
+    INSERT row( name = `Anna` icon = `sap-icon://employee` percent = `95` state = `Error` active = abap_true ) INTO TABLE temp9.
+    mt_table = temp9.
 
   ENDMETHOD.
 
@@ -391,7 +431,7 @@ mo_layout->sort( data = temp7 ).
     DATA temp3 TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objstatus-text.
     DATA temp4 TYPE z2ui5_cl_utk_layo_builder=>ty_s_cell_objstatus-icon.
     DATA temp5 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_light-color.
-    DATA temp10 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_tab-color.
+    DATA temp11 TYPE z2ui5_cl_utk_app_smp_41=>ty_s_tab-color.
 
     result-names             = name.
     CLEAR result-icon.
@@ -477,6 +517,20 @@ mo_layout->sort( data = temp7 ).
     result-approve-visible = boolc( state <> `Success` ).
     result-approve-press = `ROW_APPROVE`.
     result-approve-press_value = name.
+    " two buttons in one cell: Remove only for a row that is not active
+    CLEAR result-actions.
+    CLEAR result-actions-copy.
+    result-actions-copy-text = `Copy`.
+    result-actions-copy-icon = `sap-icon://copy`.
+    result-actions-copy-press = `ROW_COPY`.
+    result-actions-copy-press_value = name.
+    CLEAR result-actions-remove.
+    result-actions-remove-text = `Remove`.
+    result-actions-remove-icon = `sap-icon://delete`.
+    result-actions-remove-type = `Reject`.
+    result-actions-remove-enabled = boolc( active = abap_false ).
+    result-actions-remove-press = `ROW_REMOVE`.
+    result-actions-remove-press_value = name.
     " the structure of the app, drawn as an icon: SRC, SIZE and COLOR
     CLEAR result-light.
     result-light-src = `sap-icon://circle-task-2`.
@@ -493,29 +547,45 @@ mo_layout->sort( data = temp7 ).
     " the colour key of the row - empty: no colour
     CASE state.
       WHEN `Warning`.
-        temp10 = `warn`.
+        temp11 = `warn`.
       WHEN `Error`.
-        temp10 = `bad`.
+        temp11 = `bad`.
     ENDCASE.
-    result-color             = temp10.
+    result-color             = temp11.
 
   ENDMETHOD.
 
   METHOD init_layout.
-    DATA temp11 LIKE REF TO mt_table.
+    DATA temp12 LIKE REF TO mt_table.
+DATA temp6 TYPE z2ui5_cl_utk_layo_manager=>ty_t_column.
+DATA temp7 LIKE LINE OF temp6.
     FIELD-SYMBOLS <position> LIKE LINE OF mo_layout->ms_layout-t_layout.
 
     IF mo_layout IS BOUND.
       RETURN.
     ENDIF.
 
-    GET REFERENCE OF mt_table INTO temp11.
+    GET REFERENCE OF mt_table INTO temp12.
+CLEAR temp6.
+CLEAR temp7.
+temp7-fname = `ACTIONS`.
+temp7-text = `Actions`.
+temp7-halign = `End`.
+INSERT temp7 INTO TABLE temp6.
+CLEAR temp7.
+temp7-fname = `STATUSINDICATOR`.
+temp7-min_screen_width = `Desktop`.
+INSERT temp7 INTO TABLE temp6.
 mo_layout = z2ui5_cl_utk_layo_manager=>factory( control  = z2ui5_cl_utk_layo_manager=>m_table
-                                                    data     = temp11
+                                                    data     = temp12
                                                     handle01 = z2ui5_cl_utk_util_context=>rtti_get_classname_by_ref( me )
                                                     handle02 = `T_01`
                                                     handle03 = ''
-                                                    handle04 = '' ).
+                                                    handle04 = ''
+                                                    " the buttons at the end of their cell, and the
+                                                    " status indicator below the row on a narrow screen -
+                                                    " that one in every layout, a saved one as well
+                                                    t_column = temp6 ).
 
     " a subcolumn is what the user chooses in the layout popup. The sample
     " gives the column Icon one where the layout has none - the name - so

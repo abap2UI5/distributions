@@ -89,6 +89,49 @@ CLASS ltcl_app_cells IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 
+" several buttons in one cell: an app's own type *_CELL_BUTTONS whose
+" components are button structures
+CLASS ltcl_app_actions DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+
+    TYPES:
+      BEGIN OF ty_s_message_button,
+        text        TYPE string,
+        icon        TYPE string,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_message_button.
+    TYPES:
+      BEGIN OF ty_s_logoff_button,
+        text        TYPE string,
+        type        TYPE string,
+        enabled     TYPE abap_bool,
+        press       TYPE string,
+        press_value TYPE string,
+      END OF ty_s_logoff_button.
+    TYPES:
+      BEGIN OF ty_s_action_cell_buttons,
+        message TYPE ty_s_message_button,
+        logoff  TYPE ty_s_logoff_button,
+      END OF ty_s_action_cell_buttons.
+    TYPES:
+      BEGIN OF ty_s_row,
+        resource TYPE string,
+        queue    TYPE string,
+        action   TYPE ty_s_action_cell_buttons,
+      END OF ty_s_row.
+
+    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
+    DATA mt_data   TYPE ty_t_row.
+    DATA mo_layout TYPE REF TO z2ui5_cl_utk_layo_manager.
+ENDCLASS.
+
+CLASS ltcl_app_actions IMPLEMENTATION.
+  METHOD z2ui5_if_app~main ##NEEDED.
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS ltcl_xml_builder DEFINITION DEFERRED.
 CLASS z2ui5_cl_utk_layo_builder DEFINITION LOCAL FRIENDS ltcl_xml_builder.
 
@@ -123,6 +166,8 @@ CLASS ltcl_xml_builder DEFINITION FINAL FOR TESTING
     METHODS no_data_text FOR TESTING.
     METHODS toolbar_buttons FOR TESTING.
     METHODS row_press_arguments FOR TESTING.
+    METHODS buttons_in_one_cell FOR TESTING.
+    METHODS column_pop_in FOR TESTING.
     METHODS grid_span_beside_ref_field FOR TESTING.
 
     DATA mo_app    TYPE REF TO ltcl_app.
@@ -965,6 +1010,90 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = temp1
 
   ENDMETHOD.
 
+  METHOD buttons_in_one_cell.
+
+    DATA app      TYPE REF TO ltcl_app_actions.
+    DATA position TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA view     TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA xml      TYPE string.
+    DATA temp     TYPE xsdboolean.
+    DATA temp2 TYPE ltcl_app_actions=>ty_s_row.
+    DATA temp3 LIKE REF TO app->mt_data.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-buttons
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `TY_S_ACTION_CELL_BUTTONS` ) ).
+    " a single button stays a single button
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-button
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `TY_S_CLOSE_CELL_BUTTON` ) ).
+
+    CREATE OBJECT app.
+    CLEAR temp2.
+    temp2-resource = `FS01`.
+    INSERT temp2 INTO TABLE app->mt_data.
+    CREATE OBJECT app->mo_layout.
+    app->mo_layout->ms_layout-s_head-guid = `GUID2`.
+    position-visible = abap_true.
+    position-fname    = `RESOURCE`.
+    position-rollname = `STRING`.
+    position-tlabel   = `Resource`.
+    INSERT position INTO TABLE app->mo_layout->ms_layout-t_layout.
+    position-fname    = `ACTION`.
+    position-rollname = `TY_S_ACTION_CELL_BUTTONS`.
+    position-tlabel   = `Action`.
+    position-halign   = `End`.
+    INSERT position INTO TABLE app->mo_layout->ms_layout-t_layout.
+    client_for( app ).
+
+    view = z2ui5_cl_ui5_view_builder=>factory( ).
+    GET REFERENCE OF app->mt_data INTO temp3.
+z2ui5_cl_utk_layo_builder=>xml_build_table( i_data     = temp3
+                                                i_xml      = view
+                                                i_client   = mi_client
+                                                i_layout   = app->mo_layout
+                                                i_col_sort = abap_true ).
+    xml = view->stringify( ).
+
+    " the buttons side by side, in the order of the components, each with
+    " what its own structure has - at the end, as the column is aligned
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<HBox justifyContent="End"><Button text="{ACTION/MESSAGE/TEXT}" icon="{ACTION/MESSAGE/ICON}" press=".eB([${ACTION/MESSAGE/PRESS}], ${ACTION/MESSAGE/PRESS_VALUE})"/>`
+           && `<Button text="{ACTION/LOGOFF/TEXT}" type="{= ${ACTION/LOGOFF/TYPE} || 'Default' }" enabled="{ACTION/LOGOFF/ENABLED}" press=".eB([${ACTION/LOGOFF/PRESS}], ${ACTION/LOGOFF/PRESS_VALUE})"/></HBox>*`
+        act = xml ).
+    " the column of the buttons has no sort link, the other one has
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<Link text="Resource"*`
+                                         act = xml ).
+    temp = boolc( xml CS `<Link text="Action"` ).
+    cl_abap_unit_assert=>assert_false( temp ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<Text text="Action"/>*`
+                                         act = xml ).
+
+  ENDMETHOD.
+
+  METHOD column_pop_in.
+
+    DATA position TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA xml      TYPE string.
+    DATA temp     TYPE xsdboolean.
+    DATA lv_count TYPE i.
+
+    READ TABLE mo_app->mo_layout->ms_layout-t_layout REFERENCE INTO position WITH KEY fname = `MATNR`.
+    position->min_screen_width = `Desktop`.
+    xml = render_table( ).
+
+    " the material moves into the row below the width - only that column
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<Column visible="{/MO_LAYOUT/MS_LAYOUT/T_LAYOUT/1/VISIBLE}"*minScreenWidth="Desktop" demandPopin="true"><Text text="Material"/>*`
+                                         act = xml ).
+    FIND ALL OCCURRENCES OF `demandPopin` IN xml MATCH COUNT lv_count.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lv_count ).
+
+    " without it the table is as before
+    position->min_screen_width = ``.
+    temp = boolc( render_table( ) CS `demandPopin` ).
+    cl_abap_unit_assert=>assert_false( temp ).
+
+  ENDMETHOD.
+
   METHOD row_press_arguments.
 
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -972,16 +1101,16 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = temp1
     DATA lv_offset TYPE i.
     DATA lv_length TYPE i.
     DATA lv_item TYPE string.
-    DATA temp2 LIKE REF TO mo_app->mt_data.
+    DATA temp4 LIKE REF TO mo_app->mt_data.
 
     " the field of i_col_bind_to first, then the further ones - a field of
     " a structured column as its path
     APPEND `YEAR` TO lt_bind.
     APPEND `STATUS-TEXT` TO lt_bind.
     view = z2ui5_cl_ui5_view_builder=>factory( ).
-    GET REFERENCE OF mo_app->mt_data INTO temp2.
+    GET REFERENCE OF mo_app->mt_data INTO temp4.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
-        i_data          = temp2
+        i_data          = temp4
         i_xml           = view
         i_client        = mi_client
         i_layout        = mo_app->mo_layout
@@ -1003,15 +1132,15 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA xml  TYPE string.
     DATA temp TYPE xsdboolean.
-    DATA temp3 LIKE REF TO mo_app->mt_data.
+    DATA temp5 LIKE REF TO mo_app->mt_data.
 DATA temp1 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
 DATA temp2 LIKE LINE OF temp1.
-    DATA temp4 LIKE REF TO mo_app->mt_data.
-DATA temp5 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
-DATA temp6 LIKE LINE OF temp5.
+    DATA temp6 LIKE REF TO mo_app->mt_data.
+DATA temp3 TYPE z2ui5_cl_utk_layo_builder=>ty_t_toolbar_button.
+DATA temp4 LIKE LINE OF temp3.
 
     view = z2ui5_cl_ui5_view_builder=>factory( ).
-    GET REFERENCE OF mo_app->mt_data INTO temp3.
+    GET REFERENCE OF mo_app->mt_data INTO temp5.
 CLEAR temp1.
 CLEAR temp2.
 temp2-text = `All`.
@@ -1022,7 +1151,7 @@ temp2-icon = `sap-icon://refresh`.
 temp2-tooltip = `Reload`.
 INSERT temp2 INTO TABLE temp1.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
-        i_data             = temp3
+        i_data             = temp5
         i_xml              = view
         i_client           = mi_client
         i_layout           = mo_app->mo_layout
@@ -1035,18 +1164,18 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
 
     " without the toolbar there are none
     view = z2ui5_cl_ui5_view_builder=>factory( ).
-    GET REFERENCE OF mo_app->mt_data INTO temp4.
-CLEAR temp5.
-temp6-text = `All`.
-temp6-press = `onAll`.
-INSERT temp6 INTO TABLE temp5.
+    GET REFERENCE OF mo_app->mt_data INTO temp6.
+CLEAR temp3.
+temp4-text = `All`.
+temp4-press = `onAll`.
+INSERT temp4 INTO TABLE temp3.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
-        i_data             = temp4
+        i_data             = temp6
         i_xml              = view
         i_client           = mi_client
         i_layout           = mo_app->mo_layout
         i_toolbar          = abap_false
-        i_t_toolbar_button = temp5 ).
+        i_t_toolbar_button = temp3 ).
     temp = boolc( view->stringify( ) CS `text="All"` ).
     cl_abap_unit_assert=>assert_false( temp ).
 
