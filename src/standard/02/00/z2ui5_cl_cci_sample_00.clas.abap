@@ -257,7 +257,7 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     " CodeEditor has no row of its own - it has no demo of its own either. It
     " is the editor on the left of the Markdown demo, which is where it is
     " shown; a second row launching the very same app was noise.
-    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _44.
+    " The demo apps are this class's siblings, Z2UI5_CL_CCI_SAMPLE_01 to _53.
     " Their names are derived from this class's own rather than written out,
     " so an installation renamed into another namespace launches its own demos
     " and not the original names (the rename rewrites no literal).
@@ -533,6 +533,66 @@ CLASS z2ui5_cl_cci_sample_00 IMPLEMENTATION.
     temp4-description = `A 3D model of a product or a spare part - glTF, STL or OBJ - turned, coloured by state; a click reports the part`.
     temp4-library = `three.js`.
     temp4-app = |{ demo }44|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Formula`.
+    temp4-module = `z2ui5_cci/cc/Formula`.
+    temp4-description = `A formula written in TeX - an order quantity, a price rule - drawn in the theme's colours`.
+    temp4-library = `KaTeX`.
+    temp4-app = |{ demo }45|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `DiffView`.
+    temp4-module = `z2ui5_cci/cc/DiffView`.
+    temp4-description = `What changed between two texts or in a unified diff, side by side or inline`.
+    temp4-library = `diff2html, jsdiff`.
+    temp4-app = |{ demo }46|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `ImageCrop`.
+    temp4-module = `z2ui5_cci/cc/ImageCrop`.
+    temp4-description = `A photo picked or taken on the phone, cut to a frame and made small - for a damage report, a badge`.
+    temp4-library = `Cropper.js, Compressor.js`.
+    temp4-app = |{ demo }47|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `FlowEditor`.
+    temp4-module = `z2ui5_cci/cc/FlowEditor`.
+    temp4-description = `Steps and the links between them, moved and linked by the user - an approval workflow, a routing`.
+    temp4-library = `Drawflow`.
+    temp4-app = |{ demo }48|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `MindMap`.
+    temp4-module = `z2ui5_cci/cc/MindMap`.
+    temp4-description = `A mind map of topics as flat rows - the causes of a quality problem, a kick-off; added, renamed, moved`.
+    temp4-library = `Mind Elixir`.
+    temp4-app = |{ demo }49|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Terminal`.
+    temp4-module = `z2ui5_cci/cc/Terminal`.
+    temp4-description = `A command line whose commands ABAP answers - a support console, a scanner dialogue`.
+    temp4-library = `xterm.js`.
+    temp4-app = |{ demo }50|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Panorama`.
+    temp4-module = `z2ui5_cci/cc/Panorama`.
+    temp4-description = `A 360-degree photo turned and zoomed, with hot spots - a rack inspection, a site walk`.
+    temp4-library = `Pannellum`.
+    temp4-app = |{ demo }51|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Survey`.
+    temp4-module = `z2ui5_cci/cc/Survey`.
+    temp4-description = `A questionnaire from SurveyJS JSON - a supplier self-assessment; the answers back as rows`.
+    temp4-library = `SurveyJS Form Library`.
+    temp4-app = |{ demo }52|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Diagram`.
+    temp4-module = `z2ui5_cci/cc/Diagram`.
+    temp4-description = `A diagram from mermaid text - the order-to-cash process, document states, a plan; nodes pressed`.
+    temp4-library = `mermaid`.
+    temp4-app = |{ demo }53|.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `Ocr`.
+    temp4-module = `z2ui5_cci/cc/Ocr`.
+    temp4-description = `Reads the printed text of a photo - a type plate, a delivery note - into a string, in the browser`.
+    temp4-library = `tesseract.js`.
+    temp4-app = |{ demo }54|.
     INSERT temp4 INTO TABLE temp3.
     t_controls = temp3.
 

@@ -77,7 +77,8 @@ CLASS z2ui5_cl_cci_sample_39 IMPLEMENTATION.
         details_show( ).
 
       WHEN `TOGGLE`.
-        IF client->get_event_arg( 2 ) = `true`.
+        " a boolean event parameter arrives as an ABAP flag, not as the text true
+        IF client->get_event_arg( 2 ) = abap_true.
           temp1 = `Folded`.
         ELSE.
           temp1 = `Opened`.
