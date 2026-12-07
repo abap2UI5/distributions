@@ -41,9 +41,9 @@
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
         "branch": "main",
-        "commit": "cf93df22f2a6504497903502f54db18e637b45f0",
-        "tree": "33e81c470dba73cf6a4efd7bc673c55c0af5ff12",
-        "date": "2026-12-07T14:28:30+01:00"
+        "commit": "e2e947dbf665efb2e7a7345660c2738e48e49e7b",
+        "tree": "0685b73e73330678f88ddcac198ab36471c8c732",
+        "date": "2026-12-07T20:39:49Z"
       },
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
