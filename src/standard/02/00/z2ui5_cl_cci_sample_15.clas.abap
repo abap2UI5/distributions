@@ -9,7 +9,9 @@
 "! the field: press a button, open the dialog and close it - it comes back
 "! without a roundtrip. Type into the note field and it stays there. The
 "! keyboard icon in the field switches the soft keyboard; ABAP reads the
-"! switch with the next roundtrip.
+"! switch with the next roundtrip. The camera icon next to it opens the
+"! camera dialog of an invisible BarcodeScanner without a roundtrip; the
+"! first code read is checked like a scanned one.
 "!
 "! Two fields make a focus sequence: an accepted code moves the focus on to
 "! the batch field, an entered batch moves it back. ABAP only switches two
@@ -34,6 +36,7 @@ CLASS z2ui5_cl_cci_sample_15 DEFINITION
     DATA batch       TYPE string.
     DATA focus_code  TYPE abap_bool.
     DATA focus_batch TYPE abap_bool.
+    DATA t_code      TYPE z2ui5_cl_cci_barcode_scan=>ty_t_code.
 
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
@@ -115,12 +118,23 @@ CLASS z2ui5_cl_cci_sample_15 IMPLEMENTATION.
         inputmode             = `numeric`
         keyboard              = client->_bind( keyboard )
         showkeyboardtoggle    = `true`
+        showcamerabutton      = `true`
+        camerafor             = `CAMERA`
         keepfocus             = client->_bind( focus_code )
         selectonfocus         = `true`
         beeponerror           = `true`
         beeponsuccess         = `true`
         vibrateonerror        = `true`
         submit                = client->_event( `SCAN` ) ).
+
+    " no button of its own: the camera icon of the field opens it
+    form = z2ui5_cl_cci_barcode_scan=>render(
+        view     = form
+        id       = `CAMERA`
+        visible  = `false`
+        codes    = client->_bind( t_code )
+        expected = `1`
+        scanned  = client->_event( `CAMERA` ) ).
 
     form->tag( `Label`
         )->a( n = `text`
@@ -214,20 +228,34 @@ CLASS z2ui5_cl_cci_sample_15 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event.
-        DATA temp1 TYPE string.
+          FIELD-SYMBOLS <temp1> LIKE LINE OF t_code.
+          DATA temp2 LIKE sy-tabix.
+        DATA temp3 TYPE string.
 
     CASE client->get( )-event.
       WHEN `SCAN`.
         on_scan( ).
+      WHEN `CAMERA`.
+        " the first code the camera read, checked like a scanned one
+        IF t_code IS NOT INITIAL.
+          temp2 = sy-tabix.
+          READ TABLE t_code INDEX 1 ASSIGNING <temp1>.
+          sy-tabix = temp2.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          scan = <temp1>-text.
+          on_scan( ).
+        ENDIF.
       WHEN `BATCH`.
         on_batch( ).
       WHEN `PING`.
         IF keyboard = abap_true.
-          temp1 = `on`.
+          temp3 = `on`.
         ELSE.
-          temp1 = `off`.
+          temp3 = `off`.
         ENDIF.
-        message = |Roundtrip done - keyboard { temp1 }.|.
+        message = |Roundtrip done - keyboard { temp3 }.|.
       WHEN `POPUP`.
         popup_display( ).
     ENDCASE.
@@ -237,7 +265,7 @@ CLASS z2ui5_cl_cci_sample_15 IMPLEMENTATION.
   METHOD on_scan.
 
     DATA code TYPE string.
-    DATA temp2 TYPE string.
+    DATA temp4 TYPE string.
     code = condense( scan ).
     " the field is emptied either way - the next scan starts fresh
     CLEAR scan.
@@ -251,11 +279,11 @@ CLASS z2ui5_cl_cci_sample_15 IMPLEMENTATION.
     has_error = abap_false.
     message   = |{ code } accepted - now the batch.|.
     IF scanned IS INITIAL.
-      temp2 = code.
+      temp4 = code.
     ELSE.
-      temp2 = |{ code }, { scanned }|.
+      temp4 = |{ code }, { scanned }|.
     ENDIF.
-    scanned   = temp2.
+    scanned   = temp4.
 
     " the next step: the batch field takes the focus
     focus_code  = abap_false.

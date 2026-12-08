@@ -52,6 +52,9 @@ CLASS z2ui5_cl_cci_barcode_scan DEFINITION
     "! that opens the camera.
     "!
     "! @parameter view       | the builder positioned at the parent element
+    "! @parameter id         | control id - the camerafor of z2ui5_cl_cci_scan_input
+    "! @parameter visible    | `false`: no button; the dialog still opens from a
+    "!                         ScanInput camera icon or cs_event-control_by_id
     "! @parameter codes      | client->_bind( ) of a ty_t_code table; receives
     "!                         the codes of every completed scan
     "! @parameter mode       | a cs_mode value; empty is cs_mode-distinct
@@ -82,6 +85,8 @@ CLASS z2ui5_cl_cci_barcode_scan DEFINITION
       IMPORTING
         view          TYPE REF TO z2ui5_cl_ui5_view_builder
         codes         TYPE string
+        id            TYPE string OPTIONAL
+        visible       TYPE string OPTIONAL
         mode          TYPE string OPTIONAL
         formats       TYPE string OPTIONAL
         expected      TYPE string OPTIONAL
@@ -124,37 +129,43 @@ CLASS z2ui5_cl_cci_barcode_scan IMPLEMENTATION.
     DATA temp14 LIKE LINE OF temp1.
     DATA temp15 LIKE LINE OF temp1.
     DATA temp16 LIKE LINE OF temp1.
+    DATA temp17 LIKE LINE OF temp1.
+    DATA temp18 LIKE LINE OF temp1.
     CLEAR temp1.
-    temp2 = |codes={ codes }|.
+    temp2 = |id={ id }|.
     INSERT temp2 INTO TABLE temp1.
-    temp3 = |mode={ mode }|.
+    temp3 = |visible={ visible }|.
     INSERT temp3 INTO TABLE temp1.
-    temp4 = |formats={ formats }|.
+    temp4 = |codes={ codes }|.
     INSERT temp4 INTO TABLE temp1.
-    temp5 = |expected={ expected }|.
+    temp5 = |mode={ mode }|.
     INSERT temp5 INTO TABLE temp1.
-    temp6 = |text={ text }|.
+    temp6 = |formats={ formats }|.
     INSERT temp6 INTO TABLE temp1.
-    temp7 = |icon={ icon }|.
+    temp7 = |expected={ expected }|.
     INSERT temp7 INTO TABLE temp1.
-    temp8 = |type={ type }|.
+    temp8 = |text={ text }|.
     INSERT temp8 INTO TABLE temp1.
-    temp9 = |enabled={ enabled }|.
+    temp9 = |icon={ icon }|.
     INSERT temp9 INTO TABLE temp1.
-    temp10 = |title={ title }|.
+    temp10 = |type={ type }|.
     INSERT temp10 INTO TABLE temp1.
-    temp11 = |facingMode={ facingmode }|.
+    temp11 = |enabled={ enabled }|.
     INSERT temp11 INTO TABLE temp1.
-    temp12 = |deviceId={ deviceid }|.
+    temp12 = |title={ title }|.
     INSERT temp12 INTO TABLE temp1.
-    temp13 = |libUrl={ liburl }|.
+    temp13 = |facingMode={ facingmode }|.
     INSERT temp13 INTO TABLE temp1.
-    temp14 = |wasmUrl={ wasmurl }|.
+    temp14 = |deviceId={ deviceid }|.
     INSERT temp14 INTO TABLE temp1.
-    temp15 = |scanned={ scanned }|.
+    temp15 = |libUrl={ liburl }|.
     INSERT temp15 INTO TABLE temp1.
-    temp16 = |error={ error }|.
+    temp16 = |wasmUrl={ wasmurl }|.
     INSERT temp16 INTO TABLE temp1.
+    temp17 = |scanned={ scanned }|.
+    INSERT temp17 INTO TABLE temp1.
+    temp18 = |error={ error }|.
+    INSERT temp18 INTO TABLE temp1.
     result = z2ui5_cl_cci=>tag(
         view = view
         name = `BarcodeScanner`

@@ -9,7 +9,10 @@
 "! disabled field), selects its content on focus so the next scan replaces
 "! it, beeps and vibrates when `valuestate` turns to Error, and switches the
 "! soft keyboard on and off (`keyboard`, bound two-way, optionally with its
-"! own toggle icon). Everything else is sap.m.Input: value, value state,
+"! own toggle icon), and with `showcamerabutton` a camera icon in the field
+"! that opens the z2ui5_cl_cci_barcode_scan named by `camerafor` - the
+"! scanner can be invisible, its dialog opens all the same and its `scanned`
+"! event arrives as before. Everything else is sap.m.Input: value, value state,
 "! placeholder, the event `submit` on Enter - which a scanner sends as its
 "! suffix.
 "!
@@ -57,12 +60,17 @@ CLASS z2ui5_cl_cci_scan_input DEFINITION
     "! @parameter inputmode             | HTML inputmode while the keyboard is on (numeric, text, ...)
     "! @parameter showkeyboardtoggle    | `true`: a keyboard icon in the field switches `keyboard`
     "! @parameter keyboardtoggletooltip | tooltip of that icon, default Keyboard
+    "! @parameter showcamerabutton      | `true`: a camera icon in the field, after the keyboard icon
+    "! @parameter camerafor             | id of a z2ui5_cl_cci_barcode_scan in the same view - the
+    "!                                    camera icon opens its dialog, without a roundtrip
+    "! @parameter cameratooltip         | tooltip of the camera icon, default Camera
     "! @parameter uppercase             | `true`: what is typed, scanned or pasted becomes capital
     "!                                    letters in the field; not for a password
     "! @parameter class                 | CSS classes
     "! @parameter submit                | client->_event( ... ) on Enter - a scanner's suffix
     "! @parameter change                | client->_event( ... ) when the value was changed
     "! @parameter keyboardchange        | client->_event( ... ) when the user switched the keyboard
+    "! @parameter camerapress           | client->_event( ... ) when the user tapped the camera icon
     "! @parameter result                | the unchanged view builder, for chaining
     CLASS-METHODS render
       IMPORTING
@@ -88,11 +96,15 @@ CLASS z2ui5_cl_cci_scan_input DEFINITION
         inputmode             TYPE string OPTIONAL
         showkeyboardtoggle    TYPE string OPTIONAL
         keyboardtoggletooltip TYPE string OPTIONAL
+        showcamerabutton      TYPE string OPTIONAL
+        camerafor             TYPE string OPTIONAL
+        cameratooltip         TYPE string OPTIONAL
         uppercase             TYPE string OPTIONAL
         class                 TYPE string OPTIONAL
         submit                TYPE string OPTIONAL
         change                TYPE string OPTIONAL
         keyboardchange        TYPE string OPTIONAL
+        camerapress           TYPE string OPTIONAL
       RETURNING
         VALUE(result)         TYPE REF TO z2ui5_cl_ui5_view_builder.
 
@@ -132,6 +144,10 @@ CLASS z2ui5_cl_cci_scan_input IMPLEMENTATION.
     DATA temp25 LIKE LINE OF temp1.
     DATA temp26 LIKE LINE OF temp1.
     DATA temp27 LIKE LINE OF temp1.
+    DATA temp28 LIKE LINE OF temp1.
+    DATA temp29 LIKE LINE OF temp1.
+    DATA temp30 LIKE LINE OF temp1.
+    DATA temp31 LIKE LINE OF temp1.
     CLEAR temp1.
     temp2 = |id={ id }|.
     INSERT temp2 INTO TABLE temp1.
@@ -175,16 +191,24 @@ CLASS z2ui5_cl_cci_scan_input IMPLEMENTATION.
     INSERT temp21 INTO TABLE temp1.
     temp22 = |keyboardToggleTooltip={ keyboardtoggletooltip }|.
     INSERT temp22 INTO TABLE temp1.
-    temp23 = |upperCase={ uppercase }|.
+    temp23 = |showCameraButton={ showcamerabutton }|.
     INSERT temp23 INTO TABLE temp1.
-    temp24 = |class={ class }|.
+    temp24 = |cameraFor={ camerafor }|.
     INSERT temp24 INTO TABLE temp1.
-    temp25 = |submit={ submit }|.
+    temp25 = |cameraTooltip={ cameratooltip }|.
     INSERT temp25 INTO TABLE temp1.
-    temp26 = |change={ change }|.
+    temp26 = |upperCase={ uppercase }|.
     INSERT temp26 INTO TABLE temp1.
-    temp27 = |keyboardChange={ keyboardchange }|.
+    temp27 = |class={ class }|.
     INSERT temp27 INTO TABLE temp1.
+    temp28 = |submit={ submit }|.
+    INSERT temp28 INTO TABLE temp1.
+    temp29 = |change={ change }|.
+    INSERT temp29 INTO TABLE temp1.
+    temp30 = |keyboardChange={ keyboardchange }|.
+    INSERT temp30 INTO TABLE temp1.
+    temp31 = |cameraPress={ camerapress }|.
+    INSERT temp31 INTO TABLE temp1.
     result = z2ui5_cl_cci=>tag(
         view = view
         name = `ScanInput`
