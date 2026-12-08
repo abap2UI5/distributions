@@ -4,9 +4,9 @@
       "abap2UI5": {
         "repository": "abap2UI5/abap2UI5",
         "branch": "702",
-        "commit": "5300f739b0498dee1f027811bc35a998bebfbe45",
-        "tree": "89e513bc479f24e47bd60c404690dd8e8b028160",
-        "date": "2026-12-03T09:46:31Z"
+        "commit": "835a1e9e85539952322741093c3e8ea0d8319b2b",
+        "tree": "7077555ba1e1a8acc19a2a75843c611e4475c65c",
+        "date": "2026-12-08T08:06:18Z"
       },
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
