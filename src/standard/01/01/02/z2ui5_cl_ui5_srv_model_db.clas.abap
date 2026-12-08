@@ -99,6 +99,14 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO data.
 
+    "! the parsed data as a reference the attribute can take - see there
+    METHODS attri_srtti_parse_into
+      IMPORTING
+        is_attri      TYPE z2ui5_if_ui5_types=>ty_s_attri
+        ir_ref        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
     METHODS main_attri_db_load_table
       IMPORTING
         ir_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
@@ -168,6 +176,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     DATA lr_attri LIKE REF TO temp2.
           DATA lr_ref TYPE REF TO data.
       FIELD-SYMBOLS <live> TYPE data.
+          DATA lr_parsed TYPE REF TO data.
           DATA x TYPE REF TO cx_root.
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE name_ref IS INITIAL
@@ -241,7 +250,10 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " `<name>->*` child). Data no view reads keeps the lenient treatment:
       " a scratch reference of an exotic type is no reason to end a session.
       TRY.
-          <live> = attri_srtti_parse( lr_attri->* ).
+          lr_parsed = attri_srtti_parse_into( is_attri = lr_attri->*
+                                                    ir_ref   = lr_ref ).
+          " a down-cast, not a MOVE - see main_attri_reattach
+          <live> ?= lr_parsed.
           CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
         CATCH cx_root INTO x.
           IF check_attri_bound( lr_attri->name ) = abap_false.
@@ -278,6 +290,34 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD attri_srtti_parse_into.
+
+    " The parse creates its data object from the type in the payload - a
+    " type of its own, structurally equal to the attribute's. A generic
+    " REF TO data takes it as it is; a TYPED reference does not: on a
+    " system the down-cast of a structure or a table of such a type onto
+    " the declared one is refused (CX_SY_MOVE_CAST_ERROR, "not compatible
+    " for the purposes of assignment"), while the transpiled runtime does
+    " not compare the two. So a typed reference gets a new object of its
+    " own type, and the parsed value is copied into it
+    FIELD-SYMBOLS <target> TYPE any.
+    FIELD-SYMBOLS <source> TYPE any.
+
+    DATA lr_parsed TYPE REF TO data.
+    FIELD-SYMBOLS <ref> TYPE data.
+    lr_parsed = attri_srtti_parse( is_attri ).
+    ASSIGN ir_ref->* TO <ref>.
+    result = z2ui5_cl_ui5_util_context=>rtti_create_data_by_ref_type( <ref> ).
+    IF result IS NOT BOUND.
+      result = lr_parsed.
+      RETURN.
+    ENDIF.
+    ASSIGN result->* TO <target>.
+    ASSIGN lr_parsed->* TO <source>.
+    <target> = <source>.
+
+  ENDMETHOD.
+
   METHOD dref_parent_recreate.
 
     FIELD-SYMBOLS <parent> TYPE any.
@@ -292,7 +332,10 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " a data object of type REF TO data - the outer reference points at it,
     " the restore of the child row fills it
     CREATE DATA lr_new TYPE REF TO data.
-    <parent> = lr_new.
+    " a down-cast (see main_attri_reattach): only a parent of type REF TO
+    " data takes it, a typed one raises CX_SY_MOVE_CAST_ERROR - the failure
+    " main_attri_db_load_resolve catches. A MOVE would end the request
+    <parent> ?= lr_new.
 
   ENDMETHOD.
 
@@ -374,8 +417,9 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     ENDIF.
 
     " the owner's data object itself - the reference attri_get_val_ref
-    " answered points at it already
-    <parent_ref> = lr_ref_source.
+    " answered points at it already. A down-cast: the parent may be a typed
+    " reference (REF TO ty_t_head), see main_attri_reattach
+    <parent_ref> ?= lr_ref_source.
 
   ENDMETHOD.
 
@@ -393,6 +437,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     FIELD-SYMBOLS <source_ref> TYPE any.
     DATA lv_target_path TYPE string.
     FIELD-SYMBOLS <parent_ref> TYPE any.
+    DATA lr_source TYPE REF TO data.
     READ TABLE mt_attri->* REFERENCE INTO lr_attri_parent
          WITH TABLE KEY name = ir_attri->name_parent.
     IF sy-subrc = 0 AND lr_attri_parent->name_ref IS NOT INITIAL.
@@ -411,11 +456,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     IF <parent_ref> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
-    " REF data( ), not REF #( ): the target is a field symbol TYPE any (the
-    " dynamic ASSIGN above), so # has no type to infer the reference from -
-    " a system refuses that with "Unexpected operator REF", abaplint's
-    " check_syntax too (2.120.125)
-    GET REFERENCE OF <source_ref> INTO <parent_ref>.
+    " through a REF TO data variable, then by down-cast: REF #( ) straight
+    " into the field symbol TYPE any (the dynamic ASSIGN above) has no type
+    " to infer the reference from - a system refuses that with "Unexpected
+    " operator REF", abaplint's check_syntax too (2.120.125) - and the
+    " attribute may be typed (REF TO ty_t_head), see main_attri_reattach
+    GET REFERENCE OF <source_ref> INTO lr_source.
+    <parent_ref> ?= lr_source.
 
   ENDMETHOD.
 
@@ -645,7 +692,12 @@ INSERT temp1 INTO TABLE lt_dref.
       IF <dref> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-      <dref> = lr_detached->ref.
+      " a down-cast, not a MOVE: the row keeps the reference as REF TO data,
+      " the attribute is typed (REF TO string, REF TO ty_t_head, ...). On a
+      " system `=` between two data references of different static types is
+      " OBJECTS_NOT_COMPATIBLE - a runtime error, no exception - while the
+      " transpiled runtime does not compare reference types at all
+      <dref> ?= lr_detached->ref.
     ENDLOOP.
     CLEAR mo_model->mt_detached.
 
