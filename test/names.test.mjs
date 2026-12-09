@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { COMPONENTS, VARIANTS, branchOf, deriveNames, installNamespace, matrix, stageDir } from "../build.mjs";
 
 test("a customer name", () => {
@@ -101,4 +101,14 @@ test("deliveries.json registers only namespaces it delivers", () => {
     for (const variant of d.variants) installNamespace(deriveNames(name), variant, d.namespaces);
     assert.deepEqual(Object.keys(reg).sort(), ["owner", "repairLicense", "text"]);
   }
+});
+
+// abapGit offers main by default; its .abapgit.xml points at a folder that
+// does not exist, so a pull of main finds no object - the original z2ui5_*
+// sources under src/ would collide with an installed abap2UI5
+test("main cannot be pulled with abapGit", () => {
+  const xml = readFileSync(new URL("../.abapgit.xml", import.meta.url), "utf8");
+  const folder = xml.match(/<STARTING_FOLDER>(.*)<\/STARTING_FOLDER>/)?.[1];
+  assert.equal(folder, "/pull-a-delivery-branch-not-main/");
+  assert.equal(existsSync(new URL(`..${folder}`, import.meta.url)), false);
 });

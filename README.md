@@ -13,6 +13,9 @@ it holds the original sources under their `z2ui5_*` names, `src/standard` and
 "already exists outside of the package hierarchy". Choose the branch in the
 table above in abapGit's New Online. The package to pull into has at most 21
 characters: the deepest package below it appends `_01_00_01`.
+So that a pull of `main` cannot happen by mistake, the `.abapgit.xml` of
+`main` points abapGit at the folder `/pull-a-delivery-branch-not-main/`,
+which does not exist: abapGit finds no object on `main` and pulls nothing.
 
 **Not listed here? Want a distribution of your own?** Add your name to
 [`deliveries.json`](deliveries.json) and send a pull request - or fork this
