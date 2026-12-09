@@ -674,6 +674,25 @@ export function readNotices(variant, root = here) {
   return COMPONENTS.map((c) => ({ id: c.id, repository: c.repository, folder: c.folder, license: text(c, NOTICES[0]), thirdParty: text(c, NOTICES[1]) }));
 }
 
+// the longest package name to pull a delivery into: abapGit's PREFIX folder
+// logic names the package of src/a/b/c <package>_a_b_c, and a package name
+// has at most 30 characters - so the deepest folder below src/ decides.
+// Returns the limit and the suffix of that deepest folder (_01_00_01)
+export const PACKAGE_MAX = 30;
+export function packageLimit(srcDir) {
+  let suffix = "";
+  const visit = (dir, path) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const next = `${path}_${e.name}`;
+      if (next.length > suffix.length) suffix = next;
+      visit(join(dir, e.name), next);
+    }
+  };
+  visit(srcDir, "");
+  return { limit: PACKAGE_MAX - suffix.length, suffix: suffix.toUpperCase() };
+}
+
 // step 1 of a branch README's install: where the pull goes. A customer name
 // needs a package only; a namespace has to exist in the system first. Its
 // owner holds the developer license; anyone else enters the namespace as
@@ -731,7 +750,8 @@ function assemble(N, variant, out, src, checkout) {
   const system = VARIANTS[variant];
   const deliveries = JSON.parse(readFileSync(join(here, "deliveries.json"), "utf8"));
   const namespace = installNamespace(N, variant, deliveries.namespaces);
-  const pull = `2. abapGit: New Online, this repository, branch \`${branch}\`, that package, Pull. The packages are named \`<package>_01\` .. \`<package>_${COMPONENTS.at(-1).folder}\` and below - abapGit's PREFIX folder logic.\n`;
+  const { limit, suffix } = packageLimit(join(out, "src"));
+  const pull = `2. abapGit: New Online, this repository, branch \`${branch}\`, that package, Pull. The packages are named \`<package>_01\` .. \`<package>_${COMPONENTS.at(-1).folder}\` and below - abapGit's PREFIX folder logic.\n   The package name has at most ${limit} characters: the deepest package below it appends \`${suffix}\`, and a package name has at most ${PACKAGE_MAX}.\n`;
   // the downported sources come without the BSP: the handler's node is the installation
   const nodes = N.nodes.slice(0, 1);
   const run = variant === "cloud"

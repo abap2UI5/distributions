@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMPONENTS, NOTICES, VARIANTS, abaplintConfig, badge, cloudServicePatterns, deriveNames, lintConfig, noticeFile, outRefusal, readNotices, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
+import { COMPONENTS, NOTICES, VARIANTS, abaplintConfig, badge, cloudServicePatterns, deriveNames, lintConfig, noticeFile, outRefusal, packageLimit, readNotices, renameCloudService, renameConfig, renamedSrc, rootRenameConfig } from "../build.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const strip = (text) => JSON.parse(text.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n"));
@@ -189,5 +189,18 @@ test("notices/ holds the licence of every component of every variant", () => {
     for (const p of parts) assert.match(p.license ?? "", /Copyright \(c\)/, `notices/${variant}/${p.folder}/${NOTICES[0]}`);
     // custom-controls bundles frontend libraries and lists them
     assert.match(parts.find((p) => p.id === "custom-controls").thirdParty ?? "", /pdfme/i, `notices/${variant}/02/${NOTICES[1]}`);
+  }
+});
+
+// abapGit's PREFIX folder logic appends every folder below src/ to the
+// package: the deepest one decides how long the package pulled into may be
+test("the longest package name a delivery can be pulled into", () => {
+  const dir = mkdtempSync(join(tmpdir(), "build-"));
+  try {
+    mkdirSync(join(dir, "01", "00", "01"), { recursive: true });
+    mkdirSync(join(dir, "02", "01"), { recursive: true });
+    assert.deepEqual(packageLimit(dir), { limit: 21, suffix: "_01_00_01" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
