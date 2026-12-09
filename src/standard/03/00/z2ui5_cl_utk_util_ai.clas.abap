@@ -194,6 +194,12 @@ CLASS z2ui5_cl_utk_util_ai DEFINITION PUBLIC FINAL CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO object.
 
+    " raises when the system cannot run the scenario (not there, no
+    " deployment, no authorization) - the SDK ends the program instead
+    CLASS-METHODS islm_check_scenario
+      IMPORTING
+        scenario TYPE clike.
+
 ENDCLASS.
 
 
@@ -546,6 +552,7 @@ CLASS z2ui5_cl_utk_util_ai IMPLEMENTATION.
         lo_factory = dyn_obj( class_name = `CL_AIC_ISLM_COMPL_API_FACTORY`
                                     name       = `GET` ).
         lv_scenario = to_upper( config-islm_scenario ).
+        islm_check_scenario( lv_scenario ).
         lo_api = dyn_obj( obj  = lo_factory
                                 name = `CREATE_INSTANCE`
                                 arg  = lv_scenario ).
@@ -602,6 +609,55 @@ CLASS z2ui5_cl_utk_util_ai IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD islm_check_scenario.
+
+    " CREATE_INSTANCE of the SDK factory turns an unknown scenario into
+    " RAISE_SHORTDUMP (CX_AIC_RUNTIME_ERROR), which no CATCH sees. Below it,
+    " the constructor of CL_ISLM_GENAI_INTEGRATION_API raises a catchable
+    " CX_ISLM_GENAI_INTEGRATION_API for that and for a scenario without a
+    " deployment, connection or authorization - built here first, it only
+    " reads the database. A system without the class (another release,
+    " ABAP Cloud) leaves the decision to the SDK
+    DATA lv_class  TYPE c LENGTH 30.
+    DATA lo_descr  TYPE REF TO cl_abap_objectdescr.
+    DATA lr_arg    TYPE REF TO data.
+    DATA lt_param  TYPE abap_parmbind_tab.
+    DATA lo_api    TYPE REF TO object.
+    FIELD-SYMBOLS <arg> TYPE any.
+        DATA lo_type TYPE REF TO cl_abap_datadescr.
+    DATA temp37 TYPE abap_parmbind.
+        DATA x TYPE REF TO cx_root.
+
+    lv_class = `CL_ISLM_GENAI_INTEGRATION_API`.
+    TRY.
+        lo_descr ?= z2ui5_cl_utk_util_context=>rtti_describe_by_name( lv_class ).
+        lo_type = lo_descr->get_method_parameter_type( p_method_name    = `CONSTRUCTOR`
+                                                             p_parameter_name = `IV_SCENARIO_NAME` ).
+        CREATE DATA lr_arg TYPE HANDLE lo_type.
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    ASSIGN lr_arg->* TO <arg>.
+    <arg> = scenario.
+    CLEAR temp37.
+    temp37-name = `IV_SCENARIO_NAME`.
+    temp37-kind = cl_abap_objectdescr=>exporting.
+    temp37-value = lr_arg.
+    INSERT temp37 INTO TABLE lt_param.
+
+    TRY.
+        CREATE OBJECT lo_api TYPE (lv_class)
+          PARAMETER-TABLE lt_param.
+      CATCH cx_sy_create_object_error cx_sy_dyn_call_error.
+        RETURN.
+      CATCH cx_root INTO x.
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD dyn_obj.
 
     FIELD-SYMBOLS <obj> TYPE any.
@@ -634,8 +690,8 @@ CLASS z2ui5_cl_utk_util_ai IMPLEMENTATION.
       DATA lv_tilde TYPE i.
       DATA ls_parameter LIKE LINE OF ls_method-parameters.
             DATA lo_type TYPE REF TO cl_abap_datadescr.
-            DATA temp37 TYPE abap_parmbind.
-              DATA temp38 TYPE abap_parmbind.
+            DATA temp38 TYPE abap_parmbind.
+              DATA temp39 TYPE abap_parmbind.
       DATA lv_class TYPE string.
     lv_name = to_upper( name ).
     IF obj IS BOUND.
@@ -674,11 +730,11 @@ CLASS z2ui5_cl_utk_util_ai IMPLEMENTATION.
             lo_type = lo_descr->get_method_parameter_type( p_method_name    = lv_method
                                                                  p_parameter_name = ls_parameter-name ).
             CREATE DATA result TYPE HANDLE lo_type.
-            CLEAR temp37.
-            temp37-name = ls_parameter-name.
-            temp37-kind = cl_abap_objectdescr=>receiving.
-            temp37-value = result.
-            INSERT temp37 INTO TABLE lt_param.
+            CLEAR temp38.
+            temp38-name = ls_parameter-name.
+            temp38-kind = cl_abap_objectdescr=>receiving.
+            temp38-value = result.
+            INSERT temp38 INTO TABLE lt_param.
           WHEN cl_abap_objectdescr=>importing.
             " the one argument goes to the first importing parameter, in its type
             IF arg IS SUPPLIED AND lr_arg IS NOT BOUND.
@@ -687,11 +743,11 @@ CLASS z2ui5_cl_utk_util_ai IMPLEMENTATION.
               CREATE DATA lr_arg TYPE HANDLE lo_type.
               ASSIGN lr_arg->* TO <arg>.
               <arg> = arg.
-              CLEAR temp38.
-              temp38-name = ls_parameter-name.
-              temp38-kind = cl_abap_objectdescr=>exporting.
-              temp38-value = lr_arg.
-              INSERT temp38 INTO TABLE lt_param.
+              CLEAR temp39.
+              temp39-name = ls_parameter-name.
+              temp39-kind = cl_abap_objectdescr=>exporting.
+              temp39-value = lr_arg.
+              INSERT temp39 INTO TABLE lt_param.
             ENDIF.
         ENDCASE.
       ENDLOOP.

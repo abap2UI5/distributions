@@ -9,7 +9,10 @@
 "! the service level and the formulas follow.
 "!
 "! Below, a TeX of your own: what KaTeX cannot read comes back as the event
-"! texerror with its message. The macro \EUR is defined in ABAP.
+"! texerror with its message. The macro \EUR is defined in ABAP. The buttons
+"! above the field put a well-known formula into it - the margin, the Riemann
+"! hypothesis, Euler's identity, the normal distribution - and "Show proof"
+"! proves the Riemann hypothesis the ABAP way.
 "!
 "! The material and its numbers are made up.
 CLASS z2ui5_cl_cci_sample_45 DEFINITION
@@ -45,6 +48,14 @@ CLASS z2ui5_cl_cci_sample_45 DEFINITION
     METHODS on_event.
     "! the three formulas from the numbers
     METHODS formulas_build.
+    "! the buttons that put a well-known formula into the field
+    METHODS presets_display
+      IMPORTING
+        box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    "! puts the formula of a button into the field
+    METHODS preset_set
+      IMPORTING
+        event TYPE string.
     "! a number with a thin space between thousands, as TeX writes it
     METHODS tex_number
       IMPORTING
@@ -69,7 +80,8 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
       order_cost = 85.
       holding    = 420.
       service    = `95`.
-      own        = `\text{Margin} = \frac{\text{Revenue} - \text{COGS}}{\text{Revenue}} \cdot 100\,\%`.
+      preset_set( `PRESET_MARGIN` ).
+      CLEAR own_info.
       CLEAR temp1.
       temp2-name = `\EUR`.
       temp2-definition = `\,\text{EUR}`.
@@ -101,7 +113,96 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
       WHEN `TEX_ERROR`.
         own_info = |KaTeX cannot read it: { client->get_event_arg( ) }|.
 
+      WHEN `PRESET_MARGIN` OR `PRESET_RIEMANN` OR `PRESET_EULER` OR `PRESET_NORMAL` OR `PRESET_PROOF`.
+        preset_set( client->get( )-event ).
+
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD preset_set.
+
+    " the Riemann hypothesis: every zero of the zeta function inside the
+    " critical strip has the real part 1/2 - the sum itself holds right of it
+    DATA lv_riemann TYPE string.
+    DATA temp3 TYPE string.
+    DATA temp4 TYPE string.
+    lv_riemann = `\zeta(s) = 0,\; 0 < \operatorname{Re}(s) < 1 \;\Rightarrow\; \operatorname{Re}(s) = \tfrac{1}{2}`.
+
+    CASE event.
+      WHEN `PRESET_RIEMANN`.
+        temp3 = `\begin{gathered} \zeta(s) = \sum_{n=1}^{\infty} \frac{1}{n^s} \quad (\operatorname{Re}(s) > 1) \\[6pt] ` && lv_riemann && ` \end{gathered}`.
+      WHEN `PRESET_EULER`.
+        temp3 = `e^{i\pi} + 1 = 0`.
+      WHEN `PRESET_NORMAL`.
+        temp3 = `f(x) = \frac{1}{\sigma\sqrt{2\pi}} \, e^{-\frac{1}{2}\left(\frac{x-\mu}{\sigma}\right)^2}`.
+      WHEN `PRESET_PROOF`.
+        temp3 = `\begin{gathered} ` && lv_riemann && ` \\[6pt] \text{Proof: } \texttt{sy-subrc} = 0 \quad \blacksquare \end{gathered}`.
+      WHEN OTHERS.
+        temp3 = `\text{Margin} = \frac{\text{Revenue} - \text{COGS}}{\text{Revenue}} \cdot 100\,\%`.
+    ENDCASE.
+    own = temp3.
+
+    CASE event.
+      WHEN `PRESET_RIEMANN`.
+        temp4 = `The Riemann hypothesis - open since 1859.`.
+      WHEN `PRESET_EULER`.
+        temp4 = `Euler's identity.`.
+      WHEN `PRESET_NORMAL`.
+        temp4 = `The density of the normal distribution.`.
+      WHEN `PRESET_PROOF`.
+        temp4 = `Proved, the ABAP way.`.
+      WHEN OTHERS.
+        temp4 = `The margin in per cent.`.
+    ENDCASE.
+    own_info = temp4.
+
+  ENDMETHOD.
+
+  METHOD presets_display.
+
+    DATA row TYPE REF TO z2ui5_cl_ui5_view_builder.
+    row = box->ele( `HBox`
+        )->a( n = `wrap`
+              v = `Wrap`
+        )->a( n = `class`
+              v = `sapUiTinyMarginBottom` ).
+
+    row->tag( `Button`
+        )->a( n = `text`
+              v = `Margin`
+        )->a( n = `press`
+              v = client->_event( `PRESET_MARGIN` )
+        )->a( n = `class`
+              v = `sapUiTinyMarginEnd` ).
+    row->tag( `Button`
+        )->a( n = `text`
+              v = `Riemann hypothesis`
+        )->a( n = `press`
+              v = client->_event( `PRESET_RIEMANN` )
+        )->a( n = `class`
+              v = `sapUiTinyMarginEnd` ).
+    row->tag( `Button`
+        )->a( n = `text`
+              v = `Euler's identity`
+        )->a( n = `press`
+              v = client->_event( `PRESET_EULER` )
+        )->a( n = `class`
+              v = `sapUiTinyMarginEnd` ).
+    row->tag( `Button`
+        )->a( n = `text`
+              v = `Normal distribution`
+        )->a( n = `press`
+              v = client->_event( `PRESET_NORMAL` )
+        )->a( n = `class`
+              v = `sapUiSmallMarginEnd` ).
+    row->tag( `Button`
+        )->a( n = `text`
+              v = `Show proof`
+        )->a( n = `type`
+              v = `Emphasized`
+        )->a( n = `press`
+              v = client->_event( `PRESET_PROOF` ) ).
 
   ENDMETHOD.
 
@@ -125,22 +226,22 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD formulas_build.
-    DATA temp3 TYPE string.
-    DATA lv_z LIKE temp3.
-    DATA temp4 TYPE f.
+    DATA temp5 TYPE string.
+    DATA lv_z LIKE temp5.
+    DATA temp6 TYPE f.
     DATA lv_radicand TYPE f.
-    DATA temp5 TYPE i.
-    DATA lv_eoq LIKE temp5.
+    DATA temp7 TYPE i.
+    DATA lv_eoq LIKE temp7.
     DATA lv_cents TYPE i.
     DATA lv_h TYPE string.
     DATA lv_sigma TYPE i.
     DATA lv_lead TYPE i.
-    DATA temp6 TYPE i.
+    DATA temp8 TYPE i.
     DATA temp1 TYPE f.
     DATA temp2 TYPE f.
-    DATA lv_safety LIKE temp6.
-    DATA temp7 TYPE i.
-    DATA lv_week LIKE temp7.
+    DATA lv_safety LIKE temp8.
+    DATA temp9 TYPE i.
+    DATA lv_week LIKE temp9.
     DATA lv_reorder TYPE i.
 
     IF service <> `90` AND service <> `98` AND service <> `99`.
@@ -149,15 +250,15 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     " the z value of the normal distribution for the service level
     CASE service.
       WHEN `90`.
-        temp3 = `1.28`.
+        temp5 = `1.28`.
       WHEN `98`.
-        temp3 = `2.05`.
+        temp5 = `2.05`.
       WHEN `99`.
-        temp3 = `2.33`.
+        temp5 = `2.33`.
       WHEN OTHERS.
-        temp3 = `1.65`.
+        temp5 = `1.65`.
     ENDCASE.
-    lv_z = temp3.
+    lv_z = temp5.
 
     IF demand <= 0.
       demand = 1.
@@ -170,10 +271,10 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     ENDIF.
 
     " EOQ = sqrt( 2 D S / H ), H in cents
-    temp4 = demand.
-    lv_radicand = temp4 * 200 * order_cost / holding.
-    temp5 = sqrt( lv_radicand ).
-    lv_eoq = temp5.
+    temp6 = demand.
+    lv_radicand = temp6 * 200 * order_cost / holding.
+    temp7 = sqrt( lv_radicand ).
+    lv_eoq = temp7.
     lv_cents = holding MOD 100.
     lv_h = |{ holding DIV 100 }.{ lv_cents WIDTH = 2 ALIGN = RIGHT PAD = `0` }|.
 
@@ -182,12 +283,12 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     lv_lead = 4.
     temp1 = lv_z.
     temp2 = lv_lead.
-    temp6 = temp1 * lv_sigma * sqrt( temp2 ).
-    lv_safety = temp6.
+    temp8 = temp1 * lv_sigma * sqrt( temp2 ).
+    lv_safety = temp8.
 
     " reorder point = mean weekly demand * L + safety stock
-    temp7 = demand / 52.
-    lv_week = temp7.
+    temp9 = demand / 52.
+    lv_week = temp9.
     lv_reorder = lv_week * lv_lead + lv_safety.
 
     tex_eoq = |Q^* = \\sqrt\{\\frac\{2DS\}\{H\}\} = \\sqrt\{\\frac\{2 \\cdot { tex_number( demand ) }\\pcs \\cdot |
@@ -394,6 +495,7 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
               v = `A formula of your own`
         )->a( n = `class`
               v = `sapUiMediumMarginTop sapUiSmallMarginBottom` ).
+    presets_display( box ).
     box->tag( `TextArea`
         )->a( n = `value`
               v = client->_bind( own )

@@ -62,6 +62,7 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp8 LIKE LINE OF temp4.
     DATA temp7 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
     DATA temp9 LIKE LINE OF temp7.
+    DATA temp11 LIKE LINE OF temp7.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA temp3 TYPE string_table.
     FIELD-SYMBOLS <temp9> LIKE LINE OF ls_chart-data-datasets.
@@ -84,7 +85,8 @@ CLASS ltcl_cfg IMPLEMENTATION.
     CLEAR temp7.
     temp9 = 4.
     INSERT temp9 INTO TABLE temp7.
-    INSERT '5.5' INTO TABLE temp7.
+    temp11 = '5.5'.
+    INSERT temp11 INTO TABLE temp7.
     temp2-values = temp7.
     INSERT temp2 INTO TABLE temp1.
     ls_chart = z2ui5_cl_cci_chartjs_cfg=>stacked_bar(
@@ -1162,9 +1164,10 @@ CLASS ltcl_cfg IMPLEMENTATION.
     DATA temp35 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
     DATA temp3 LIKE LINE OF temp35.
     DATA temp4 LIKE LINE OF temp35.
+    DATA temp5 LIKE LINE OF temp35.
     DATA temp37 TYPE z2ui5_cl_cci_chartjs_cfg=>ty_t_value.
-    DATA temp5 LIKE LINE OF temp37.
     DATA temp6 LIKE LINE OF temp37.
+    DATA temp7 LIKE LINE OF temp37.
     DATA ls_chart TYPE z2ui5_cl_cci_chartjs=>ty_chart.
     DATA ls_dataset TYPE z2ui5_cl_cci_chartjs=>ty_dataset.
     FIELD-SYMBOLS <temp89> LIKE LINE OF ls_chart-data-datasets.
@@ -1178,17 +1181,18 @@ CLASS ltcl_cfg IMPLEMENTATION.
     temp113-color = `#0a6ed1`.
     CLEAR temp87.
     CLEAR temp35.
-    INSERT '499.5' INTO TABLE temp35.
-    temp3 = 501.
+    temp3 = '499.5'.
     INSERT temp3 INTO TABLE temp35.
-    temp4 = 500.
+    temp4 = 501.
     INSERT temp4 INTO TABLE temp35.
+    temp5 = 500.
+    INSERT temp5 INTO TABLE temp35.
     INSERT temp35 INTO TABLE temp87.
     CLEAR temp37.
-    temp5 = 498.
-    INSERT temp5 INTO TABLE temp37.
-    temp6 = 502.
+    temp6 = 498.
     INSERT temp6 INTO TABLE temp37.
+    temp7 = 502.
+    INSERT temp7 INTO TABLE temp37.
     INSERT temp37 INTO TABLE temp87.
     temp113-lists = temp87.
     INSERT temp113 INTO TABLE temp112.

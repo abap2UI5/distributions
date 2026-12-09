@@ -2250,6 +2250,8 @@ CLASS ltcl_write_sheet IMPLEMENTATION.
     TYPES temp3 TYPE STANDARD TABLE OF ty_s_amount WITH DEFAULT KEY.
 DATA lt_amount TYPE temp3.
 
+    " ZZZ, not a real unit: a system that lists the unit (KG has 0 decimals
+    " in T006) formats it with those decimals, not with the field's
     DATA temp71 LIKE lt_amount.
     DATA temp72 LIKE LINE OF temp71.
     DATA temp73 TYPE z2ui5_cl_utk_util_xlsx=>ty_s_layout.
@@ -2270,7 +2272,7 @@ DATA lt_amount TYPE temp3.
     temp72-amount = `12.50`.
     temp72-currency = `EUR`.
     temp72-qty = `1.5`.
-    temp72-unit = `KG`.
+    temp72-unit = `ZZZ`.
     INSERT temp72 INTO TABLE temp71.
     lt_amount = temp71.
     CLEAR temp73.

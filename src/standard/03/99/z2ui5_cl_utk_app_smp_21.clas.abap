@@ -2,7 +2,7 @@
 "! sees, one entry each - the data-loss question of z2ui5_cl_utk_pop_confirm,
 "! z2ui5_cl_utk_pop_decide without Cancel, several files of chosen types in
 "! z2ui5_cl_utk_pop_file_ul, a growing z2ui5_cl_utk_pop_table, a sorted
-"! z2ui5_cl_utk_pop_select, list boxes, a checkbox and a read-only field in
+"! z2ui5_cl_utk_pop_select with columns of its choice, list boxes, a checkbox and a read-only field in
 "! z2ui5_cl_utk_pop_values, an editable z2ui5_cl_utk_pop_textedit with its
 "! assistance (answered by this class, z2ui5_if_utk_pop_chat - no model
 "! needed), dates without intervals in z2ui5_cl_utk_pop_range, an HTML mail
@@ -104,7 +104,7 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = cs_option-select.
       temp2-text = `Sorted list to select from`.
-      temp2-info = `pop_select: i_sort_field, i_descending, i_contentwidth`.
+      temp2-info = `pop_select: i_sort_field, i_descending, i_contentwidth, i_t_column`.
       INSERT temp2 INTO TABLE temp1.
       temp2-key = cs_option-values.
       temp2-text = `List boxes, checkbox, read-only field`.
@@ -171,15 +171,17 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
 
     DATA lt_big TYPE ty_t_city.
         DATA temp3 TYPE string_table.
-        DATA temp5 TYPE z2ui5_cl_utk_pop_values=>ty_t_field.
+        DATA temp5 TYPE z2ui5_cl_utk_pop_select=>ty_t_column.
         DATA temp6 LIKE LINE OF temp5.
+        DATA temp7 TYPE z2ui5_cl_utk_pop_values=>ty_t_field.
+        DATA temp8 LIKE LINE OF temp7.
         DATA temp1 TYPE z2ui5_cl_utk_pop_values=>ty_t_listbox.
         DATA temp2 LIKE LINE OF temp1.
-        DATA temp7 TYPE z2ui5_cl_utk_pop_range=>ty_s_setting.
-        DATA temp8 TYPE z2ui5_cl_utk_util_context=>ty_t_mail_attachment.
-        DATA temp9 LIKE LINE OF temp8.
-        DATA temp10 TYPE z2ui5_cl_utk_pop_print=>ty_t_printer.
+        DATA temp9 TYPE z2ui5_cl_utk_pop_range=>ty_s_setting.
+        DATA temp10 TYPE z2ui5_cl_utk_util_context=>ty_t_mail_attachment.
         DATA temp11 LIKE LINE OF temp10.
+        DATA temp12 TYPE z2ui5_cl_utk_pop_print=>ty_t_printer.
+        DATA temp13 LIKE LINE OF temp12.
 
     CASE option.
 
@@ -216,38 +218,46 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
                                                   i_growingthreshold = `10` ).
 
       WHEN cs_option-select.
+        CLEAR temp5.
+        temp6-name = `NAME`.
+        temp6-label = `City`.
+        INSERT temp6 INTO TABLE temp5.
+        temp6-name = `POPULATION`.
+        temp6-label = `Inhabitants`.
+        INSERT temp6 INTO TABLE temp5.
         result = z2ui5_cl_utk_pop_select=>factory( i_tab          = cities( )
                                                    i_title        = `Cities by population`
                                                    i_sort_field   = `POPULATION`
                                                    i_descending   = abap_true
-                                                   i_contentwidth = `30rem` ).
+                                                   i_contentwidth = `30rem`
+                                                   i_t_column     = temp5 ).
 
       WHEN cs_option-values.
-        CLEAR temp5.
-        CLEAR temp6.
-        temp6-name = `CARRID`.
-        temp6-text = `Airline`.
-        temp6-value = `LH`.
-        temp6-read_only = abap_true.
-        INSERT temp6 INTO TABLE temp5.
-        CLEAR temp6.
-        temp6-name = `CLASS`.
-        temp6-text = `Class`.
-        temp6-kind = z2ui5_cl_utk_pop_values=>cs_kind-listbox.
-        temp6-value = `Y`.
-        temp6-required = abap_true.
-        INSERT temp6 INTO TABLE temp5.
-        CLEAR temp6.
-        temp6-name = `MEALS`.
-        temp6-text = `Meals`.
-        temp6-kind = z2ui5_cl_utk_pop_values=>cs_kind-multi.
-        INSERT temp6 INTO TABLE temp5.
-        CLEAR temp6.
-        temp6-name = `WINDOW`.
-        temp6-text = `Window seat`.
-        temp6-kind = z2ui5_cl_utk_pop_values=>cs_kind-checkbox.
-        temp6-flag = abap_true.
-        INSERT temp6 INTO TABLE temp5.
+        CLEAR temp7.
+        CLEAR temp8.
+        temp8-name = `CARRID`.
+        temp8-text = `Airline`.
+        temp8-value = `LH`.
+        temp8-read_only = abap_true.
+        INSERT temp8 INTO TABLE temp7.
+        CLEAR temp8.
+        temp8-name = `CLASS`.
+        temp8-text = `Class`.
+        temp8-kind = z2ui5_cl_utk_pop_values=>cs_kind-listbox.
+        temp8-value = `Y`.
+        temp8-required = abap_true.
+        INSERT temp8 INTO TABLE temp7.
+        CLEAR temp8.
+        temp8-name = `MEALS`.
+        temp8-text = `Meals`.
+        temp8-kind = z2ui5_cl_utk_pop_values=>cs_kind-multi.
+        INSERT temp8 INTO TABLE temp7.
+        CLEAR temp8.
+        temp8-name = `WINDOW`.
+        temp8-text = `Window seat`.
+        temp8-kind = z2ui5_cl_utk_pop_values=>cs_kind-checkbox.
+        temp8-flag = abap_true.
+        INSERT temp8 INTO TABLE temp7.
         CLEAR temp1.
         temp2-name = `CLASS`.
         temp2-key = `F`.
@@ -276,7 +286,7 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
         result = z2ui5_cl_utk_pop_values=>factory(
             i_title   = `Book a Flight`
             i_text    = `The airline is fixed - choose the rest.`
-            i_fields  = temp5
+            i_fields  = temp7
             i_listbox = temp1 ).
 
       WHEN cs_option-textedit.
@@ -291,42 +301,42 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
             i_ai_language    = `German` ).
 
       WHEN cs_option-range.
-        CLEAR temp7.
-        temp7-title = `Flight Dates`.
-        temp7-control = z2ui5_cl_utk_pop_range=>cs_control-date.
-        temp7-no_intervals = abap_true.
+        CLEAR temp9.
+        temp9-title = `Flight Dates`.
+        temp9-control = z2ui5_cl_utk_pop_range=>cs_control-date.
+        temp9-no_intervals = abap_true.
         result = z2ui5_cl_utk_pop_range=>factory(
             t_range = mt_date
-            setting = temp7 ).
+            setting = temp9 ).
 
       WHEN cs_option-mail.
         " the popup sends through the mail system of the platform and shows
         " its error text where none is set up
-        CLEAR temp8.
-        temp9-name = `invoice.txt`.
-        temp9-content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( `Invoice 4711: 100.00 EUR` ).
-        INSERT temp9 INTO TABLE temp8.
+        CLEAR temp10.
+        temp11-name = `invoice.txt`.
+        temp11-content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( `Invoice 4711: 100.00 EUR` ).
+        INSERT temp11 INTO TABLE temp10.
         result = z2ui5_cl_utk_pop_mail=>factory(
             i_to          = `jane.doe@example.com`
             i_subject     = `Invoice 4711`
             i_body        = `<p>Please find the invoice <b>attached</b>.</p>`
             i_html        = abap_true
-            i_attachments = temp8 ).
+            i_attachments = temp10 ).
 
       WHEN cs_option-print.
         " the devices of the app instead of all of the system's - so the
         " popup offers them on a system without output devices too
-        CLEAR temp10.
-        temp11-key = `LP01`.
-        temp11-text = `Office printer`.
-        temp11-info = `2nd floor`.
-        INSERT temp11 INTO TABLE temp10.
-        temp11-key = `LBL1`.
-        temp11-text = `Label printer`.
-        temp11-info = `Warehouse`.
-        INSERT temp11 INTO TABLE temp10.
+        CLEAR temp12.
+        temp13-key = `LP01`.
+        temp13-text = `Office printer`.
+        temp13-info = `2nd floor`.
+        INSERT temp13 INTO TABLE temp12.
+        temp13-key = `LBL1`.
+        temp13-text = `Label printer`.
+        temp13-info = `Warehouse`.
+        INSERT temp13 INTO TABLE temp12.
         result = z2ui5_cl_utk_pop_print=>factory(
-            i_printers    = temp10
+            i_printers    = temp12
             i_printer     = `LBL1`
             i_copies      = 2
             i_immediately = abap_false
@@ -353,29 +363,29 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
   METHOD on_navigation.
 
     DATA lo_prev TYPE REF TO z2ui5_if_app.
-            DATA temp12 TYPE REF TO z2ui5_cl_utk_pop_confirm.
+            DATA temp14 TYPE REF TO z2ui5_cl_utk_pop_confirm.
             DATA temp3 TYPE string.
-            DATA temp13 TYPE REF TO z2ui5_cl_utk_pop_decide.
-            DATA temp14 TYPE REF TO z2ui5_cl_utk_pop_file_ul.
+            DATA temp15 TYPE REF TO z2ui5_cl_utk_pop_decide.
+            DATA temp16 TYPE REF TO z2ui5_cl_utk_pop_file_ul.
             DATA ls_upload TYPE z2ui5_cl_utk_pop_file_ul=>ty_s_result.
             DATA ls_file LIKE LINE OF ls_upload-files.
-            DATA temp15 TYPE REF TO z2ui5_cl_utk_pop_select.
-            DATA temp16 TYPE REF TO z2ui5_cl_utk_pop_values.
-            DATA lo_values LIKE temp16.
+            DATA temp17 TYPE REF TO z2ui5_cl_utk_pop_select.
+            DATA temp18 TYPE REF TO z2ui5_cl_utk_pop_values.
+            DATA lo_values LIKE temp18.
               DATA lt_field TYPE z2ui5_cl_utk_pop_values=>ty_t_field.
               DATA ls_meals TYPE z2ui5_cl_utk_pop_values=>ty_s_field.
-            DATA temp17 TYPE REF TO z2ui5_cl_utk_pop_textedit.
+            DATA temp19 TYPE REF TO z2ui5_cl_utk_pop_textedit.
             DATA ls_text TYPE z2ui5_cl_utk_pop_textedit=>ty_s_result.
-            DATA temp18 TYPE REF TO z2ui5_cl_utk_pop_range.
+            DATA temp20 TYPE REF TO z2ui5_cl_utk_pop_range.
             DATA ls_range TYPE z2ui5_cl_utk_pop_range=>ty_s_result.
-            DATA temp19 TYPE REF TO z2ui5_cl_utk_pop_mail.
-            DATA lo_mail LIKE temp19.
-            DATA temp20 TYPE string.
-            DATA temp21 TYPE REF TO z2ui5_cl_utk_pop_print.
-            DATA lo_print LIKE temp21.
+            DATA temp21 TYPE REF TO z2ui5_cl_utk_pop_mail.
+            DATA lo_mail LIKE temp21.
             DATA temp22 TYPE string.
-            DATA temp23 TYPE REF TO z2ui5_cl_utk_pop_msg_srch.
-            DATA temp24 TYPE REF TO z2ui5_cl_utk_pop_file_dl.
+            DATA temp23 TYPE REF TO z2ui5_cl_utk_pop_print.
+            DATA lo_print LIKE temp23.
+            DATA temp24 TYPE string.
+            DATA temp25 TYPE REF TO z2ui5_cl_utk_pop_msg_srch.
+            DATA temp26 TYPE REF TO z2ui5_cl_utk_pop_file_dl.
     lo_prev = client->get_app_prev( ).
 
     " every popup has check_confirmed( ), value( ) and value_string( ) of
@@ -384,8 +394,8 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
         CASE mv_open.
 
           WHEN cs_option-data_loss.
-            temp12 ?= lo_prev.
-            IF temp12->check_confirmed( ) = abap_true.
+            temp14 ?= lo_prev.
+            IF temp14->check_confirmed( ) = abap_true.
               temp3 = `Unsaved changes: the user continues, the changes are lost`.
             ELSE.
               temp3 = `Unsaved changes: the user stays`.
@@ -393,12 +403,12 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
             mv_result = temp3.
 
           WHEN cs_option-decide.
-            temp13 ?= lo_prev.
-            mv_result = |Decided: { temp13->value_string( ) }|.
+            temp15 ?= lo_prev.
+            mv_result = |Decided: { temp15->value_string( ) }|.
 
           WHEN cs_option-upload.
-            temp14 ?= lo_prev.
-            ls_upload = temp14->result( ).
+            temp16 ?= lo_prev.
+            ls_upload = temp16->result( ).
             mv_result = |Upload: confirmed { ls_upload-check_confirmed }, { lines( ls_upload-files ) } file(s)|.
             LOOP AT ls_upload-files INTO ls_file.
               mv_result = |{ mv_result }, { ls_file-name } ({ xstrlen( ls_file-content ) } bytes)|.
@@ -408,12 +418,12 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
             mv_result = `Table: closed`.
 
           WHEN cs_option-select.
-            temp15 ?= lo_prev.
-            mv_result = |Selected: { temp15->value_string( ) }|.
+            temp17 ?= lo_prev.
+            mv_result = |Selected: { temp17->value_string( ) }|.
 
           WHEN cs_option-values.
-            temp16 ?= lo_prev.
-            lo_values = temp16.
+            temp18 ?= lo_prev.
+            lo_values = temp18.
             IF lo_values->check_confirmed( ) = abap_true.
               " result_value( ) for a value or a flag, the keys of a multi
               " list box in the field itself
@@ -426,45 +436,45 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
             ENDIF.
 
           WHEN cs_option-textedit.
-            temp17 ?= lo_prev.
-            ls_text = temp17->result( ).
+            temp19 ?= lo_prev.
+            ls_text = temp19->result( ).
             mv_result = |Text: confirmed { ls_text-check_confirmed } - { ls_text-text }|.
 
           WHEN cs_option-range.
-            temp18 ?= lo_prev.
-            ls_range = temp18->result( ).
+            temp20 ?= lo_prev.
+            ls_range = temp20->result( ).
             IF ls_range-check_confirmed = abap_true.
               mt_date = ls_range-t_range.
             ENDIF.
             mv_result = |Dates: confirmed { ls_range-check_confirmed }, { lines( mt_date ) } line(s)|.
 
           WHEN cs_option-mail.
-            temp19 ?= lo_prev.
-            lo_mail = temp19.
-            IF lo_mail->check_confirmed( ) = abap_true.
-              temp20 = |Mail: sent to { lo_mail->value_string( ) }|.
-            ELSE.
-              temp20 = `Mail: not sent`.
-            ENDIF.
-            mv_result = temp20.
-
-          WHEN cs_option-print.
             temp21 ?= lo_prev.
-            lo_print = temp21.
-            IF lo_print->check_confirmed( ) = abap_true.
-              temp22 = |Print: device { lo_print->value_string( ) }|.
+            lo_mail = temp21.
+            IF lo_mail->check_confirmed( ) = abap_true.
+              temp22 = |Mail: sent to { lo_mail->value_string( ) }|.
             ELSE.
-              temp22 = `Print: cancelled`.
+              temp22 = `Mail: not sent`.
             ENDIF.
             mv_result = temp22.
 
-          WHEN cs_option-msg_srch.
+          WHEN cs_option-print.
             temp23 ?= lo_prev.
-            mv_result = |Message: { temp23->value_string( ) }|.
+            lo_print = temp23.
+            IF lo_print->check_confirmed( ) = abap_true.
+              temp24 = |Print: device { lo_print->value_string( ) }|.
+            ELSE.
+              temp24 = `Print: cancelled`.
+            ENDIF.
+            mv_result = temp24.
+
+          WHEN cs_option-msg_srch.
+            temp25 ?= lo_prev.
+            mv_result = |Message: { temp25->value_string( ) }|.
 
           WHEN cs_option-download.
-            temp24 ?= lo_prev.
-            mv_result = |Download: confirmed { temp24->check_confirmed( ) }|.
+            temp26 ?= lo_prev.
+            mv_result = |Download: confirmed { temp26->check_confirmed( ) }|.
 
         ENDCASE.
       CATCH cx_sy_move_cast_error.
@@ -477,34 +487,34 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
 
   METHOD cities.
 
-    DATA temp25 TYPE z2ui5_cl_utk_app_smp_21=>ty_t_city.
-    DATA temp26 LIKE LINE OF temp25.
-    CLEAR temp25.
-    temp26-name = `Lisbon`.
-    temp26-country = `PT`.
-    temp26-population = 545000.
-    INSERT temp26 INTO TABLE temp25.
-    temp26-name = `Vienna`.
-    temp26-country = `AT`.
-    temp26-population = 1975000.
-    INSERT temp26 INTO TABLE temp25.
-    temp26-name = `Helsinki`.
-    temp26-country = `FI`.
-    temp26-population = 665000.
-    INSERT temp26 INTO TABLE temp25.
-    temp26-name = `Hamburg`.
-    temp26-country = `DE`.
-    temp26-population = 1900000.
-    INSERT temp26 INTO TABLE temp25.
-    temp26-name = `Porto`.
-    temp26-country = `PT`.
-    temp26-population = 232000.
-    INSERT temp26 INTO TABLE temp25.
-    temp26-name = `Graz`.
-    temp26-country = `AT`.
-    temp26-population = 292000.
-    INSERT temp26 INTO TABLE temp25.
-    result = temp25.
+    DATA temp27 TYPE z2ui5_cl_utk_app_smp_21=>ty_t_city.
+    DATA temp28 LIKE LINE OF temp27.
+    CLEAR temp27.
+    temp28-name = `Lisbon`.
+    temp28-country = `PT`.
+    temp28-population = 545000.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-name = `Vienna`.
+    temp28-country = `AT`.
+    temp28-population = 1975000.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-name = `Helsinki`.
+    temp28-country = `FI`.
+    temp28-population = 665000.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-name = `Hamburg`.
+    temp28-country = `DE`.
+    temp28-population = 1900000.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-name = `Porto`.
+    temp28-country = `PT`.
+    temp28-population = 232000.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-name = `Graz`.
+    temp28-country = `AT`.
+    temp28-population = 292000.
+    INSERT temp28 INTO TABLE temp27.
+    result = temp27.
 
   ENDMETHOD.
 
@@ -513,17 +523,17 @@ CLASS z2ui5_cl_utk_app_smp_21 IMPLEMENTATION.
     " the assistance sends its instruction (system) and then the text (user);
     " a model would rewrite the text - this sample only marks it
     DATA lv_count TYPE i.
-      FIELD-SYMBOLS <temp27> LIKE LINE OF messages.
-      DATA temp28 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp29> LIKE LINE OF messages.
+      DATA temp30 LIKE sy-tabix.
     lv_count = lines( messages ).
     IF lv_count > 0.
-      temp28 = sy-tabix.
-      READ TABLE messages INDEX lv_count ASSIGNING <temp27>.
-      sy-tabix = temp28.
+      temp30 = sy-tabix.
+      READ TABLE messages INDEX lv_count ASSIGNING <temp29>.
+      sy-tabix = temp30.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      result = |[answered by the sample] { <temp27>-content }|.
+      result = |[answered by the sample] { <temp29>-content }|.
     ENDIF.
 
   ENDMETHOD.
