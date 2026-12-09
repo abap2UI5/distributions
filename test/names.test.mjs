@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COMPONENTS, VARIANTS, branchOf, deriveNames, matrix, stageDir } from "../build.mjs";
+import { COMPONENTS, VARIANTS, branchOf, deriveNames, installNamespace, matrix, stageDir } from "../build.mjs";
 
 test("a customer name", () => {
   const n = deriveNames("ZABAP2UI5");
@@ -74,4 +74,31 @@ test("no staging folder contains the original name", () => {
     }
   }
   assert.equal(dirs.size, names.length * Object.keys(VARIANTS).length);
+});
+
+// the first install step of a branch README: a namespace published with its
+// repair license is entered as recipient, one without needs the owner's
+// developer license; a developer license is never published
+test("the install step of a namespace", () => {
+  const reg = { "/z2ui5/": { text: "abap2UI5", owner: "https://github.com/abap2UI5", repairLicense: "22919708320202455884" } };
+  const std = installNamespace(deriveNames("/z2ui5/"), "standard", reg);
+  assert.match(std, /\| Role \| `C` \(recipient\) \|/);
+  assert.match(std, /\| Repair license \| `22919708320202455884` \|/);
+  assert.match(std, /System Change Option/);
+  const cloud = installNamespace(deriveNames("/z2ui5/"), "cloud", reg);
+  assert.match(cloud, /Maintain Namespaces/);
+  assert.doesNotMatch(cloud, /SE03/);
+  assert.match(installNamespace(deriveNames("/kro/"), "standard", reg), /with a developer license/);
+  assert.equal(installNamespace(deriveNames("zabap2ui5"), "standard", reg), "1. Create a package to pull into.\n");
+  assert.throws(() => installNamespace(deriveNames("/z2ui5/"), "standard", { "/z2ui5/": { ...reg["/z2ui5/"], developerLicense: "1" } }), /no developer license/);
+  assert.throws(() => installNamespace(deriveNames("/z2ui5/"), "standard", { "/z2ui5/": { ...reg["/z2ui5/"], repairLicense: "123" } }), /20-digit/);
+});
+
+test("deliveries.json registers only namespaces it delivers", () => {
+  const d = JSON.parse(readFileSync(new URL("../deliveries.json", import.meta.url), "utf8"));
+  for (const [name, reg] of Object.entries(d.namespaces ?? {})) {
+    assert.ok(d.names.includes(name), `${name} is not delivered`);
+    for (const variant of d.variants) installNamespace(deriveNames(name), variant, d.namespaces);
+    assert.deepEqual(Object.keys(reg).sort(), ["owner", "repairLicense", "text"]);
+  }
 });
