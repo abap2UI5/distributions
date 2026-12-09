@@ -846,10 +846,8 @@ CLASS z2ui5_cl_cci_floor_route IMPLEMENTATION.
     DATA lv_steps LIKE temp58.
       DATA temp59 TYPE f.
       DATA lv_share LIKE temp59.
-      DATA temp60 TYPE f.
-      DATA lv_x LIKE temp60.
-      DATA temp61 TYPE f.
-      DATA lv_y LIKE temp61.
+      DATA lv_x TYPE z2ui5_cl_cci_floor_route=>ty_s_xy-x.
+      DATA lv_y TYPE z2ui5_cl_cci_floor_route=>ty_s_xy-y.
     lv_length = sqrt( ( b-x - a-x ) ** 2 + ( b-y - a-y ) ** 2 ).
     " a look every quarter of a cell: nothing a cell wide is stepped over
     temp58 = ceil( lv_length / ( mv_cell / 4 ) ).
@@ -859,10 +857,8 @@ CLASS z2ui5_cl_cci_floor_route IMPLEMENTATION.
     DO lv_steps TIMES.
       temp59 = sy-index / lv_steps.
       lv_share = temp59.
-      temp60 = a-x + ( b-x - a-x ) * lv_share.
-      lv_x = temp60.
-      temp61 = a-y + ( b-y - a-y ) * lv_share.
-      lv_y = temp61.
+      lv_x = a-x + ( b-x - a-x ) * lv_share.
+      lv_y = a-y + ( b-y - a-y ) * lv_share.
       IF free_cell_at( x = lv_x
                        y = lv_y ) = 0.
         result = abap_false.
@@ -880,10 +876,10 @@ CLASS z2ui5_cl_cci_floor_route IMPLEMENTATION.
     FIELD-SYMBOLS <temp25> LIKE LINE OF points.
     DATA temp26 LIKE sy-tabix.
       DATA lv_far LIKE lv_count.
-        FIELD-SYMBOLS <temp62> LIKE LINE OF points.
-        DATA temp63 LIKE sy-tabix.
-      FIELD-SYMBOLS <temp64> LIKE LINE OF points.
-      DATA temp65 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp60> LIKE LINE OF points.
+        DATA temp61 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp62> LIKE LINE OF points.
+      DATA temp63 LIKE sy-tabix.
     lv_count = lines( points ).
     IF lv_count <= 2.
       result = points.
@@ -904,26 +900,26 @@ CLASS z2ui5_cl_cci_floor_route IMPLEMENTATION.
     WHILE lv_at < lv_count.
       lv_far = lv_count.
       WHILE lv_at + 1 < lv_far.
-        temp63 = sy-tabix.
-        READ TABLE points INDEX lv_far ASSIGNING <temp62>.
-        sy-tabix = temp63.
+        temp61 = sy-tabix.
+        READ TABLE points INDEX lv_far ASSIGNING <temp60>.
+        sy-tabix = temp61.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
         IF is_clear( a = ls_at
-                     b = <temp62> ) = abap_true.
+                     b = <temp60> ) = abap_true.
           EXIT.
         ENDIF.
         lv_far = lv_far - 1.
       ENDWHILE.
       lv_at = lv_far.
-      temp65 = sy-tabix.
-      READ TABLE points INDEX lv_at ASSIGNING <temp64>.
-      sy-tabix = temp65.
+      temp63 = sy-tabix.
+      READ TABLE points INDEX lv_at ASSIGNING <temp62>.
+      sy-tabix = temp63.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      ls_at = <temp64>.
+      ls_at = <temp62>.
       INSERT ls_at INTO TABLE result.
     ENDWHILE.
 

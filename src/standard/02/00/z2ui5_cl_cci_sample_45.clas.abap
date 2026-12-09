@@ -240,8 +240,7 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     DATA temp1 TYPE f.
     DATA temp2 TYPE f.
     DATA lv_safety LIKE temp8.
-    DATA temp9 TYPE i.
-    DATA lv_week LIKE temp9.
+    DATA lv_week TYPE i.
     DATA lv_reorder TYPE i.
 
     IF service <> `90` AND service <> `98` AND service <> `99`.
@@ -287,8 +286,7 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     lv_safety = temp8.
 
     " reorder point = mean weekly demand * L + safety stock
-    temp9 = demand / 52.
-    lv_week = temp9.
+    lv_week = demand / 52.
     lv_reorder = lv_week * lv_lead + lv_safety.
 
     tex_eoq = |Q^* = \\sqrt\{\\frac\{2DS\}\{H\}\} = \\sqrt\{\\frac\{2 \\cdot { tex_number( demand ) }\\pcs \\cdot |

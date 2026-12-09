@@ -1,4 +1,4 @@
-"! <p class="shorttext synchronized" lang="en">Table maintenance - view cluster</p>
+"! <p class="shorttext synchronized" lang="en">Basis tools - view cluster</p>
 "!
 "! Start with: <em>?app_start=z2ui5_cl_asc_app_cluster&amp;tables=T001,T001W&amp;title=Customizing</em>
 "!

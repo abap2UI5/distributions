@@ -84,11 +84,13 @@ CLASS z2ui5_cl_utk_app_smp_30 IMPLEMENTATION.
 
       WHEN `POPUP`.
         " i_params: a parameter or select-option of the job template with its
-        " values as range lines - a line without sign and option is I EQ
+        " values as range lines
         IF mv_param IS NOT INITIAL.
           CLEAR temp1.
           temp2-name = mv_param.
           CLEAR temp3.
+          temp5-sign = `I`.
+          temp5-option = `EQ`.
           temp5-low = mv_value.
           INSERT temp5 INTO TABLE temp3.
           temp2-t_range = temp3.
