@@ -42,6 +42,12 @@
 "! `/NAME`, `/MS_ROW/CITY`, table rows counted from 0 - `/MT_TAB/0/NAME`
 "! is the first row.
 "!
+"! View rules: check_view( ) answers what UI5 would refuse or misrender in
+"! the views on screen and the last response - an empty enum property,
+"! handler code that is no framework wire, a second timer, inputs in row
+"! templates - one line per violation; check_xml( ) does the same for one
+"! XML, parse_xml( ) hands out its elements.
+"!
 "! FOR TESTING: usable from test classes only, it never ships into a
 "! production call path. Not covered: what only the browser does - a
 "! wired frontend event (follow_up_action( ) in a view attribute), a popup
@@ -216,6 +222,86 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC
       RETURNING
         VALUE(result) TYPE string.
 
+    " One element of a view, as parse_xml( ) reads it: the local name and
+    " the namespace prefix (`Table`, `table`), the id, the attributes as
+    " written (namespace declarations left out), the index of the parent
+    " element (0 for the root) and whether it lies in a template that UI5
+    " clones per row - below a table:template or rowSettingsTemplate
+    " aggregation of sap.ui.table, or a ColumnListItem and what is below it
+    TYPES:
+      BEGIN OF ty_s_view_attr,
+        name  TYPE string,
+        value TYPE string,
+      END OF ty_s_view_attr.
+    TYPES ty_t_view_attr TYPE STANDARD TABLE OF ty_s_view_attr WITH DEFAULT KEY.
+    TYPES:
+      BEGIN OF ty_s_view_node,
+        name    TYPE string,
+        prefix  TYPE string,
+        id      TYPE string,
+        parent  TYPE i,
+        in_item TYPE abap_bool,
+        t_attr  TYPE ty_t_view_attr,
+      END OF ty_s_view_node.
+    TYPES ty_t_view_node TYPE STANDARD TABLE OF ty_s_view_node WITH DEFAULT KEY.
+
+    "! The view rules on what the browser holds now - every view slot on
+    "! screen (check_xml( ) on each, the line prefixed with the slot) and the
+    "! follow-up actions of the last roundtrip (V4). Empty when every rule
+    "! is kept. What the rules catch are views UI5 renders wrong or refuses
+    "! at runtime while the backend sees nothing - an empty enum property,
+    "! handler code that is no framework wire - so a test that asserts
+    "! check_view( ) is initial after each step stops them before a browser:
+    "!
+    "!     cl_abap_unit_assert=>assert_initial( test->check_view( ) ).
+    "!
+    "! V4 at most one START_TIMER in the follow-up actions of one roundtrip;
+    "! V1 V2 V3 V10 V11 see check_xml( ).
+    "! @parameter check_items | abap_false leaves out V11 (an app whose table
+    "!                          rows carry inputs or presses on purpose)
+    METHODS check_view
+      IMPORTING
+        check_items   TYPE abap_bool DEFAULT abap_true
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! The view rules on one view XML, one line per violation, starting
+    "! with the rule:
+    "! V1  the XML is well-formed (nothing else is checked when it is not);
+    "! V2  an enum property (state, valueState, highlight, type, hAlign,
+    "!     priority, design, buttonType, level - not the boolean state of a
+    "!     Switch) is never empty: a literal value, or an expression binding
+    "!     that ends with a quoted fallback ({= ${/STATE} || 'None' }) - a
+    "!     plain binding {/STATE} renders the empty string of an initial
+    "!     field, which UI5 refuses;
+    "! V3  the arguments of a backend event (.eB( / .eBP( ) are simple: a
+    "!     quoted literal, a number, true / false, ${PATH}, or a $event,
+    "!     $source or $parameters path down to a value - nothing the
+    "!     browser has to evaluate as code;
+    "! V10 every part of a handler (split at ;) is a framework wire - .eB(,
+    "!     .eBP( or .eF( with an action name - so no raw JavaScript, and no
+    "!     script element in the content of a core:HTML;
+    "! V11 no interactive control (Input, Button, Select, ...) and no event
+    "!     handler in a row template (see ty_s_view_node-in_item); a CheckBox
+    "!     with displayOnly="true" and a Link with href are fine.
+    "! @parameter xml         | the view XML (a view_display( ), popup, part)
+    "! @parameter check_items | abap_false leaves out V11
+    CLASS-METHODS check_xml
+      IMPORTING
+        xml           TYPE clike
+        check_items   TYPE abap_bool DEFAULT abap_true
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! The elements of a view XML in document order. Raises
+    "! z2ui5_cx_ui5_util_error when the XML is not well-formed.
+    "! @parameter xml | the view XML
+    CLASS-METHODS parse_xml
+      IMPORTING
+        xml           TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_t_view_node.
+
   PROTECTED SECTION.
     TYPES:
       BEGIN OF ty_s_slot,
@@ -316,6 +402,101 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC
         VALUE(result) TYPE string
       RAISING
         z2ui5_cx_ui5_ajs_error.
+
+    " the properties typed with an enum - UI5 refuses the empty string (V2)
+    CONSTANTS c_view_enum TYPE string
+      VALUE ` state valueState highlight type hAlign priority design buttonType level `.
+    " the events of the controls - their value is a handler (V10, V11)
+    CONSTANTS c_view_handler TYPE string
+      VALUE ` press change liveChange search select selectionChange cellClick submit afterClose beforeClose sort filter rowSelectionChange itemPress close drop rowsUpdated `.
+    " the controls a user types into or presses (V11)
+    CONSTANTS c_view_input TYPE string
+      VALUE ` Input Button Link Select ComboBox MultiComboBox Switch SegmentedButton DatePicker DateTimePicker TimePicker StepInput SearchField TextArea RadioButton ToggleButton MultiInput Slider RangeSlider CheckBox `.
+
+    CLASS-METHODS view_open_node
+      IMPORTING
+        ii_open       TYPE REF TO if_sxml_open_element
+        parent        TYPE i
+        in_item       TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE ty_s_view_node.
+
+    CLASS-METHODS view_attr
+      IMPORTING
+        node          TYPE ty_s_view_node
+        attr          TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Button#btnSave.press - where a violation is
+    CLASS-METHODS view_where
+      IMPORTING
+        node          TYPE ty_s_view_node
+        attr          TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS view_is_handler
+      IMPORTING
+        name          TYPE clike
+        value         TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    CLASS-METHODS view_check_enum
+      IMPORTING
+        node          TYPE ty_s_view_node
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    CLASS-METHODS view_check_handler
+      IMPORTING
+        node          TYPE ty_s_view_node
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    CLASS-METHODS view_check_backend
+      IMPORTING
+        part          TYPE string
+        where         TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    CLASS-METHODS view_check_frontend
+      IMPORTING
+        part          TYPE string
+        where         TYPE string
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    CLASS-METHODS view_check_item
+      IMPORTING
+        node          TYPE ty_s_view_node
+      RETURNING
+        VALUE(result) TYPE string_table.
+
+    "! the quoted value an expression binding ends with - {= ${/S} || 'None' }
+    "! answers None, an expression without one answers nothing
+    CLASS-METHODS view_last_literal
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS view_arg_simple
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! val split at sep where sep stands outside quotes and brackets, each
+    "! part condensed
+    CLASS-METHODS view_split
+      IMPORTING
+        val           TYPE clike
+        sep           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string_table.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -336,17 +517,17 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD start_called.
 
-    DATA temp5 TYPE REF TO lcl_caller.
-    CREATE OBJECT temp5 TYPE lcl_caller EXPORTING APP = app.
-    result = start( temp5 ).
+    DATA temp19 TYPE REF TO lcl_caller.
+    CREATE OBJECT temp19 TYPE lcl_caller EXPORTING APP = app.
+    result = start( temp19 ).
 
   ENDMETHOD.
 
   METHOD event.
 
-    DATA temp6 TYPE string.
-    temp6 = val.
-    roundtrip( request_event( iv_event = temp6
+    DATA temp20 TYPE string.
+    temp20 = val.
+    roundtrip( request_event( iv_event = temp20
                               t_arg    = t_arg ) ).
     result = me.
 
@@ -392,27 +573,27 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD set_model.
 
-    DATA temp7 TYPE string.
-    DATA lv_path LIKE temp7.
-        DATA temp8 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA temp1 TYPE string.
-        DATA li_model LIKE temp8.
+    DATA temp21 TYPE string.
+    DATA lv_path LIKE temp21.
+        DATA temp22 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA temp2 TYPE string.
+        DATA li_model LIKE temp22.
         DATA x TYPE REF TO cx_root.
-    DATA temp9 LIKE sy-subrc.
-    temp7 = path.
-    lv_path = temp7.
+    DATA temp23 LIKE sy-subrc.
+    temp21 = path.
+    lv_path = temp21.
     IF lv_path IS INITIAL OR lv_path(1) <> `/`.
       lv_path = `/` && lv_path.
     ENDIF.
 
     TRY.
         IF mv_model IS INITIAL.
-          temp1 = `{}`.
+          temp2 = `{}`.
         ELSE.
-          temp1 = mv_model.
+          temp2 = mv_model.
         ENDIF.
-        temp8 ?= z2ui5_cl_ui5_ajs=>parse( temp1 ).
-        li_model = temp8.
+        temp22 ?= z2ui5_cl_ui5_ajs=>parse( temp2 ).
+        li_model = temp22.
         li_model->set( iv_path         = path_to_json( lv_path )
                        iv_val          = val
                        iv_ignore_empty = abap_false ).
@@ -423,8 +604,8 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     ENDTRY.
 
     READ TABLE mt_edit WITH KEY table_line = lv_path TRANSPORTING NO FIELDS.
-    temp9 = sy-subrc.
-    IF NOT temp9 = 0. "#EC CI_SORTSEQ
+    temp23 = sy-subrc.
+    IF NOT temp23 = 0. "#EC CI_SORTSEQ
       INSERT lv_path INTO TABLE mt_edit.
     ENDIF.
     result = me.
@@ -432,13 +613,13 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD request_page.
-        DATA temp10 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA li_request LIKE temp10.
+        DATA temp24 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA li_request LIKE temp24.
         DATA x TYPE REF TO cx_root.
 
     TRY.
-        temp10 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-        li_request = temp10.
+        temp24 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+        li_request = temp24.
         li_request->set( iv_path = `/value/S_FRONT/ORIGIN`
                          iv_val  = c_origin ).
         li_request->set( iv_path = `/value/S_FRONT/PATHNAME`
@@ -458,14 +639,14 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD request_event.
-        DATA temp11 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA li_request LIKE temp11.
+        DATA temp25 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA li_request LIKE temp25.
           DATA lv_arg LIKE LINE OF t_arg.
         DATA x TYPE REF TO cx_root.
 
     TRY.
-        temp11 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
-        li_request = temp11.
+        temp25 ?= z2ui5_cl_ui5_ajs=>create_empty( ).
+        li_request = temp25.
         li_request->set( iv_path = `/value/S_FRONT/ID`
                          iv_val  = mv_id ).
         li_request->set( iv_path = `/value/S_FRONT/EVENT`
@@ -492,17 +673,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD request_delta.
-    DATA temp12 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA li_model LIKE temp12.
+    DATA temp26 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA li_model LIKE temp26.
     DATA lt_whole TYPE string_table.
     DATA lv_row TYPE string.
     DATA lv_field TYPE string.
     DATA lv_path LIKE LINE OF mt_edit.
-      DATA lt_part TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+      TYPES temp1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_part TYPE temp1.
       DATA lv_attr TYPE string.
-      FIELD-SYMBOLS <temp2> LIKE LINE OF lt_part.
-      DATA temp3 LIKE sy-tabix.
-      DATA temp13 LIKE sy-subrc.
+      FIELD-SYMBOLS <temp3> LIKE LINE OF lt_part.
+      DATA temp4 LIKE sy-tabix.
+      DATA temp27 LIKE sy-subrc.
       DATA lv_holder LIKE lv_attr.
       DATA lv_rest TYPE i.
       DATA lv_part LIKE LINE OF lt_part.
@@ -516,22 +698,22 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     IF mt_edit IS INITIAL OR mv_model IS INITIAL.
       RETURN.
     ENDIF.
-    temp12 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
-    li_model = temp12.
+    temp26 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
+    li_model = temp26.
 
     LOOP AT mt_edit INTO lv_path.
       SPLIT substring( val = lv_path
                        off = 1 ) AT `/` INTO TABLE lt_part.
-      temp3 = sy-tabix.
-      READ TABLE lt_part INDEX 1 ASSIGNING <temp2>.
-      sy-tabix = temp3.
+      temp4 = sy-tabix.
+      READ TABLE lt_part INDEX 1 ASSIGNING <temp3>.
+      sy-tabix = temp4.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_attr = `/` && <temp2>.
+      lv_attr = `/` && <temp3>.
       READ TABLE lt_whole WITH KEY table_line = lv_attr TRANSPORTING NO FIELDS.
-      temp13 = sy-subrc.
-      IF temp13 = 0. "#EC CI_SORTSEQ
+      temp27 = sy-subrc.
+      IF temp27 = 0. "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
       " a table behind a data reference is the node <attr>/* (one `*` per
@@ -615,8 +797,8 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD roundtrip_nav.
     DATA lo_cont LIKE io_handler->mo_action->mo_app.
-    DATA temp14 TYPE REF TO lcl_store.
-      DATA temp15 TYPE REF TO z2ui5_if_app.
+    DATA temp28 TYPE REF TO lcl_store.
+      DATA temp29 TYPE REF TO z2ui5_if_app.
 
     CLEAR: mi_called, mi_left.
 
@@ -624,17 +806,17 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     " prepare_app_stack) and the app it reaches names that draft as its
     " previous app - a previous app saved in THIS roundtrip is the hop
     lo_cont = io_handler->mo_action->mo_app.
-    temp14 ?= mi_store.
+    temp28 ?= mi_store.
     IF lo_cont->ms_draft-id_prev_app IS INITIAL
-        OR temp14->check_written_since( id    = lo_cont->ms_draft-id_prev_app
+        OR temp28->check_written_since( id    = lo_cont->ms_draft-id_prev_app
                                                             count = iv_count ) = abap_false.
       RETURN.
     ENDIF.
 
     IF io_handler->mo_action->ms_actual-check_nav_back = abap_true.
       " what client->get_app_prev( ) answers on that roundtrip
-      temp15 ?= z2ui5_cl_ui5_app_cont=>db_load( lo_cont->ms_draft-id_prev_app )->mo_app.
-      mi_left = temp15.
+      temp29 ?= z2ui5_cl_ui5_app_cont=>db_load( lo_cont->ms_draft-id_prev_app )->mo_app.
+      mi_left = temp29.
     ELSE.
       mi_called = mi_app.
     ENDIF.
@@ -646,10 +828,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD response_read.
 
-    DATA temp16 TYPE REF TO z2ui5_if_ui5_ajs.
-    DATA li_json LIKE temp16.
-    temp16 ?= z2ui5_cl_ui5_ajs=>parse( iv_body ).
-    li_json = temp16.
+    DATA temp30 TYPE REF TO z2ui5_if_ui5_ajs.
+    DATA li_json LIKE temp30.
+    temp30 ?= z2ui5_cl_ui5_ajs=>parse( iv_body ).
+    li_json = temp30.
     mv_response = iv_body.
     mv_id = li_json->get_string( `/S_FRONT/ID` ).
 
@@ -670,18 +852,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
     " the frontend's order (View1): MAIN first - a new main view takes the
     " nested views with it, they live inside it - then the others
-    DATA temp17 TYPE string_table.
-    DATA lt_order LIKE temp17.
+    DATA temp31 TYPE string_table.
+    DATA lt_order LIKE temp31.
     DATA lv_slot LIKE LINE OF lt_order.
       DATA lv_path TYPE string.
-        DATA temp19 TYPE z2ui5_cl_ui5_test=>ty_s_slot.
-    CLEAR temp17.
-    INSERT z2ui5_if_client=>cs_view-main INTO TABLE temp17.
-    INSERT z2ui5_if_client=>cs_view-nested INTO TABLE temp17.
-    INSERT z2ui5_if_client=>cs_view-nested2 INTO TABLE temp17.
-    INSERT z2ui5_if_client=>cs_view-popup INTO TABLE temp17.
-    INSERT z2ui5_if_client=>cs_view-popover INTO TABLE temp17.
-    lt_order = temp17.
+        DATA temp33 TYPE z2ui5_cl_ui5_test=>ty_s_slot.
+    CLEAR temp31.
+    INSERT z2ui5_if_client=>cs_view-main INTO TABLE temp31.
+    INSERT z2ui5_if_client=>cs_view-nested INTO TABLE temp31.
+    INSERT z2ui5_if_client=>cs_view-nested2 INTO TABLE temp31.
+    INSERT z2ui5_if_client=>cs_view-popup INTO TABLE temp31.
+    INSERT z2ui5_if_client=>cs_view-popover INTO TABLE temp31.
+    lt_order = temp31.
     LOOP AT lt_order INTO lv_slot.
       lv_path = |/S_FRONT/VIEWS/{ lv_slot }|.
       IF ii_json->exists( lv_path ) = abap_false.
@@ -692,10 +874,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
         DELETE mt_slot WHERE slot = z2ui5_if_client=>cs_view-nested OR slot = z2ui5_if_client=>cs_view-nested2.
       ENDIF.
       IF ii_json->get_boolean( lv_path && `/DESTROY` ) = abap_false.
-        CLEAR temp19.
-        temp19-slot = lv_slot.
-        temp19-xml = ii_json->get_string( lv_path && `/XML` ).
-        INSERT temp19 INTO TABLE mt_slot.
+        CLEAR temp33.
+        temp33-slot = lv_slot.
+        temp33-xml = ii_json->get_string( lv_path && `/XML` ).
+        INSERT temp33 INTO TABLE mt_slot.
       ENDIF.
     ENDLOOP.
 
@@ -705,8 +887,8 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     DATA lv_index TYPE i.
     DATA lv_count TYPE i.
       DATA lv_entry TYPE string.
-      DATA temp20 TYPE ty_s_action.
-      DATA ls_action LIKE temp20.
+      DATA temp34 TYPE ty_s_action.
+      DATA ls_action LIKE temp34.
       DATA lv_arg TYPE i.
 
     CLEAR mt_action.
@@ -720,10 +902,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     WHILE lv_index < lv_count.
       lv_index = lv_index + 1.
       lv_entry = |/S_FRONT/ACTIONS/{ lv_index }|.
-      CLEAR temp20.
-      temp20-name = ii_json->get_string( lv_entry && `/1` ).
-      temp20-json = ii_json->slice( lv_entry )->stringify( ).
-      ls_action = temp20.
+      CLEAR temp34.
+      temp34-name = ii_json->get_string( lv_entry && `/1` ).
+      temp34-json = ii_json->slice( lv_entry )->stringify( ).
+      ls_action = temp34.
       lv_arg = 2.
       WHILE ii_json->exists( |{ lv_entry }/{ lv_arg }| ) = abap_true.
         INSERT node_text( ii_json = ii_json
@@ -737,10 +919,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD timer_read.
     DATA ls_action LIKE LINE OF mt_action.
-          DATA temp21 TYPE string.
-          DATA temp22 TYPE string.
-          DATA temp23 TYPE string.
-          DATA temp24 TYPE string.
+          DATA temp35 TYPE string.
+          DATA temp36 TYPE string.
+          DATA temp37 TYPE string.
+          DATA temp38 TYPE string.
           DATA temp1 TYPE xsdboolean.
 
     " one timer per app: a START_TIMER arms it (its fourth argument `X`
@@ -752,18 +934,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     LOOP AT mt_action INTO ls_action.
       CASE ls_action-name.
         WHEN z2ui5_if_client=>cs_event-start_timer.
-          CLEAR temp21.
-          READ TABLE ls_action-t_arg INTO temp22 INDEX 1.
+          CLEAR temp35.
+          READ TABLE ls_action-t_arg INTO temp36 INDEX 1.
           IF sy-subrc = 0.
-            temp21 = temp22.
+            temp35 = temp36.
           ENDIF.
-          mv_timer       = temp21.
-          CLEAR temp23.
-          READ TABLE ls_action-t_arg INTO temp24 INDEX 4.
+          mv_timer       = temp35.
+          CLEAR temp37.
+          READ TABLE ls_action-t_arg INTO temp38 INDEX 4.
           IF sy-subrc = 0.
-            temp23 = temp24.
+            temp37 = temp38.
           ENDIF.
-          temp1 = boolc( temp23 = abap_true ).
+          temp1 = boolc( temp37 = abap_true ).
           mv_timer_again = temp1.
         WHEN z2ui5_if_client=>cs_event-stop_timer.
           CLEAR: mv_timer, mv_timer_again.
@@ -788,17 +970,18 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
     " a segment of digits is a row of a table - from 0 in the model the
     " browser binds, from 1 in an ajson path
-    DATA lt_part TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_part TYPE temp2.
     DATA lv_part LIKE LINE OF lt_part.
-        DATA temp25 TYPE i.
+        DATA temp39 TYPE i.
     SPLIT iv_path AT `/` INTO TABLE lt_part.
     LOOP AT lt_part INTO lv_part.
       IF lv_part IS INITIAL.
         CONTINUE.
       ENDIF.
       IF lv_part CO `0123456789`.
-        temp25 = lv_part.
-        lv_part = |{ temp25 + 1 }|.
+        temp39 = lv_part.
+        lv_part = |{ temp39 + 1 }|.
       ENDIF.
       result = |{ result }/{ lv_part }|.
     ENDLOOP.
@@ -855,20 +1038,20 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD model.
-      DATA temp26 TYPE string.
-        DATA temp27 TYPE REF TO z2ui5_if_ui5_ajs.
-        DATA li_model LIKE temp27.
-        DATA temp28 TYPE string.
+      DATA temp40 TYPE string.
+        DATA temp41 TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA li_model LIKE temp41.
+        DATA temp42 TYPE string.
         DATA lv_path TYPE string.
         DATA x TYPE REF TO cx_root.
 
     IF path IS INITIAL.
       IF mv_model IS INITIAL.
-        temp26 = `{}`.
+        temp40 = `{}`.
       ELSE.
-        temp26 = mv_model.
+        temp40 = mv_model.
       ENDIF.
-      result = temp26.
+      result = temp40.
       RETURN.
     ENDIF.
     IF mv_model IS INITIAL.
@@ -876,10 +1059,10 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        temp27 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
-        li_model = temp27.
-        temp28 = path.
-        lv_path = path_to_json( temp28 ).
+        temp41 ?= z2ui5_cl_ui5_ajs=>parse( mv_model ).
+        li_model = temp41.
+        temp42 = path.
+        lv_path = path_to_json( temp42 ).
         IF li_model->exists( lv_path ) = abap_true.
           result = node_text( ii_json = li_model
                               iv_path = lv_path ).
@@ -905,27 +1088,27 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     DATA ls_action LIKE LINE OF mt_action.
       DATA lt_arg LIKE ls_action-t_arg.
       DATA lv_name LIKE ls_action-name.
-        DATA temp29 TYPE z2ui5_cl_ui5_test=>ty_s_action-name.
-        DATA temp30 TYPE string.
-      DATA temp31 TYPE ty_s_message.
-      DATA temp4 TYPE z2ui5_cl_ui5_test=>ty_s_message-type.
-      DATA temp5 TYPE string.
-      DATA temp6 TYPE z2ui5_cl_ui5_test=>ty_s_message-text.
-      DATA temp7 TYPE string.
-      DATA ls_message LIKE temp31.
-      DATA temp32 TYPE string.
-      DATA temp33 TYPE string.
-      DATA lv_opt LIKE temp32.
+        DATA temp43 TYPE z2ui5_cl_ui5_test=>ty_s_action-name.
+        DATA temp44 TYPE string.
+      DATA temp45 TYPE ty_s_message.
+      DATA temp5 TYPE z2ui5_cl_ui5_test=>ty_s_message-type.
+      DATA temp6 TYPE string.
+      DATA temp7 TYPE z2ui5_cl_ui5_test=>ty_s_message-text.
+      DATA temp8 TYPE string.
+      DATA ls_message LIKE temp45.
+      DATA temp46 TYPE string.
+      DATA temp47 TYPE string.
+      DATA lv_opt LIKE temp46.
     LOOP AT mt_action INTO ls_action.
       lt_arg = ls_action-t_arg.
       lv_name = ls_action-name.
       IF lv_name = z2ui5_if_client=>cs_event-control_global.
-        CLEAR temp29.
-        READ TABLE lt_arg INTO temp30 INDEX 1.
+        CLEAR temp43.
+        READ TABLE lt_arg INTO temp44 INDEX 1.
         IF sy-subrc = 0.
-          temp29 = temp30.
+          temp43 = temp44.
         ENDIF.
-        lv_name = temp29.
+        lv_name = temp43.
         DELETE lt_arg INDEX 1.
       ENDIF.
       IF lv_name <> z2ui5_if_ui5_types=>cs_global_target-message_toast
@@ -933,29 +1116,29 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      CLEAR temp31.
-      CLEAR temp4.
-      READ TABLE lt_arg INTO temp5 INDEX 1.
+      CLEAR temp45.
+      CLEAR temp5.
+      READ TABLE lt_arg INTO temp6 INDEX 1.
       IF sy-subrc = 0.
-        temp4 = temp5.
+        temp5 = temp6.
       ENDIF.
-      temp31-type = temp4.
-      CLEAR temp6.
-      READ TABLE lt_arg INTO temp7 INDEX 2.
+      temp45-type = temp5.
+      CLEAR temp7.
+      READ TABLE lt_arg INTO temp8 INDEX 2.
       IF sy-subrc = 0.
-        temp6 = temp7.
+        temp7 = temp8.
       ENDIF.
-      temp31-text = temp6.
-      ls_message = temp31.
+      temp45-text = temp7.
+      ls_message = temp45.
       IF lv_name = z2ui5_if_ui5_types=>cs_global_target-message_toast.
         ls_message-type = `toast`.
       ENDIF.
-      CLEAR temp32.
-      READ TABLE lt_arg INTO temp33 INDEX 3.
+      CLEAR temp46.
+      READ TABLE lt_arg INTO temp47 INDEX 3.
       IF sy-subrc = 0.
-        temp32 = temp33.
+        temp46 = temp47.
       ENDIF.
-      lv_opt = temp32.
+      lv_opt = temp46.
       IF lv_opt IS NOT INITIAL AND lv_opt(1) = `{`.
         TRY.
             ls_message-title = z2ui5_cl_ui5_ajs=>parse( lv_opt )->z2ui5_if_ui5_ajs~get_string( `/title` ).
@@ -988,6 +1171,542 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   METHOD response.
 
     result = mv_response.
+
+  ENDMETHOD.
+
+  METHOD check_view.
+
+    DATA ls_slot LIKE LINE OF mt_slot.
+      DATA lt_found TYPE string_table.
+      DATA lv_found LIKE LINE OF lt_found.
+        DATA temp48 LIKE LINE OF result.
+    DATA lv_timers TYPE i.
+      DATA temp49 LIKE LINE OF result.
+    LOOP AT mt_slot INTO ls_slot.
+      lt_found = check_xml( xml         = ls_slot-xml
+                                  check_items = check_items ).
+      LOOP AT lt_found INTO lv_found.
+        temp48 = |{ ls_slot-slot }: { lv_found }|.
+        INSERT temp48 INTO TABLE result.
+      ENDLOOP.
+    ENDLOOP.
+
+    " the browser runs one timer per app: a second START_TIMER of the same
+    " response replaces the first, so one of them never fires
+    lv_timers = 0.
+    LOOP AT mt_action TRANSPORTING NO FIELDS WHERE name = z2ui5_if_client=>cs_event-start_timer. "#EC CI_SORTSEQ
+      lv_timers = lv_timers + 1.
+    ENDLOOP.
+    IF lv_timers > 1.
+      temp49 = |V4 { lv_timers } START_TIMER in the follow-up actions of one roundtrip|.
+      INSERT temp49 INTO TABLE result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_xml.
+
+    DATA lt_node TYPE ty_t_view_node.
+    DATA lt_found TYPE string_table.
+        DATA x TYPE REF TO z2ui5_cx_ui5_util_error.
+        DATA temp50 LIKE LINE OF result.
+    DATA ls_node LIKE LINE OF lt_node.
+
+    IF xml IS INITIAL.
+      RETURN.
+    ENDIF.
+    TRY.
+        lt_node = parse_xml( xml ).
+      CATCH z2ui5_cx_ui5_util_error INTO x.
+        temp50 = |V1 the XML is not well-formed: { x->get_text( ) }|.
+        INSERT temp50 INTO TABLE result.
+        RETURN.
+    ENDTRY.
+
+    LOOP AT lt_node INTO ls_node.
+      lt_found = view_check_enum( ls_node ).
+      INSERT LINES OF lt_found INTO TABLE result.
+      lt_found = view_check_handler( ls_node ).
+      INSERT LINES OF lt_found INTO TABLE result.
+      IF check_items = abap_true AND ls_node-in_item = abap_true.
+        lt_found = view_check_item( ls_node ).
+        INSERT LINES OF lt_found INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD parse_xml.
+
+    " sXML, not iXML: the reader the framework already parses its JSON with
+    " (z2ui5_cl_ui5_ajs) - released on ABAP Cloud and there on 7.02. The
+    " stack of the open elements names every element's parent
+    TYPES temp3 TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+DATA lt_open TYPE temp3.
+    DATA lv_parent TYPE i.
+    DATA lv_index TYPE i.
+    DATA lv_in_item TYPE abap_bool.
+    FIELD-SYMBOLS <ls_parent> TYPE ty_s_view_node.
+        DATA temp51 TYPE string.
+        DATA li_reader TYPE REF TO if_sxml_reader.
+          DATA li_node TYPE REF TO if_sxml_node.
+            FIELD-SYMBOLS <temp52> LIKE LINE OF lt_open.
+            DATA temp53 LIKE sy-tabix.
+            DATA temp2 TYPE xsdboolean.
+          DATA temp54 TYPE REF TO if_sxml_open_element.
+          DATA ls_node TYPE z2ui5_cl_ui5_test=>ty_s_view_node.
+        DATA x TYPE REF TO cx_root.
+
+    TRY.
+        temp51 = xml.
+        li_reader = cl_sxml_string_reader=>create( z2ui5_cl_ui5_util_context=>conv_get_xstring_by_string( temp51 ) ).
+        DO.
+          li_node = li_reader->read_next_node( ).
+          IF li_node IS NOT BOUND.
+            EXIT.
+          ENDIF.
+          IF li_node->type = if_sxml_node=>co_nt_element_close.
+            DELETE lt_open INDEX lines( lt_open ).
+            CONTINUE.
+          ELSEIF li_node->type <> if_sxml_node=>co_nt_element_open.
+            CONTINUE.
+          ENDIF.
+          CLEAR: lv_parent, lv_in_item.
+          IF lt_open IS NOT INITIAL.
+            temp53 = sy-tabix.
+            READ TABLE lt_open INDEX lines( lt_open ) ASSIGNING <temp52>.
+            sy-tabix = temp53.
+            IF sy-subrc <> 0.
+              ASSERT 1 = 0.
+            ENDIF.
+            lv_parent = <temp52>.
+            READ TABLE result INDEX lv_parent ASSIGNING <ls_parent>.
+            " the children of a template aggregation are cloned per row
+            temp2 = boolc( <ls_parent>-in_item = abap_true OR <ls_parent>-name = `template` OR <ls_parent>-name = `rowSettingsTemplate` ).
+            lv_in_item = temp2.
+          ENDIF.
+          temp54 ?= li_node.
+          ls_node = view_open_node( ii_open = temp54
+                                          parent  = lv_parent
+                                          in_item = lv_in_item ).
+          INSERT ls_node INTO TABLE result.
+          lv_index = lines( result ).
+          INSERT lv_index INTO TABLE lt_open.
+        ENDDO.
+      CATCH cx_root INTO x.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING val = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD view_open_node.
+    DATA temp3 TYPE xsdboolean.
+    DATA lt_attr TYPE if_sxml_attribute=>attributes.
+    DATA li_attr LIKE LINE OF lt_attr.
+      DATA temp55 TYPE ty_s_view_attr.
+      DATA ls_attr LIKE temp55.
+
+    result-name    = ii_open->qname-name.
+    result-prefix  = ii_open->prefix.
+    result-parent  = parent.
+    " a ColumnListItem is the row template of a sap.m.Table or List
+    temp3 = boolc( in_item = abap_true OR result-name = `ColumnListItem` ).
+    result-in_item = temp3.
+
+    lt_attr = ii_open->get_attributes( ).
+    LOOP AT lt_attr INTO li_attr.
+      IF li_attr->qname-name = `xmlns` OR li_attr->prefix = `xmlns`.
+        CONTINUE.
+      ENDIF.
+      CLEAR temp55.
+      temp55-name = li_attr->qname-name.
+      temp55-value = li_attr->get_value( ).
+      ls_attr = temp55.
+      INSERT ls_attr INTO TABLE result-t_attr.
+      IF ls_attr-name = `id` AND li_attr->prefix IS INITIAL.
+        result-id = ls_attr-value.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_attr.
+
+    DATA ls_attr LIKE LINE OF node-t_attr.
+    LOOP AT node-t_attr INTO ls_attr WHERE name = attr. "#EC CI_SORTSEQ
+      result = ls_attr-value.
+      RETURN.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_where.
+
+    result = node-name.
+    IF node-id IS NOT INITIAL.
+      result = |{ result }#{ node-id }|.
+    ENDIF.
+    result = |{ result }.{ attr }|.
+
+  ENDMETHOD.
+
+  METHOD view_is_handler.
+
+    DATA temp56 TYPE string.
+    DATA lv_value TYPE string.
+    DATA temp4 TYPE xsdboolean.
+    temp56 = value.
+    lv_value = condense( temp56 ).
+    temp4 = boolc( find( val = c_view_handler sub = | { name } | ) >= 0 OR lv_value CP `.eB(*` OR lv_value CP `.eBP(*` OR lv_value CP `.eF(*` ).
+    result = temp4.
+
+  ENDMETHOD.
+
+  METHOD view_check_enum.
+
+    DATA ls_attr LIKE LINE OF node-t_attr.
+      DATA lv_where TYPE string.
+        DATA temp57 LIKE LINE OF result.
+        DATA temp58 LIKE LINE OF result.
+        DATA temp59 LIKE LINE OF result.
+    LOOP AT node-t_attr INTO ls_attr.
+      " state of a sap.m.Switch is a boolean, not the enum ValueState
+      IF find( val = c_view_enum
+               sub = | { ls_attr-name } | ) < 0
+          OR ( node-name = `Switch` AND ls_attr-name = `state` ).
+        CONTINUE.
+      ENDIF.
+      lv_where = view_where( node = node
+                                   attr = ls_attr-name ).
+      IF ls_attr-value IS INITIAL.
+        temp57 = |V2 { lv_where } is empty|.
+        INSERT temp57 INTO TABLE result.
+      ELSEIF ls_attr-value(1) <> `{`.
+        CONTINUE.
+      ELSEIF strlen( ls_attr-value ) < 2 OR ls_attr-value+1(1) <> `=`.
+        temp58 = |V2 { lv_where } = "{ ls_attr-value }": a plain binding renders an initial value as an empty string|.
+        INSERT temp58
+               INTO TABLE result.
+      ELSEIF view_last_literal( ls_attr-value ) IS INITIAL.
+        temp59 = |V2 { lv_where } = "{ ls_attr-value }": the expression does not end with a quoted fallback value|.
+        INSERT temp59
+               INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_check_handler.
+
+    DATA lt_found TYPE string_table.
+
+    DATA ls_attr LIKE LINE OF node-t_attr.
+      DATA lv_where TYPE string.
+        DATA temp60 LIKE LINE OF result.
+      DATA lt_part TYPE string_table.
+      DATA lv_part LIKE LINE OF lt_part.
+          DATA temp61 TYPE string_table.
+          DATA temp9 LIKE LINE OF temp61.
+    LOOP AT node-t_attr INTO ls_attr.
+      lv_where = view_where( node = node
+                                   attr = ls_attr-name ).
+      IF node-name = `HTML` AND ls_attr-name = `content` AND ls_attr-value CS `<script`.
+        temp60 = |V10 { lv_where } contains a script element|.
+        INSERT temp60 INTO TABLE result.
+      ENDIF.
+      IF ls_attr-value IS INITIAL OR view_is_handler( name  = ls_attr-name
+                                                      value = ls_attr-value ) = abap_false.
+        CONTINUE.
+      ENDIF.
+      lt_part = view_split( val = ls_attr-value
+                                  sep = `;` ).
+      LOOP AT lt_part INTO lv_part WHERE table_line IS NOT INITIAL. "#EC CI_SORTSEQ
+        IF lv_part CP `.eB(*` OR lv_part CP `.eBP(*`.
+          lt_found = view_check_backend( part  = lv_part
+                                         where = lv_where ).
+        ELSEIF lv_part CP `.eF(*`.
+          lt_found = view_check_frontend( part  = lv_part
+                                          where = lv_where ).
+        ELSE.
+          CLEAR temp61.
+          temp9 = |V10 { lv_where }: "{ lv_part }" is no framework wire (raw JavaScript)|.
+          INSERT temp9 INTO TABLE temp61.
+          lt_found = temp61.
+        ENDIF.
+        INSERT LINES OF lt_found INTO TABLE result.
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_check_backend.
+
+    " .eB(['EVENT'], arg, ...) and .eBP($event, condition, ['EVENT'], arg,
+    " ...): the event array, then the arguments up to the last bracket
+    DATA lv_name TYPE string.
+    DATA lv_open TYPE i.
+    DATA lv_close TYPE i.
+    DATA lv_end TYPE i.
+      DATA temp63 LIKE LINE OF result.
+    DATA lt_name TYPE string_table.
+      FIELD-SYMBOLS <temp64> LIKE LINE OF lt_name.
+      DATA temp65 LIKE sy-tabix.
+      DATA temp66 LIKE LINE OF result.
+    DATA lt_arg TYPE string_table.
+    DATA lv_arg LIKE LINE OF lt_arg.
+        DATA temp67 LIKE LINE OF result.
+    lv_open = find( val = part
+                          sub = `[` ).
+    lv_close = -1.
+    IF lv_open >= 0.
+      lv_close = find( val = part
+                       sub = `]`
+                       off = lv_open ).
+    ENDIF.
+    lv_end = find( val = part
+                         sub = `)`
+                         occ = -1 ).
+    IF lv_close < 0 OR lv_end < lv_close.
+      temp63 = |V3 { where }: no event array in "{ part }"|.
+      INSERT temp63 INTO TABLE result.
+      RETURN.
+    ENDIF.
+
+    lt_name = view_split( val = substring( val = part
+                                                 off = lv_open + 1
+                                                 len = lv_close - lv_open - 1 )
+                                sep = `,` ).
+    IF lt_name IS NOT INITIAL.
+      temp65 = sy-tabix.
+      READ TABLE lt_name INDEX 1 ASSIGNING <temp64>.
+      sy-tabix = temp65.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      lv_name = <temp64>.
+    ENDIF.
+    IF strlen( lv_name ) < 3 OR lv_name(1) <> `'`.
+      temp66 = |V3 { where }: the event has no name in "{ part }"|.
+      INSERT temp66 INTO TABLE result.
+    ENDIF.
+
+    lt_arg = view_split( val = substring( val = part
+                                                off = lv_close + 1
+                                                len = lv_end - lv_close - 1 )
+                               sep = `,` ).
+    LOOP AT lt_arg INTO lv_arg WHERE table_line IS NOT INITIAL. "#EC CI_SORTSEQ
+      IF view_arg_simple( lv_arg ) = abap_false.
+        temp67 = |V3 { where }: the argument "{ lv_arg }" is not simple|.
+        INSERT temp67 INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_check_frontend.
+
+    " .eF('ACTION', ...) - the action is a name the framework knows
+    " (z2ui5_if_client=>cs_event), never code
+    DATA lv_name TYPE string.
+    DATA lv_first TYPE i.
+    DATA lv_second TYPE i.
+      DATA temp68 LIKE LINE OF result.
+    lv_first = find( val = part
+                           sub = `'` ).
+    lv_second = -1.
+    IF lv_first >= 0.
+      lv_second = find( val = part
+                        sub = `'`
+                        off = lv_first + 1 ).
+    ENDIF.
+    IF lv_first + 1 < lv_second.
+      lv_name = substring( val = part
+                           off = lv_first + 1
+                           len = lv_second - lv_first - 1 ).
+    ENDIF.
+    IF lv_name IS INITIAL OR lv_name CN `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_`.
+      temp68 = |V10 { where }: "{ part }" names no framework action|.
+      INSERT temp68 INTO TABLE result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD view_check_item.
+      DATA temp69 LIKE LINE OF result.
+    DATA ls_attr LIKE LINE OF node-t_attr.
+        DATA temp70 LIKE LINE OF result.
+
+    " a control in a row template exists once per row: an input there is
+    " a table the user edits, which the rule asks to keep out of the rows
+    IF find( val = c_view_input
+             sub = | { node-name } | ) >= 0
+        AND NOT ( node-name = `CheckBox` AND view_attr( node = node
+                                                       attr  = `displayOnly` ) = `true` )
+        AND NOT ( node-name = `Link` AND view_attr( node = node
+                                                   attr  = `href` ) IS NOT INITIAL ).
+      temp69 = |V11 { node-name }: an interactive control in a row template|.
+      INSERT temp69 INTO TABLE result.
+    ENDIF.
+
+    LOOP AT node-t_attr INTO ls_attr WHERE value IS NOT INITIAL. "#EC CI_SORTSEQ
+      IF view_is_handler( name  = ls_attr-name
+                          value = ls_attr-value ) = abap_true.
+        temp70 = |V11 { view_where( node = node
+attr = ls_attr-name ) }: an event handler in a row template|.
+        INSERT temp70 INTO TABLE result.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_last_literal.
+
+    " the closing brackets of a chain are skipped: {= a ? 'X' : (b ? 'Y' : 'Z') }
+    DATA temp71 TYPE string.
+    DATA lv_text TYPE string.
+    DATA lv_len TYPE i.
+    DATA lv_start TYPE i.
+    temp71 = val.
+    lv_text = shift_right( val = temp71
+                                 sub = ` ` ).
+    lv_len = strlen( lv_text ).
+    IF lv_len < 5 OR substring( val = lv_text
+                                off = lv_len - 1
+                                len = 1 ) <> `}`.
+      RETURN.
+    ENDIF.
+    lv_text = shift_right( val = substring( val = lv_text
+                                            len = lv_len - 1 )
+                           sub = ` ` ).
+    lv_len = strlen( lv_text ).
+    WHILE lv_len > 0 AND substring( val = lv_text
+                                    off = lv_len - 1
+                                    len = 1 ) = `)`.
+      lv_text = shift_right( val = substring( val = lv_text
+                                              len = lv_len - 1 )
+                             sub = ` ` ).
+      lv_len = strlen( lv_text ).
+    ENDWHILE.
+    IF lv_len < 3 OR substring( val = lv_text
+                                off = lv_len - 1
+                                len = 1 ) <> `'`.
+      RETURN.
+    ENDIF.
+    lv_start = find( val = lv_text
+                           sub = `'`
+                           occ = -2 ).
+    IF lv_start < 0 OR lv_len - 2 <= lv_start.
+      RETURN.
+    ENDIF.
+    result = substring( val = lv_text
+                        off = lv_start + 1
+                        len = lv_len - lv_start - 2 ).
+
+  ENDMETHOD.
+
+  METHOD view_arg_simple.
+
+    " a literal, ${PATH}, or a $event / $source / $parameters path down to
+    " the value - what the frontend resolves through a binding, not code
+    CONSTANTS lc_ctx_path TYPE string VALUE `.getBindingContext().getPath()`.
+    DATA temp72 TYPE string.
+    DATA lv_arg TYPE string.
+    DATA lv_len TYPE i.
+      DATA temp5 TYPE xsdboolean.
+      DATA lv_head TYPE string.
+      DATA temp6 TYPE xsdboolean.
+    DATA lv_inner TYPE string.
+    temp72 = val.
+    lv_arg = condense( temp72 ).
+    lv_len = strlen( lv_arg ).
+    IF lv_len = 0 OR lv_arg CO `0123456789` OR lv_arg = `true` OR lv_arg = `false`.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+    IF lv_arg(1) = `'`.
+      temp5 = boolc( lv_len >= 2 AND substring( val = lv_arg off = lv_len - 1 len = 1 ) = `'` ).
+      result = temp5.
+      RETURN.
+    ENDIF.
+    " the path of the row a drop or a selection names:
+    " ${$parameters>/draggedControl}.getBindingContext().getPath()
+    IF strlen( lc_ctx_path ) < lv_len AND lv_arg CP |*{ lc_ctx_path }|.
+      lv_head = substring( val = lv_arg
+                                 len = lv_len - strlen( lc_ctx_path ) ).
+      temp6 = boolc( lv_head CP `${$parameters>/*}` AND view_arg_simple( lv_head ) = abap_true ).
+      result = temp6.
+      RETURN.
+    ENDIF.
+    IF lv_len < 4 OR lv_arg(2) <> `${` OR substring( val  = lv_arg
+                                                      off = lv_len - 1
+                                                      len = 1 ) <> `}`.
+      RETURN.
+    ENDIF.
+    lv_inner = substring( val = lv_arg
+                                off = 2
+                                len = lv_len - 3 ).
+    IF lv_inner IS INITIAL OR lv_inner CA ` ?:=()+!&|<'"{}`.
+      RETURN.
+    ENDIF.
+    IF lv_inner(1) = `$` AND ( find( val = lv_inner
+                                     sub = `>/` ) < 0
+                            OR ( ( lv_inner CS `rowContext` OR lv_inner CS `rowBindingContext` )
+                                 AND lv_inner NP `*/sPath` ) ).
+      RETURN.
+    ENDIF.
+    result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD view_split.
+
+    DATA lv_quote TYPE string.
+    DATA lv_depth TYPE i.
+    DATA lv_from TYPE i.
+    DATA lv_part TYPE string.
+    DATA temp73 TYPE string.
+    DATA lv_text LIKE temp73.
+    DATA lv_len TYPE i.
+    DATA lv_pos TYPE i.
+      DATA lv_char TYPE string.
+    temp73 = val.
+    lv_text = temp73.
+    lv_len = strlen( lv_text ).
+    lv_pos = 0.
+
+    WHILE lv_pos < lv_len.
+      lv_char = substring( val = lv_text
+                                 off = lv_pos
+                                 len = 1 ).
+      IF lv_quote IS NOT INITIAL.
+        CASE lv_char.
+          WHEN `\`.
+            lv_pos = lv_pos + 1.
+          WHEN lv_quote.
+            CLEAR lv_quote.
+        ENDCASE.
+      ELSEIF lv_char = `'` OR lv_char = `"`.
+        lv_quote = lv_char.
+      ELSEIF lv_char = `(` OR lv_char = `[` OR lv_char = `{`.
+        lv_depth = lv_depth + 1.
+      ELSEIF lv_char = `)` OR lv_char = `]` OR lv_char = `}`.
+        lv_depth = lv_depth - 1.
+      ELSEIF lv_char = sep AND lv_depth = 0.
+        lv_part = condense( substring( val = lv_text
+                                       off = lv_from
+                                       len = lv_pos - lv_from ) ).
+        INSERT lv_part INTO TABLE result.
+        lv_from = lv_pos + 1.
+      ENDIF.
+      lv_pos = lv_pos + 1.
+    ENDWHILE.
+    IF lv_from > lv_len.
+      lv_from = lv_len.
+    ENDIF.
+    lv_part = condense( substring( val = lv_text
+                                   off = lv_from ) ).
+    INSERT lv_part INTO TABLE result.
 
   ENDMETHOD.
 

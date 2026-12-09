@@ -33,8 +33,8 @@ CLASS lcl_store IMPLEMENTATION.
 
   METHOD check_written_since.
 
-    DATA temp1 LIKE LINE OF mt_db.
-    DATA lr_db LIKE REF TO temp1.
+    DATA temp15 LIKE LINE OF mt_db.
+    DATA lr_db LIKE REF TO temp15.
     LOOP AT mt_db REFERENCE INTO lr_db FROM count + 1.
       IF lr_db->id = id.
         result = abap_true.
@@ -57,25 +57,25 @@ CLASS lcl_store IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD z2ui5_if_ui5_draft_store~create.
-    DATA temp2 TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
-    DATA ls_db LIKE temp2.
-    DATA temp3 LIKE LINE OF mt_db.
-    DATA lr_db LIKE REF TO temp3.
+    DATA temp16 TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
+    DATA ls_db LIKE temp16.
+    DATA temp17 LIKE LINE OF mt_db.
+    DATA lr_db LIKE REF TO temp17.
 
     IF draft-id IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING val = `Internal error - cannot persist a draft without an id`.
     ENDIF.
 
-    CLEAR temp2.
-    temp2-id = draft-id.
-    temp2-id_prev = draft-id_prev.
-    temp2-id_prev_app = draft-id_prev_app.
-    temp2-id_prev_app_stack = draft-id_prev_app_stack.
-    temp2-uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
-    temp2-timestampl = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
-    temp2-data = model_xml.
-    ls_db = temp2.
+    CLEAR temp16.
+    temp16-id = draft-id.
+    temp16-id_prev = draft-id_prev.
+    temp16-id_prev_app = draft-id_prev_app.
+    temp16-id_prev_app_stack = draft-id_prev_app_stack.
+    temp16-uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
+    temp16-timestampl = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
+    temp16-data = model_xml.
+    ls_db = temp16.
 
     LOOP AT mt_db REFERENCE INTO lr_db WHERE id = draft-id. "#EC CI_SORTSEQ
       lr_db->* = ls_db.
@@ -87,8 +87,8 @@ CLASS lcl_store IMPLEMENTATION.
 
   METHOD z2ui5_if_ui5_draft_store~read_draft.
 
-    DATA temp4 LIKE LINE OF mt_db.
-    DATA lr_db LIKE REF TO temp4.
+    DATA temp18 LIKE LINE OF mt_db.
+    DATA lr_db LIKE REF TO temp18.
     LOOP AT mt_db REFERENCE INTO lr_db WHERE id = id. "#EC CI_SORTSEQ
       result = lr_db->*.
       RETURN.
