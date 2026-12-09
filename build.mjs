@@ -674,6 +674,39 @@ export function readNotices(variant, root = here) {
   return COMPONENTS.map((c) => ({ id: c.id, repository: c.repository, folder: c.folder, license: text(c, NOTICES[0]), thirdParty: text(c, NOTICES[1]) }));
 }
 
+// step 1 of a branch README's install: where the pull goes. A customer name
+// needs a package only; a namespace has to exist in the system first. Its
+// owner holds the developer license; anyone else enters the namespace as
+// recipient (role C) with the repair license - published in deliveries.json
+// (namespaces) by an owner who wants that, never the developer license
+export function installNamespace(N, variant, namespaces = {}) {
+  if (N.kind !== "namespace") return "1. Create a package to pull into.\n";
+  const reg = namespaces[N.input];
+  if (reg?.developerLicense !== undefined) throw new Error(`deliveries.json: ${N.label} - no developer license here, it stays with the owner`);
+  if (!reg) {
+    return `1. The namespace \`${N.label}\` has to exist in the system (SE03, changeable, with a developer license) and a package of that namespace to pull into.\n`;
+  }
+  if (!/^\d{20}$/.test(reg.repairLicense ?? "")) throw new Error(`deliveries.json: ${N.label} - repairLicense is no 20-digit key`);
+  const where = variant === "cloud"
+    ? "in the app Maintain Namespaces"
+    : "in SE03, Namespaces (or SM30, view V_TRNSPACE)";
+  const change = variant === "cloud"
+    ? ""
+    : `\n   Then set \`${N.label}\` to modifiable in SE03, System Change Option.`;
+  return `1. Create the namespace \`${N.label}\` ${where}, as recipient:
+
+   | Field | Value |
+   |---|---|
+   | Namespace | \`${N.label}\` |
+   | Role | \`C\` (recipient) |
+   | Repair license | \`${reg.repairLicense}\` |
+   | Short text | ${reg.text} |
+   | Owner | ${reg.owner} |
+${change}
+   Create a package of that namespace to pull into (\`${N.label}MAIN\`, say).
+`;
+}
+
 function assemble(N, variant, out, src, checkout) {
   console.log(`\n== assemble ${out}`);
   rmSync(out, { recursive: true, force: true });
@@ -696,9 +729,8 @@ function assemble(N, variant, out, src, checkout) {
   const raw = `https://raw.githubusercontent.com/${REPOSITORY}/${encodeURIComponent(branch)}/.badges/abaplint.json`;
   const badgeUrl = `https://img.shields.io/endpoint?url=${encodeURIComponent(raw)}`;
   const system = VARIANTS[variant];
-  const namespace = N.kind === "namespace"
-    ? `1. The namespace \`${N.label}\` has to exist in the system (SE03, changeable, with a developer license) and a package of that namespace to pull into.\n`
-    : "1. Create a package to pull into.\n";
+  const deliveries = JSON.parse(readFileSync(join(here, "deliveries.json"), "utf8"));
+  const namespace = installNamespace(N, variant, deliveries.namespaces);
   const pull = `2. abapGit: New Online, this repository, branch \`${branch}\`, that package, Pull. The packages are named \`<package>_01\` .. \`<package>_${COMPONENTS.at(-1).folder}\` and below - abapGit's PREFIX folder logic.\n`;
   // the downported sources come without the BSP: the handler's node is the installation
   const nodes = N.nodes.slice(0, 1);
@@ -712,7 +744,10 @@ original installation; for a tile, create an IAM app for the HTTP service
 `
     : `3. SICF: activate ${nodes.join(", ")}${N.namespaceNodes ? ` (below the namespace nodes ${N.namespaceNodes.slice(0, nodes.length).join(", ")}, which the pull creates)` : ""}.
 4. Open \`${N.endpoint}\`.
-`;
+${N.bare === OLD ? `
+Not next to the original abap2UI5: the namespace node \`${N.namespaceNodes[0]}\` is the
+ICF node the original serves its handler from. Install one or the other in a system.
+` : ""}`;
   const service = variant === "cloud"
     ? `HTTP service \`${N.service}\`, handler \`${N.prefix}cl_ui5_icf_handler\``
     : `ICF node \`${N.endpoint}\`, handler \`${N.prefix}cl_ui5_icf_handler\``;
