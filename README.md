@@ -7,6 +7,13 @@
 | `/KRO/` | `/kro/cl_ui5_` | [`#kro#-standard`](https://github.com/abap2UI5/distributions/tree/%23kro%23-standard) | [`#kro#-cloud`](https://github.com/abap2UI5/distributions/tree/%23kro%23-cloud) |
 | `/CA2UI5/` | `/ca2ui5/cl_ui5_` | [`#ca2ui5#-standard`](https://github.com/abap2UI5/distributions/tree/%23ca2ui5%23-standard) | [`#ca2ui5#-cloud`](https://github.com/abap2UI5/distributions/tree/%23ca2ui5%23-cloud) |
 
+**Pull a delivery branch, never `main`.** abapGit offers `main` by default, but
+it holds the original sources under their `z2ui5_*` names, `src/standard` and
+`src/cloud` side by side - in a system with abap2UI5 every object of it
+"already exists outside of the package hierarchy". Choose the branch in the
+table above in abapGit's New Online. The package to pull into has at most 21
+characters: the deepest package below it appends `_01_00_01`.
+
 **Not listed here? Want a distribution of your own?** Add your name to
 [`deliveries.json`](deliveries.json) and send a pull request - or fork this
 repository and run it yourself.
