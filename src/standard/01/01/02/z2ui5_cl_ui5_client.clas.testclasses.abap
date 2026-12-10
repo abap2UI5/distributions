@@ -1788,6 +1788,7 @@ GET REFERENCE OF <temp106> INTO lr_attri.
     DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_cont_db TYPE REF TO z2ui5_cl_ui5_app_cont.
     DATA lo_app_db TYPE REF TO ltcl_test_app.
+    DATA lv_id TYPE string.
     DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     FIELD-SYMBOLS <temp109> TYPE z2ui5_if_ui5_types=>ty_s_attri.
 
@@ -1799,11 +1800,14 @@ GET REFERENCE OF <temp106> INTO lr_attri.
     li_client->_bind( val          = lo_app->mv_name
                       omit_initial = abap_true ).
 
-    lo_cont->ms_draft-id = `TEST_OMIT_INITIAL_DRAFT`.
+    " an id of this run: a fixed one is a row of whoever ran the test
+    " first, and the store refuses everybody else's save of it
+    lv_id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_cont->ms_draft-id = lv_id.
     lo_cont->db_save( ).
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
 
-    lo_cont_db = z2ui5_cl_ui5_app_cont=>db_load( `TEST_OMIT_INITIAL_DRAFT` ).
+    lo_cont_db = z2ui5_cl_ui5_app_cont=>db_load( lv_id ).
     lo_app_db ?= lo_cont_db->mo_app.
 
     cl_abap_unit_assert=>assert_equals( exp = `kept across the draft`

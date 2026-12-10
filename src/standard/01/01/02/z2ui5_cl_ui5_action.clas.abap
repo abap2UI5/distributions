@@ -401,7 +401,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_system_startup.
-    DATA temp41 TYPE REF TO z2ui5_if_app.
+    DATA temp44 TYPE REF TO z2ui5_if_app.
 
     CREATE OBJECT result EXPORTING VAL = mo_handler.
 
@@ -409,15 +409,15 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     result->ms_actual-check_on_navigated = abap_true.
     result->mo_app->mo_app               = z2ui5_cl_ui5_app_start=>factory( ).
 
-    temp41 ?= result->mo_app->mo_app.
-    temp41->id_draft = result->mo_app->ms_draft-id.
+    temp44 ?= result->mo_app->mo_app.
+    temp44->id_draft = result->mo_app->ms_draft-id.
 
   ENDMETHOD.
 
   METHOD messages_queued.
 
-    DATA temp42 LIKE LINE OF ms_next-s_action-t_custom.
-    DATA lr_action LIKE REF TO temp42.
+    DATA temp45 LIKE LINE OF ms_next-s_action-t_custom.
+    DATA lr_action LIKE REF TO temp45.
           DATA lv_name TYPE string.
     LOOP AT ms_next-s_action-t_custom REFERENCE INTO lr_action.
       TRY.
@@ -495,7 +495,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     DATA lv_minted LIKE abap_false.
           DATA temp4 TYPE xsdboolean.
     DATA temp5 TYPE xsdboolean.
-    DATA temp43 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
+    DATA temp46 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
     DATA ls_front LIKE LINE OF ms_next-t_action_front.
     DATA lo_frontend TYPE REF TO z2ui5_cl_ui5_frontend.
     temp2 = boolc( ms_next-check_timer_end = abap_true OR mo_app->ms_timer_sent IS NOT INITIAL ).
@@ -630,11 +630,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " view of its own (a popup-as-app). Its DISPLAYS do not: they describe
     " the screen being replaced. The called app's own displays still win
     " over a carried destroy through slot_reset( ).
-    CLEAR temp43.
+    CLEAR temp46.
     LOOP AT ms_next-t_action_front INTO ls_front WHERE method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
-      INSERT ls_front INTO TABLE temp43.
+      INSERT ls_front INTO TABLE temp46.
     ENDLOOP.
-    result->ms_next-t_action_front = temp43.
+    result->ms_next-t_action_front = temp46.
 
     " The two standalone slots (POPUP/POPOVER) die on every app switch - they
     " live OUTSIDE the MAIN control tree, so they do not fall with the page
