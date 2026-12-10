@@ -25,21 +25,21 @@ CLASS z2ui5_cl_cci_sample_45 DEFINITION
 
     " ONLY bound data here - PUBLIC attributes are serialized every roundtrip
     "! annual demand in pieces
-    DATA demand      TYPE i.
+    DATA annual_demand TYPE i.
     "! cost of one order in EUR
-    DATA order_cost  TYPE i.
+    DATA order_cost    TYPE i.
     "! cost of holding one piece for a year, in cents
-    DATA holding     TYPE i.
+    DATA holding       TYPE i.
     "! the service level in per cent: 90, 95, 98 or 99
-    DATA service     TYPE string.
+    DATA service       TYPE string.
     "! the formulas with the numbers put in
-    DATA tex_eoq     TYPE string.
-    DATA tex_safety  TYPE string.
-    DATA tex_reorder TYPE string.
-    DATA eoq_text    TYPE string.
-    DATA own         TYPE string.
-    DATA own_info    TYPE string.
-    DATA t_macro     TYPE z2ui5_cl_cci_formula=>ty_t_macro.
+    DATA tex_eoq       TYPE string.
+    DATA tex_safety    TYPE string.
+    DATA tex_reorder   TYPE string.
+    DATA eoq_text      TYPE string.
+    DATA own           TYPE string.
+    DATA own_info      TYPE string.
+    DATA t_macro       TYPE z2ui5_cl_cci_formula=>ty_t_macro.
 
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
@@ -76,10 +76,10 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     me->client = client.
 
     IF client->check_on_init( ) IS NOT INITIAL.
-      demand     = 12000.
-      order_cost = 85.
-      holding    = 420.
-      service    = `95`.
+      annual_demand = 12000.
+      order_cost    = 85.
+      holding       = 420.
+      service       = `95`.
       preset_set( `PRESET_MARGIN` ).
       CLEAR own_info.
       CLEAR temp1.
@@ -259,8 +259,8 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     ENDCASE.
     lv_z = temp5.
 
-    IF demand <= 0.
-      demand = 1.
+    IF annual_demand <= 0.
+      annual_demand = 1.
     ENDIF.
     IF order_cost <= 0.
       order_cost = 1.
@@ -270,7 +270,7 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     ENDIF.
 
     " EOQ = sqrt( 2 D S / H ), H in cents
-    temp6 = demand.
+    temp6 = annual_demand.
     lv_radicand = temp6 * 200 * order_cost / holding.
     temp7 = sqrt( lv_radicand ).
     lv_eoq = temp7.
@@ -286,10 +286,10 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     lv_safety = temp8.
 
     " reorder point = mean weekly demand * L + safety stock
-    lv_week = demand / 52.
+    lv_week = annual_demand / 52.
     lv_reorder = lv_week * lv_lead + lv_safety.
 
-    tex_eoq = |Q^* = \\sqrt\{\\frac\{2DS\}\{H\}\} = \\sqrt\{\\frac\{2 \\cdot { tex_number( demand ) }\\pcs \\cdot |
+    tex_eoq = |Q^* = \\sqrt\{\\frac\{2DS\}\{H\}\} = \\sqrt\{\\frac\{2 \\cdot { tex_number( annual_demand ) }\\pcs \\cdot |
            && |{ order_cost }\\EUR\}\{{ lv_h }\\EUR\}\} \\approx \\mathbf\{{ tex_number( lv_eoq ) }\}\\pcs|.
 
     tex_safety = |SS = z_\{{ service }\\%\} \\cdot \\sigma_d \\cdot \\sqrt\{L\} = { lv_z } \\cdot { lv_sigma }\\pcs |
@@ -298,8 +298,8 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
     tex_reorder = |s = \\bar\{d\} \\cdot L + SS = { tex_number( lv_week ) } \\cdot { lv_lead } + { tex_number( lv_safety ) } |
                && |= \\mathbf\{{ tex_number( lv_reorder ) }\}\\pcs|.
 
-    eoq_text = |Order { lv_eoq } pieces at a time - about { demand DIV nmax( val1 = lv_eoq
-                                                                              val2 = 1 ) } orders a year.|.
+    eoq_text = |Order { lv_eoq } pieces at a time - about { annual_demand DIV nmax( val1 = lv_eoq
+                                                                                    val2 = 1 ) } orders a year.|.
 
   ENDMETHOD.
 
@@ -357,7 +357,7 @@ CLASS z2ui5_cl_cci_sample_45 IMPLEMENTATION.
               v = `Annual demand D (pcs)` ).
     cell->tag( `StepInput`
         )->a( n = `value`
-              v = client->_bind( demand )
+              v = client->_bind( annual_demand )
         )->a( n = `min`
               v = `100`
         )->a( n = `step`
