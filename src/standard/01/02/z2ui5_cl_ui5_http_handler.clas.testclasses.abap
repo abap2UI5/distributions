@@ -493,7 +493,8 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_result-status_code ).
     " the page's preload registration and nothing of the page around it
-    temp10 = boolc( find( val = ls_result-body sub = `(function () {` ) = 0 ).
+    temp10 = boolc( find( val = ls_result-body
+sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp10 ).
     temp11 = boolc( ls_result-body CS `"z2ui5/Component.js": function()` ).
@@ -782,7 +783,8 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     " the frontend or of the embed module around it
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5f_preload=>get_cc( )
                                         act = ls_result-body ).
-    temp47 = boolc( find( val = ls_result-body sub = `sap.ui.require.preload({` ) = 0 ).
+    temp47 = boolc( find( val = ls_result-body
+sub = `sap.ui.require.preload({` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp47 ).
     temp48 = boolc( ls_result-body CS `"z2ui5/cc/Dirty.js": function()` ).
@@ -982,7 +984,8 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp71 ).
     temp72 = boolc( ls_result-body CS `"abap2ui5/page/view/Main.view.xml": '` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp72 ).
-    temp73 = boolc( ls_result-body CS `data-settings='{"id" : "z2ui5", "componentData" : {"checkLocal" : true, "bundle" : "` && z2ui5_cl_ui5f_preload=>build_hash && `"}}'` ).
+    temp73 = boolc( ls_result-body CS `data-settings='{"id" : "z2ui5", "componentData" : {"checkLocal" : true, "bundle" : "` &&
+z2ui5_cl_ui5f_preload=>build_hash && `"}}'` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp73 ).
     temp74 = boolc( ls_result-body CS `"z2ui5/core/` ).
@@ -2490,10 +2493,12 @@ DATA lt_part TYPE temp1.
     temp48-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>`.
     lv_body = shell_for_config( temp48 ).
 
-    temp84 = boolc( find( val = lv_body sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
+    temp84 = boolc( find( val = lv_body
+sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp84 ).
-    temp85 = boolc( find( val = lv_body sub = |script-src 'self' '{ z2ui5_cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
+    temp85 = boolc( find( val = lv_body
+sub = |script-src 'self' '{ z2ui5_cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp85 ).
     " and it is the only inline script: the other tag is the bootstrap,
@@ -2526,10 +2531,12 @@ DATA lt_part TYPE temp2.
     temp49-styles_css = `.a::after { content: '</style><script>x()</script>'; }`.
     lv_body = shell_for_config( temp49 ).
 
-    temp86 = boolc( find( val = lv_body sub = `<style>.a::after { content: '\3c /style>\3c script>x()\3c /script>'; }</style>` ) >= 0 ).
+    temp86 = boolc( find( val = lv_body
+sub = `<style>.a::after { content: '\3c /style>\3c script>x()\3c /script>'; }</style>` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp86 ).
-    temp87 = boolc( find( val = lv_body sub = `x()</script>` ) >= 0 ).
+    temp87 = boolc( find( val = lv_body
+sub = `x()</script>` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp87 ).
 
     " no styles_css, no element: the page's own <style> is the only one
@@ -2564,11 +2571,15 @@ DATA lt_part TYPE temp2.
     lv_hints = |<link rel="preconnect" href="https://sdk.example">\n| &&
                      |<link rel="preconnect" href="https://sdk.example" crossorigin>\n| &&
                      |<title>abap2UI5</title>|.
-    temp88 = boolc( find( val = lv_body sub = lv_hints ) >= 0 ).
+    temp88 = boolc( find( val = lv_body
+sub = lv_hints ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp88 ).
-    temp89 = boolc( find( val = lv_body sub = lv_hints ) < find( val = lv_body sub = `<script>` ) ).
+    temp89 = boolc( find( val = lv_body
+sub = lv_hints ) < find( val = lv_body
+sub = `<script>` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp89 ).
-    temp90 = boolc( find( val = lv_body sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
+    temp90 = boolc( find( val = lv_body
+sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp90 ).
 
     " an origin out of the exit is attribute-escaped like the src itself
@@ -2576,7 +2587,8 @@ DATA lt_part TYPE temp2.
     temp52-theme = `sap_horizon`.
     temp52-src = `https://a"b.example/x.js`.
     lv_body = shell_for_config( temp52 ).
-    temp91 = boolc( find( val = lv_body sub = `href="https://a&quot;b.example"` ) >= 0 ).
+    temp91 = boolc( find( val = lv_body
+sub = `href="https://a&quot;b.example"` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp91 ).
 
   ENDMETHOD.
@@ -2593,9 +2605,11 @@ DATA lt_part TYPE temp2.
     temp53-src = `/sap/public/bc/ui5_ui5/1/resources/sap-ui-core.js`.
     lv_body = shell_for_config( temp53 ).
 
-    temp92 = boolc( find( val = lv_body sub = `rel="preconnect"` ) >= 0 ).
+    temp92 = boolc( find( val = lv_body
+sub = `rel="preconnect"` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp92 ).
-    temp93 = boolc( find( val = lv_body sub = |<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>abap2UI5</title>| ) >= 0 ).
+    temp93 = boolc( find( val = lv_body
+sub = |<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>abap2UI5</title>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp93 ).
 
   ENDMETHOD.
@@ -2635,16 +2649,20 @@ DATA lt_part TYPE temp2.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `rel="preload"` ) ).
-    temp94 = boolc( find( val = lv_body sub = |<link rel="preconnect" href="https://sdk.example" crossorigin>\n{ lv_hint }<title>| ) >= 0 ).
+    temp94 = boolc( find( val = lv_body
+sub = |<link rel="preconnect" href="https://sdk.example" crossorigin>\n{ lv_hint }<title>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp94 ).
-    temp95 = boolc( find( val = lv_body sub = lv_hint ) < find( val = lv_body sub = `<script>` ) ).
+    temp95 = boolc( find( val = lv_body
+sub = lv_hint ) < find( val = lv_body
+sub = `<script>` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp95 ).
 
     " the hash in the hint is the version the component asks the bundle by
     " (componentData.bundle), and the URL it names is the one the node
     " answers as immutable
-    temp96 = boolc( find( val = lv_body sub = |"bundle" : "{ z2ui5_cl_ui5f_preload=>build_hash }"| ) >= 0 ).
+    temp96 = boolc( find( val = lv_body
+sub = |"bundle" : "{ z2ui5_cl_ui5f_preload=>build_hash }"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp96 ).
     CLEAR temp55.
@@ -2660,10 +2678,12 @@ DATA lt_part TYPE temp2.
 
     " the hint is a <link>: the inline script is still the generated text
     " its hash was taken over, and still the only inline script
-    temp98 = boolc( find( val = lv_body sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
+    temp98 = boolc( find( val = lv_body
+sub = |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp98 ).
-    temp99 = boolc( find( val = lv_body sub = |script-src 'self' '{ z2ui5_cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
+    temp99 = boolc( find( val = lv_body
+sub = |script-src 'self' '{ z2ui5_cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp99 ).
     lv_rest = replace( val  = lv_body
@@ -2795,10 +2815,13 @@ DATA lt_part TYPE temp2.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs` ) ).
-    temp100 = boolc( find( val = lv_body sub = |data-sap-ui-bindingSyntax="complex" data-sap-ui-libs="sap.m"\ndata-sap-ui-theme="sap_horizon"| ) >= 0 ).
+    temp100 = boolc( find( val = lv_body
+sub = |data-sap-ui-bindingSyntax="complex" data-sap-ui-libs="sap.m"\ndata-sap-ui-theme="sap_horizon"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp100 ).
-    temp101 = boolc( find( val = lv_body sub = `data-sap-ui-libs="sap.m"` ) > find( val = lv_body sub = `<script id="sap-ui-bootstrap"` ) ).
+    temp101 = boolc( find( val = lv_body
+sub = `data-sap-ui-libs="sap.m"` ) > find( val = lv_body
+sub = `<script id="sap-ui-bootstrap"` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp101 ).
 
     " other attributes of the exit do not take it away
@@ -2848,7 +2871,8 @@ DATA lt_part TYPE temp2.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs` ) ).
-    temp102 = boolc( find( val = lv_body sub = ` data-sap-ui-libs='sap.ui.table,sap.ui.layout'` ) >= 0 ).
+    temp102 = boolc( find( val = lv_body
+sub = ` data-sap-ui-libs='sap.ui.table,sap.ui.layout'` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp102 ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = occurrences( val = lv_body
@@ -2864,7 +2888,8 @@ DATA lt_part TYPE temp2.
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs="sap.m"` ) ).
-    temp103 = boolc( find( val = lv_body sub = ` data-sap-ui-Libs='sap.f'` ) >= 0 ).
+    temp103 = boolc( find( val = lv_body
+sub = ` data-sap-ui-Libs='sap.f'` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp103 ).
 
     " ... and so does one that names them in data-sap-ui-config, whose libs
@@ -2900,7 +2925,8 @@ DATA lt_part TYPE temp2.
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    temp104 = boolc( find( val = mo_mock->mv_cdata sub = `(function () {` ) = 0 ).
+    temp104 = boolc( find( val = mo_mock->mv_cdata
+sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp104 ).
     " the path the stack reported (get_req_info, ~path) is the one the

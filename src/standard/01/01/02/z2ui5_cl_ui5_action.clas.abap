@@ -498,7 +498,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     DATA temp46 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
     DATA ls_front LIKE LINE OF ms_next-t_action_front.
     DATA lo_frontend TYPE REF TO z2ui5_cl_ui5_frontend.
-    temp2 = boolc( ms_next-check_timer_end = abap_true OR mo_app->ms_timer_sent IS NOT INITIAL ).
+    temp2 = boolc( ms_next-check_timer_end = abap_true
+OR mo_app->ms_timer_sent IS NOT INITIAL ).
     lv_timer_end = temp2.
     CLEAR mo_app->ms_timer_sent.
 
@@ -512,7 +513,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    temp3 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    temp3 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL
+AND check_draft_on_stack( val->id_draft ) = abap_true ).
     lv_on_stack = temp3.
     IF lv_on_stack = abap_true.
       CLEAR val->id_draft.
@@ -545,7 +547,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           " before its leave brought a caller back that still said sticky -
           " no draft written, a handler kept in an ending session, and the
           " next click a NO_DRAFT_ENTRY
-          temp4 = boolc( result->mo_app->mv_check_sticky = abap_true AND check_sticky_at_end( ) = abap_true ).
+          temp4 = boolc( result->mo_app->mv_check_sticky = abap_true
+AND check_sticky_at_end( ) = abap_true ).
           result->mo_app->mv_check_sticky = temp4.
           result->mv_stack_loaded = abap_true.
         CATCH cx_root.
@@ -604,7 +607,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
     " fresh container started with the latch down - the init block ran
     " again and reset the app's data and the user's input
-    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true OR lv_on_stack = abap_true ).
+    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true
+OR lv_on_stack = abap_true ).
     result->mo_app->mv_check_initialized = temp5.
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/

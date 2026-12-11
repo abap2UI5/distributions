@@ -617,7 +617,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " a table of REFERENCES to rows (STANDARD TABLE OF REF TO struc): ajson
     " writes the row each one points to, so that is what the client shows
     " and edits - the cells go into the target (delta_row_target)
-    temp1 = boolc( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> ) = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+    temp1 = boolc( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> )
+= z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
     lv_ref_rows = temp1.
 
     lt_idx = io_delta->members( iv_base ).
@@ -1215,7 +1216,8 @@ delta_apply_field( EXPORTING io_delta    = io_delta
        AND iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       RETURN.
     ENDIF.
-    temp2 = boolc( iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-object AND iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-array ).
+    temp2 = boolc( iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-object
+AND iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-array ).
     result = temp2.
 
   ENDMETHOD.

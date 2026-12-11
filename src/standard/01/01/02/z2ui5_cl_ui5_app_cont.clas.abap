@@ -511,8 +511,10 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA temp43 LIKE sy-subrc.
     temp42 = id.
     lv_id = temp42.
-    READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-    temp43 = sy-subrc.
+    IF NOT ( lv_id IS INITIAL ).
+      READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+      temp43 = sy-subrc.
+    ENDIF.
     IF lv_id IS INITIAL OR temp43 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
@@ -631,10 +633,12 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       READ TABLE lt_refs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
       temp48 = sy-subrc.
       sy-subrc = temp49.
-      temp5 = sy-subrc.
-      READ TABLE lt_defs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
-      temp4 = sy-subrc.
-      sy-subrc = temp5.
+      IF temp48 = 0.
+        temp5 = sy-subrc.
+        READ TABLE lt_defs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
+        temp4 = sy-subrc.
+        sy-subrc = temp5.
+      ENDIF.
       IF NOT (     temp48 = 0
                AND temp4 = 0 ). "#EC CI_SORTSEQ
         CONTINUE.

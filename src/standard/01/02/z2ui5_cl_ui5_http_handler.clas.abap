@@ -476,14 +476,16 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     DATA temp78 TYPE string.
     DATA lv_content_type LIKE temp78.
     DATA lv_contextid TYPE string.
-    temp2 = boolc( ms_req-method = `GET` AND z2ui5_cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
+    temp2 = boolc( ms_req-method = `GET`
+AND z2ui5_cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
     lv_bundle = temp2.
     lv_etag_get = ``.
     IF ms_req-method = `GET` AND ( ms_res-status_code = 200 OR ms_res-status_code = 304 ).
       IF lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true.
         temp77 = z2ui5_cl_ui5_http_get=>_cci_etag( ms_req-t_params ).
       ELSEIF lv_bundle = abap_true.
-        temp77 = z2ui5_cl_ui5_http_get=>_bundle_etag( iv_devtools = z2ui5_cl_ui5_http_get=>_is_devtools_request( ms_req-t_params ) iv_cc = z2ui5_cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
+        temp77 = z2ui5_cl_ui5_http_get=>_bundle_etag( iv_devtools = z2ui5_cl_ui5_http_get=>_is_devtools_request( ms_req-t_params )
+iv_cc = z2ui5_cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
       ELSE.
         temp77 = z2ui5_cl_ui5_http_get=>sv_get_etag.
       ENDIF.

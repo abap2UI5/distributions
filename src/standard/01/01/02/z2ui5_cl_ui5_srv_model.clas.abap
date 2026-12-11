@@ -729,8 +729,10 @@ DATA lt_refs TYPE temp2.
       " EXIT, not RETURN - attri_update_entry_refs must still run for the
       " already dissolved rows, otherwise name_ref stays empty and the
       " serialize/deserialize ref de-duplication silently breaks
-      READ TABLE mt_attri->* WITH KEY check_dissolved = abap_false TRANSPORTING NO FIELDS.
-      temp653 = sy-subrc.
+      IF mt_attri->* IS NOT INITIAL.
+        READ TABLE mt_attri->* WITH KEY check_dissolved = abap_false TRANSPORTING NO FIELDS.
+        temp653 = sy-subrc.
+      ENDIF.
       IF mt_attri->* IS NOT INITIAL
           AND NOT temp653 = 0. "#EC CI_SORTSEQ
         EXIT.

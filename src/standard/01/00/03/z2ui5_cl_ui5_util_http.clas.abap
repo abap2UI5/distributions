@@ -356,12 +356,19 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
   METHOD client_create_error.
     DATA lt_name TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
     DATA temp15 TYPE string.
+    DATA temp16 TYPE string.
 
     IF subrc = 0.
       RETURN.
     ENDIF.
     SPLIT names AT ` ` INTO TABLE lt_name.
     CLEAR temp15.
+    READ TABLE lt_name INTO temp16 INDEX subrc.
+    IF sy-subrc = 0.
+      temp15 = temp16.
+    ELSE.
+      temp15 = `OTHERS`.
+    ENDIF.
     result = temp15.
 
   ENDMETHOD.
@@ -597,12 +604,12 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lt_part TYPE string_table.
     FIELD-SYMBOLS <authn> TYPE any.
       DATA lv_url LIKE is_req-url.
-      DATA temp16 LIKE lv_scenario.
-      DATA temp17 TYPE string.
-      DATA temp18 LIKE lv_service_id.
-      DATA temp19 TYPE string.
-      DATA temp20 LIKE lv_system_id.
-      DATA temp21 TYPE string.
+      DATA temp17 LIKE lv_scenario.
+      DATA temp18 TYPE string.
+      DATA temp19 LIKE lv_service_id.
+      DATA temp20 TYPE string.
+      DATA temp21 LIKE lv_system_id.
+      DATA temp22 TYPE string.
       DATA lv_name LIKE is_req-destination.
 
     lv_provider = `CL_HTTP_DESTINATION_PROVIDER`.
@@ -617,24 +624,24 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           r_http_destination = result.
     ELSEIF is_req-destination CS `/`.
       SPLIT is_req-destination AT `/` INTO TABLE lt_part.
-      CLEAR temp16.
-      READ TABLE lt_part INTO temp17 INDEX 1.
+      CLEAR temp17.
+      READ TABLE lt_part INTO temp18 INDEX 1.
       IF sy-subrc = 0.
-        temp16 = temp17.
+        temp17 = temp18.
       ENDIF.
-      lv_scenario   = temp16.
-      CLEAR temp18.
-      READ TABLE lt_part INTO temp19 INDEX 2.
+      lv_scenario   = temp17.
+      CLEAR temp19.
+      READ TABLE lt_part INTO temp20 INDEX 2.
       IF sy-subrc = 0.
-        temp18 = temp19.
+        temp19 = temp20.
       ENDIF.
-      lv_service_id = temp18.
-      CLEAR temp20.
-      READ TABLE lt_part INTO temp21 INDEX 3.
+      lv_service_id = temp19.
+      CLEAR temp21.
+      READ TABLE lt_part INTO temp22 INDEX 3.
       IF sy-subrc = 0.
-        temp20 = temp21.
+        temp21 = temp22.
       ENDIF.
-      lv_system_id  = temp20.
+      lv_system_id  = temp21.
       CALL METHOD (lv_provider)=>create_by_comm_arrangement
         EXPORTING
           comm_scenario      = lv_scenario
@@ -810,13 +817,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " prefix - so the path stays the one maintained in SM59. The destination
     " test is client_create's, which decides between the two
     DATA lv_destination TYPE c LENGTH 32.
-    DATA temp22 TYPE string.
-    DATA lv_query LIKE temp22.
+    DATA temp23 TYPE string.
+    DATA lv_query LIKE temp23.
     lv_destination = destination.
 
     result-url = url.
-    temp22 = query.
-    lv_query = temp22.
+    temp23 = query.
+    lv_query = temp23.
     lv_query = shift_left( val = lv_query
                            sub = `?` ).
 
@@ -842,11 +849,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD delete_response_cookie.
 
-    DATA temp23 TYPE string.
-    DATA lv_val LIKE temp23.
+    DATA temp24 TYPE string.
+    DATA lv_val LIKE temp24.
       DATA object TYPE REF TO object.
-    temp23 = val.
-    lv_val = temp23.
+    temp24 = val.
+    lv_val = temp24.
 
     IF mo_server_onprem IS BOUND.
 
@@ -862,11 +869,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_response_cookie.
 
-    DATA temp24 TYPE string.
-    DATA lv_val LIKE temp24.
+    DATA temp25 TYPE string.
+    DATA lv_val LIKE temp25.
       DATA object TYPE REF TO object.
-    temp24 = val.
-    lv_val = temp24.
+    temp25 = val.
+    lv_val = temp25.
 
     IF mo_server_onprem IS BOUND.
 
@@ -884,11 +891,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_header_field.
 
-    DATA temp25 TYPE string.
-    DATA lv_val LIKE temp25.
+    DATA temp26 TYPE string.
+    DATA lv_val LIKE temp26.
       DATA object TYPE REF TO object.
-    temp25 = val.
-    lv_val = temp25.
+    temp26 = val.
+    lv_val = temp26.
 
     IF mo_server_onprem IS BOUND.
 
@@ -914,19 +921,19 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_header_field.
 
-    DATA temp26 TYPE string.
-    DATA lv_n LIKE temp26.
     DATA temp27 TYPE string.
-    DATA lv_v LIKE temp27.
-      DATA temp28 TYPE string.
-      DATA lv_cr LIKE temp28.
+    DATA lv_n LIKE temp27.
+    DATA temp28 TYPE string.
+    DATA lv_v LIKE temp28.
       DATA temp29 TYPE string.
-      DATA lv_lf LIKE temp29.
+      DATA lv_cr LIKE temp29.
+      DATA temp30 TYPE string.
+      DATA lv_lf LIKE temp30.
       DATA object TYPE REF TO object.
-    temp26 = n.
-    lv_n = temp26.
-    temp27 = v.
-    lv_v = temp27.
+    temp27 = n.
+    lv_n = temp27.
+    temp28 = v.
+    lv_v = temp28.
 
     " strip CR/LF from both halves before they reach the stack: header names
     " and values are exit-suppliable (t_security_header), and an exit that
@@ -936,10 +943,10 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " may reject embedded CRLF itself, but nothing here should depend on it
     IF lv_n CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
         OR lv_v CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf.
-      temp28 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
-      lv_cr = temp28.
-      temp29 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
-      lv_lf = temp29.
+      temp29 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
+      lv_cr = temp29.
+      temp30 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
+      lv_lf = temp30.
       lv_n = replace( val  = lv_n
                       sub  = lv_cr
                       with = ``
@@ -1043,11 +1050,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " call would have converted. Converted ONCE, above the branch, so both
     " halves get a string - passing the generic value through makes a CHAR
     " caller work on-prem and fail on cloud only
-    DATA temp30 TYPE string.
-    DATA lv_data LIKE temp30.
+    DATA temp31 TYPE string.
+    DATA lv_data LIKE temp31.
       DATA object TYPE REF TO object.
-    temp30 = val.
-    lv_data = temp30.
+    temp31 = val.
+    lv_data = temp31.
 
     IF mo_server_onprem IS BOUND.
 
@@ -1069,11 +1076,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_status.
 
-    DATA temp31 TYPE string.
-    DATA lv_reason LIKE temp31.
+    DATA temp32 TYPE string.
+    DATA lv_reason LIKE temp32.
       DATA object TYPE REF TO object.
-    temp31 = reason.
-    lv_reason = temp31.
+    temp32 = reason.
+    lv_reason = temp32.
 
     IF mo_server_onprem IS BOUND.
 

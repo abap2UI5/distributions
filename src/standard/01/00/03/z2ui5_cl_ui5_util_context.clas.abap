@@ -1345,7 +1345,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " lo_object ) reached it. Only a reference to DATA answers true
         temp161 ?= lo_typdescr.
         lo_referenced = temp161->get_referenced_type( ).
-        temp5 = boolc( lo_referenced->kind <> cl_abap_typedescr=>kind_class AND lo_referenced->kind <> cl_abap_typedescr=>kind_intf ).
+        temp5 = boolc( lo_referenced->kind <> cl_abap_typedescr=>kind_class
+AND lo_referenced->kind <> cl_abap_typedescr=>kind_intf ).
         result = temp5.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
@@ -1991,7 +1992,8 @@ DATA lt_param TYPE temp1.
     ENDIF.
 
     lv_type_kind = rtti_get_type_kind( val ).
-    temp6 = boolc( lv_type_kind = cl_abap_datadescr=>typekind_hex OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
+    temp6 = boolc( lv_type_kind = cl_abap_datadescr=>typekind_hex
+OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
     result = temp6.
 
   ENDMETHOD.
@@ -2380,7 +2382,8 @@ DATA lt_param TYPE temp1.
         " 2n - 1 digits in n bytes: 8 bytes hold 15, 9 bytes 17. A
         " timestamp is wide by length and travels as ISO text - by name, as
         " ajson tells it apart
-        temp9 = boolc( val->length > 8 AND val->absolute_name <> `\TYPE=TIMESTAMPL` ).
+        temp9 = boolc( val->length > 8
+AND val->absolute_name <> `\TYPE=TIMESTAMPL` ).
         result = temp9.
       WHEN cl_abap_typedescr=>typekind_decfloat16 OR cl_abap_typedescr=>typekind_decfloat34 OR `8`.
         " `8`: typekind_int8, a constant lower releases do not have
@@ -2998,7 +3001,8 @@ depth = depth + 1 ) }</li>|.
       " legacy long text through a broken codepage conversion carries them,
       " and the XMLView parser refuses the whole document for one of them
       TRY.
-          temp193 = `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F` && `EFBFBE` && `EFBFBF`.
+          temp193 = `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
+&& `EFBFBE` && `EFBFBF`.
           gv_xml_escape_controls = conv_get_string_by_xstring(
               temp193 ).
         CATCH z2ui5_cx_ui5_util_error.
@@ -3301,7 +3305,10 @@ DATA lt_candidate TYPE temp2.
     " accident; the void elements are the ones that have none. CS ignores
     " case, so `</DIV>` and `<BR/>` are covered with it
     DATA temp10 TYPE xsdboolean.
-    temp10 = boolc( val CS `</` OR val CS `<br` OR val CS `<hr` OR val CS `<img` ).
+    temp10 = boolc( val CS `</`
+OR val CS `<br`
+OR val CS `<hr`
+OR val CS `<img` ).
     result = temp10.
 
   ENDMETHOD.
@@ -3923,7 +3930,10 @@ DATA lt_impl TYPE temp3.
     DATA lv_kind TYPE string.
     DATA temp11 TYPE xsdboolean.
     lv_kind = rtti_get_type_kind( val ).
-    temp11 = boolc( lv_kind = cl_abap_datadescr=>typekind_table OR lv_kind = cl_abap_datadescr=>typekind_struct1 OR lv_kind = cl_abap_datadescr=>typekind_struct2 OR lv_kind = cl_abap_datadescr=>typekind_oref ).
+    temp11 = boolc( lv_kind = cl_abap_datadescr=>typekind_table
+OR lv_kind = cl_abap_datadescr=>typekind_struct1
+OR lv_kind = cl_abap_datadescr=>typekind_struct2
+OR lv_kind = cl_abap_datadescr=>typekind_oref ).
     result = temp11.
 
   ENDMETHOD.

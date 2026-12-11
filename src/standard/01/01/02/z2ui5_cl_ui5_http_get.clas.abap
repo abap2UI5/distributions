@@ -884,7 +884,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
                                      iv_name   = _cci_name( it_params ) ).
       READ TABLE it_params WITH KEY n = c_bundle_version v = lv_cci_hash TRANSPORTING NO FIELDS.
       temp6 = sy-subrc.
-      temp3 = boolc( lv_cci_hash IS NOT INITIAL AND temp6 = 0 ).
+      temp3 = boolc( lv_cci_hash IS NOT INITIAL
+AND temp6 = 0 ).
       result = temp3. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.

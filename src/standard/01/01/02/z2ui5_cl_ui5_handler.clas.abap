@@ -1137,7 +1137,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
   METHOD launchpad_derive.
 
     DATA temp2 TYPE xsdboolean.
-    temp2 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD` OR ms_request-s_front-pathname CS `/ui2/flp` OR ms_request-s_front-pathname CS `test/flpSandbox` ).
+    temp2 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD`
+OR ms_request-s_front-pathname CS `/ui2/flp`
+OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     ms_request-s_control-check_launchpad = temp2.
 
   ENDMETHOD.

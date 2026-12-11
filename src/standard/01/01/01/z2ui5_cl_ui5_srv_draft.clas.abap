@@ -169,19 +169,23 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read.
+      DATA temp31 TYPE string.
+      DATA temp32 TYPE string.
     DATA lv_uname TYPE z2ui5_cl_ui5_util_context=>ty_s_sy-uname.
 
     IF check_load_app = abap_true.
 
       " sy-subrc is checked after ENDIF, the pragma silences check_subrc here
+      temp31 = id.
       SELECT SINGLE * FROM z2ui5_t_01 INTO result
-        WHERE id = id ##SUBRC_OK.
+        WHERE id = temp31 ##SUBRC_OK.
 
     ELSE.
 
+      temp32 = id.
       SELECT SINGLE id id_prev id_prev_app id_prev_app_stack uname
         FROM z2ui5_t_01 INTO CORRESPONDING FIELDS OF result
-        WHERE id = id ##SUBRC_OK.
+        WHERE id = temp32 ##SUBRC_OK.
 
     ENDIF.
 
@@ -231,15 +235,18 @@ DATA BEGIN OF ls_row.
 DATA id TYPE z2ui5_t_01-id.
 DATA uname TYPE z2ui5_t_01-uname.
 DATA END OF ls_row.
+    DATA temp3 TYPE string.
     DATA temp1 TYPE xsdboolean.
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
 
+    temp3 = id.
     SELECT SINGLE id uname FROM z2ui5_t_01 INTO ls_row
-      WHERE id = id.
+      WHERE id = temp3.
 
     " existence is owner-scoped (see read( )): a draft owned by another user
     " counts as non-existent here.
-    temp1 = boolc( sy-subrc = 0 AND ls_row-uname = lv_uname ).
+    temp1 = boolc( sy-subrc = 0
+AND ls_row-uname = lv_uname ).
     result = temp1.
 
   ENDMETHOD.
@@ -361,12 +368,14 @@ DATA END OF ls_row.
 
     DATA lv_uname TYPE z2ui5_cl_ui5_util_context=>ty_s_sy-uname.
     DATA lv_now TYPE timestampl.
+    DATA temp60 TYPE string.
     lv_uname = z2ui5_cl_ui5_util_context=>sy_get( )-uname.
     lv_now = z2ui5_cl_ui5_util_context=>time_get_timestampl( ).
 
     " owner-scoped like every read: another user's draft keeps its age
+    temp60 = id.
     UPDATE z2ui5_t_01 SET timestampl = lv_now
-      WHERE id = id AND uname = lv_uname.
+      WHERE id = temp60 AND uname = lv_uname.
     IF sy-subrc = 0.
       COMMIT WORK AND WAIT.
     ENDIF.

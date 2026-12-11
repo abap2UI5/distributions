@@ -677,7 +677,9 @@ lv_act = mo_out->attri_json_fast( temp12 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp17 ).
     temp18 = boolc( lv_act CS `"ZA_LAST":"z"}` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp18 ).
-    temp19 = boolc( find( val = lv_act sub = `"V_I":` ) < find( val = lv_act sub = `"V_INT1":` ) ).
+    temp19 = boolc( find( val = lv_act
+sub = `"V_I":` ) < find( val = lv_act
+sub = `"V_INT1":` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp19 ).
 
   ENDMETHOD.
@@ -1599,7 +1601,8 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp40 ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp56 ).
     temp57 = boolc( lv_act CS `"/` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp57 ).
-    temp58 = boolc( lv_act CS `[{"ABC":{"ITEMS":[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` ).
+    temp58 = boolc( lv_act CS
+`[{"ABC":{"ITEMS":[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp58 ).
     temp59 = boolc( lv_act CS `],"NOTE":"note"},"ID":1}]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp59 ).

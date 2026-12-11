@@ -151,7 +151,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " in a string_table is the EMPTY string, which the former test
         " `lv_arg <> ` `` read as ON. The single space an app wrote for
         " `false` before still means off
-        temp1 = boolc( lines( t_arg ) = 0 OR to_upper( condense( lv_arg ) ) = `X` OR to_upper( condense( lv_arg ) ) = `TRUE` ).
+        temp1 = boolc( lines( t_arg ) = 0
+OR to_upper( condense( lv_arg ) ) = `X`
+OR to_upper( condense( lv_arg ) ) = `TRUE` ).
         mo_action->ms_next-s_nav-set_app_state_active = temp1.
         " and remember it on the app, so main_end can re-assert it on the
         " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
@@ -808,7 +810,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " the same two references get( )-_s_nav reads, asked without building
     " the whole ty_s_get around them
     DATA temp9 TYPE xsdboolean.
-    temp9 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
+    temp9 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL
+OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
     result = temp9.
 
   ENDMETHOD.

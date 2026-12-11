@@ -157,8 +157,8 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         DATA temp126 TYPE string_table.
         DATA temp5 TYPE string.
         DATA temp128 TYPE string.
-        DATA temp6 TYPE string.
-        DATA lv_view_slot LIKE temp6.
+          DATA temp6 TYPE string.
+        DATA lv_view_slot LIKE temp128.
         DATA temp129 TYPE string.
         DATA temp130 TYPE string.
         DATA lv_bind_path LIKE temp129.
@@ -203,13 +203,13 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         " args = id, view, method, ... . cs_view-main maps to the empty slot,
         " keeping the default where the id resolves across all open views
         " (resolveById); a concrete view scopes the lookup to that slot.
-        temp128 = view.
         IF view = z2ui5_if_client=>cs_view-main.
-          temp6 = ``.
+          temp128 = ``.
         ELSE.
-          temp6 = temp128.
+          temp6 = view.
+          temp128 = temp6.
         ENDIF.
-        lv_view_slot = temp6.
+        lv_view_slot = temp128.
         " an INSERT at index 2 into an EMPTY table is a no-op (sy-subrc 4)
         " and the view went missing from the wire; a wire without an id
         " keeps the empty id slot in front of the view instead
