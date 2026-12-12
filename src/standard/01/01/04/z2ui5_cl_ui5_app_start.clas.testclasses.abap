@@ -95,7 +95,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " error text under a Success state.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -120,7 +120,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " with no name, and a double blank where it should stand
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -150,7 +150,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_start.
     DATA lv_text LIKE lo_app->ms_home-class_value_state_text.
     DATA temp1 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
@@ -180,7 +180,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA temp2 TYPE xsdboolean.
     DATA temp3 TYPE xsdboolean.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
-    CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = `CX_SY_CREATE_OBJECT_ERROR detail`.
+    CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `CX_SY_CREATE_OBJECT_ERROR detail`.
 
     cl_abap_unit_assert=>assert_equals(
         act = lo_app->error_text_for_user( ix = lx hide_details = abap_false )
@@ -214,7 +214,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA ls_action LIKE LINE OF lo_handler->mo_action->ms_next-t_action_front.
     DATA temp4 TYPE xsdboolean.
     DATA temp5 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_app = z2ui5_cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 

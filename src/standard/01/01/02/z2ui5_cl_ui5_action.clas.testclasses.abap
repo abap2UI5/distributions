@@ -199,9 +199,9 @@ CLASS ltcl_test IMPLEMENTATION.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     cl_abap_unit_assert=>assert_bound( lo_action ).
     cl_abap_unit_assert=>assert_bound( lo_action->mo_handler ).
@@ -214,9 +214,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
 
     lo_result = lo_action->factory_system_startup( ).
@@ -237,11 +237,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -277,11 +277,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     lo_http->ms_request-s_control-app_start_draft = `THIS_DRAFT_DOES_NOT_EXIST`.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -326,10 +326,10 @@ CLASS ltcl_test IMPLEMENTATION.
                                                      model_xml = `<draft/>` ).
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     lo_http->ms_request-s_control-app_start_draft = lv_id.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     CREATE OBJECT temp7 TYPE ltcl_broken_serializer.
     z2ui5_cl_ui5_app_cont=>set_serializer( temp7 ).
@@ -357,10 +357,10 @@ CLASS ltcl_test IMPLEMENTATION.
     " an app-state bookmark whose URL carries no ?app_start= (the session
     " reached its app by navigation) and whose draft is gone: the start
     " page, with the toast - not an APP_START_ERROR for an empty name
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->ms_request-s_control-app_start_draft = `THIS_DRAFT_DOES_NOT_EXIST`.
     lo_http->ms_request-s_control-check_app_state = abap_true.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -385,11 +385,11 @@ CLASS ltcl_test IMPLEMENTATION.
         DATA temp1 TYPE xsdboolean.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=NONEXISTENT_CLASS"}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     TRY.
         lo_action->factory_first_start( ).
@@ -416,9 +416,9 @@ CLASS ltcl_test IMPLEMENTATION.
         DATA temp3 TYPE xsdboolean.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_UTIL_CONTEXT"}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     TRY.
         lo_action->factory_first_start( ).
@@ -446,11 +446,11 @@ CLASS ltcl_test IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"ROUTE":{"APP":"\\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD"}}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = `\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD`
                                         act = lo_http->ms_request-s_control-app_start ).
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     TRY.
         lo_action->factory_first_start( ).
@@ -471,11 +471,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_http EXPORTING val = lv_payload.
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `OLD_DRAFT_ID`.
     lo_http->mo_action = lo_action.
@@ -510,9 +510,9 @@ CLASS ltcl_test IMPLEMENTATION.
     FIELD-SYMBOLS <temp3> LIKE LINE OF lo_result->ms_next-t_action_front.
     DATA temp4 LIKE sy-tabix.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -604,9 +604,9 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " an app enables routing once ( check_on_init ); every app it navigates to
     " inherits the mode, so a whole app stack is routed after a single opt-in
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id  = `CURRENT_DRAFT`.
     lo_action->mo_app->mv_nav_mode  = z2ui5_if_client=>cs_nav_mode-keep.
@@ -619,7 +619,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " an app that never enabled routing passes nothing on - the called app
     " stays unrouted, so the opt-in really is an opt-in
-    CREATE OBJECT lo_own EXPORTING val = lo_http.
+    CREATE OBJECT lo_own EXPORTING VAL = lo_http.
     CREATE OBJECT lo_own->mo_app->mo_app TYPE ltcl_test_app.
     lo_own->mo_app->ms_draft-id = `PLAIN_DRAFT`.
     CREATE OBJECT lo_own->ms_next-o_app_call TYPE ltcl_test_app.
@@ -643,12 +643,12 @@ CLASS ltcl_test IMPLEMENTATION.
     " switch - B runs in a FRESH container, and a per-container toggle would
     " flip back to abap_false here (then B is sticky without a stateful
     " session: no draft saved, next click NO_DRAFT_ENTRY)
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
-    CREATE OBJECT temp15 TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT temp15 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
     temp15->z2ui5_if_client~set_session_stateful( abap_true ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true
@@ -657,7 +657,7 @@ CLASS ltcl_test IMPLEMENTATION.
     CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
     lo_called = lo_action->factory_stack_call( ).
 
-    CREATE OBJECT temp16 TYPE z2ui5_cl_ui5_client EXPORTING action = lo_called.
+    CREATE OBJECT temp16 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_called.
     temp16->z2ui5_if_client~set_session_stateful( abap_true ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true
@@ -676,17 +676,17 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp17 TYPE REF TO z2ui5_cl_ui5_client.
     DATA temp18 TYPE REF TO z2ui5_cl_ui5_client.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
-    CREATE OBJECT temp17 TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT temp17 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
     temp17->z2ui5_if_client~set_session_stateful( abap_true ).
     CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
     lo_called = lo_action->factory_stack_call( ).
 
-    CREATE OBJECT temp18 TYPE z2ui5_cl_ui5_client EXPORTING action = lo_called.
+    CREATE OBJECT temp18 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_called.
     temp18->z2ui5_if_client~set_session_stateful( abap_false ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
@@ -713,13 +713,13 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->db_save( ).
 
     " the callee switches the stateful session off, then leaves
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->mv_session_sticky = abap_true.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `STICKY_CALLEE`.
     lo_action->mv_check_sticky_start = abap_true.
-    CREATE OBJECT temp19 TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT temp19 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
     temp19->z2ui5_if_client~set_session_stateful( abap_false ).
     lo_action->ms_next-o_app_leave = lo_target.
 
@@ -731,9 +731,9 @@ CLASS ltcl_test IMPLEMENTATION.
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     lo_target_core->db_save( ).
     lo_target->z2ui5_if_app~id_draft = `STICKY_CALLER_DRAFT`.
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->mv_session_sticky = abap_true.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `STICKY_CALLEE_2`.
     lo_action->ms_next-o_app_leave = lo_target.
@@ -750,10 +750,10 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " on, then off in one roundtrip: the end state equals the start state,
     " so nothing is switched and the server call is skipped
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
-    CREATE OBJECT lo_client EXPORTING action = lo_action.
+    CREATE OBJECT lo_client EXPORTING ACTION = lo_action.
 
     lo_client->z2ui5_if_client~set_session_stateful( abap_true ).
     lo_client->z2ui5_if_client~set_session_stateful( abap_false ).
@@ -772,12 +772,12 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a request that began in a stateful session (the sticky handler's
     " container): switching off is a change, switching back on is not
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->mv_check_sticky = abap_true.
     lo_action->mv_check_sticky_start   = abap_true.
-    CREATE OBJECT lo_client EXPORTING action = lo_action.
+    CREATE OBJECT lo_client EXPORTING ACTION = lo_action.
 
     lo_client->z2ui5_if_client~set_session_stateful( abap_false ).
 
@@ -811,8 +811,8 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-fresh.
     lo_target_core->db_save( ).
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `NAV_MODE_OWN_CALLER`.
     lo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -835,8 +835,8 @@ CLASS ltcl_test IMPLEMENTATION.
     " hop must not leak the explicit set_nav_routing request into the called
     " app's response - main_end recomputes the mode to send from the CALLED
     " app's mv_nav_mode (prepare_app_stack CLEARs exactly this one field) ...
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `ROUTING_REQ_DRAFT`.
 
@@ -865,8 +865,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA ls_front LIKE LINE OF lo_result->ms_next-t_action_front.
     DATA temp22 TYPE REF TO z2ui5_cl_ui5_frontend.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -925,8 +925,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lv_actions TYPE string.
     DATA ls_front LIKE LINE OF lo_result->ms_next-t_action_front.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -980,11 +980,11 @@ CLASS ltcl_test IMPLEMENTATION.
     FIELD-SYMBOLS <temp33> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
     DATA temp34 LIKE sy-tabix.
     DATA temp6 TYPE xsdboolean.
-    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING val = ``.
-    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING val = temp1.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING VAL = temp1.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
-    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
 
     " a message of each kind, and an action that names the old screen
     li_client->message_toast_display( `Saved.` ).
@@ -1050,11 +1050,11 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp37 LIKE sy-tabix.
     DATA temp5 TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp38 TYPE REF TO ltcl_test_app.
-    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_handler EXPORTING val = ``.
-    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING val = temp2.
+    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING VAL = temp2.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
-    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
 
     li_client->message_toast_display( `Order created.` ).
     CREATE OBJECT temp35 TYPE ltcl_test_app.
@@ -1074,11 +1074,11 @@ CLASS ltcl_test IMPLEMENTATION.
         act = <temp36>-o_json->stringify( ) ).
 
     " without the flag the default stands: dropped with the screen
-    CREATE OBJECT temp5 TYPE z2ui5_cl_ui5_handler EXPORTING val = ``.
-    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING val = temp5.
+    CREATE OBJECT temp5 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT lo_action TYPE z2ui5_cl_ui5_action EXPORTING VAL = temp5.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT_2`.
-    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING action = lo_action.
+    CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_action.
     li_client->message_toast_display( `Order created.` ).
     CREATE OBJECT temp38 TYPE ltcl_test_app.
     li_client->nav_app_call( temp38 ).
@@ -1101,9 +1101,9 @@ CLASS ltcl_test IMPLEMENTATION.
     FIELD-SYMBOLS <temp8> LIKE LINE OF lo_result->ms_next-t_action_front.
     DATA temp9 LIKE sy-tabix.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -1165,9 +1165,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -1190,9 +1190,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
 
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id                = `LEAVE_FRESH_CURRENT`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_FRESH_ANCESTOR`.
@@ -1233,8 +1233,8 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->db_save( ).
 
     " a leave two levels up: the current app's ancestor is NOT the target
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id = `LEAVE_GONE_CURRENT`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_MIDDLE_APP_DRAFT`.
@@ -1247,7 +1247,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " ...and the ancestor row purged by cleanup( ) changes nothing: no read
     " of it is needed, so nothing can raise
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
     lo_action->mo_app->ms_draft-id                = `LEAVE_GONE_CURRENT2`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_PURGED_ANCESTOR`.
@@ -1277,9 +1277,9 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->mv_check_sticky = abap_true.
     lo_saved->db_save( ).
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->ms_request-s_control-app_start_draft = `STICKY_DRAFT_STATELESS`.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1293,10 +1293,10 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->mv_check_sticky = abap_true.
     lo_saved->db_save( ).
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->mv_session_sticky = abap_true.
     lo_http->ms_request-s_control-app_start_draft = `STICKY_DRAFT_STATEFUL`.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1321,9 +1321,9 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->ms_draft-id = `ROUTE_RESTORE_DRAFT`.
     lo_saved->db_save( ).
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->ms_request-s_control-app_start_draft = `ROUTE_RESTORE_DRAFT`.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1343,10 +1343,10 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->ms_draft-id_prev_app_stack = `DEAD_SESSION_STACK`.
     lo_saved->db_save( ).
 
-    CREATE OBJECT lo_http EXPORTING val = ``.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
     lo_http->ms_request-s_control-app_start_draft = `STATE_RESTORE_DRAFT`.
     lo_http->ms_request-s_control-check_app_state = abap_true.
-    CREATE OBJECT lo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
 
     lo_result = lo_action->factory_first_start( ).
 

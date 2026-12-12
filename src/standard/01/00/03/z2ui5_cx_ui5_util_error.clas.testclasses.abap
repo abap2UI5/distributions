@@ -56,7 +56,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
         DATA lv_text TYPE string.
         DATA temp1 TYPE xsdboolean.
         DATA temp2 TYPE xsdboolean.
-    CREATE OBJECT lx_prev TYPE z2ui5_cx_ui5_util_error EXPORTING val = `previous error`.
+    CREATE OBJECT lx_prev TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `previous error`.
 
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -150,7 +150,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA lx_outer TYPE REF TO z2ui5_cx_ui5_util_error.
     DATA lv_text TYPE string.
     DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
-    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `inner`.
+    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `inner`.
     CREATE OBJECT lx_middle TYPE z2ui5_cx_ui5_util_error EXPORTING val = `middle` previous = lx_inner.
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `outer` previous = lx_middle.
 
@@ -171,7 +171,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA lx_middle TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
         DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
-    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `root cause`.
+    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `root cause`.
     CREATE OBJECT lx_middle TYPE z2ui5_cx_ui5_util_error EXPORTING val = `middle layer` previous = lx_inner.
 
     TRY.
@@ -192,7 +192,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " it must appear once, not twice
     DATA lx_inner TYPE REF TO z2ui5_cx_ui5_util_error.
     DATA lx_outer TYPE REF TO z2ui5_cx_ui5_util_error.
-    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `same text`.
+    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `same text`.
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `same text` previous = lx_inner.
 
     cl_abap_unit_assert=>assert_equals( exp = `same text`
@@ -212,7 +212,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     DATA temp8 TYPE xsdboolean.
     DATA temp9 TYPE xsdboolean.
     DATA temp10 TYPE xsdboolean.
-    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING val = `root cause`.
+    CREATE OBJECT lx_inner TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `root cause`.
     CREATE OBJECT lx_outer TYPE z2ui5_cx_ui5_util_error EXPORTING val = `outer problem` previous = lx_inner.
 
     lv_text = z2ui5_cx_ui5_util_error=>get_text_full( lx_outer ).
@@ -279,7 +279,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " the output was cut, instead of silently seeing a shortened chain
     DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
     DATA temp13 TYPE xsdboolean.
-    CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = `level 0`.
+    CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = `level 0`.
 
     DO 30 TIMES.
       CREATE OBJECT lx TYPE z2ui5_cx_ui5_util_error EXPORTING val = |level { sy-index }| previous = lx.
@@ -324,7 +324,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
                                          act = lx->get_text_own( ) ).
 
     " and with val as the previous (the default), no second rendering
-    CREATE OBJECT lx_same TYPE z2ui5_cx_ui5_util_error EXPORTING val = lx_val.
+    CREATE OBJECT lx_same TYPE z2ui5_cx_ui5_util_error EXPORTING VAL = lx_val.
     temp15 = boolc( lx_same->previous = lx_val ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp15 ).
     cl_abap_unit_assert=>assert_initial( lx_same->get_text_own( ) ).

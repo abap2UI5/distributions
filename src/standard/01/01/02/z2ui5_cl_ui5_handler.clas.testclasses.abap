@@ -360,7 +360,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
     DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     FIELD-SYMBOLS <attri> TYPE z2ui5_if_ui5_types=>ty_s_attri.
 
-    CREATE OBJECT result EXPORTING val = ``.
+    CREATE OBJECT result EXPORTING VAL = ``.
     CREATE OBJECT lo_app TYPE ltcl_app_noop.
     result->mo_action->mo_app->mo_app      = lo_app.
     result->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -395,7 +395,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD started_with.
 
-    CREATE OBJECT result TYPE z2ui5_cl_ui5_handler EXPORTING val = ``.
+    CREATE OBJECT result TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
     result->mo_action->mo_app->mo_app      = io_app.
     result->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     result->main_loop( ).
@@ -411,7 +411,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
       lv_payload = lv_payload && `,"MODEL":` && iv_model.
     ENDIF.
     lv_payload = lv_payload && `}}`.
-    CREATE OBJECT result EXPORTING val = lv_payload.
+    CREATE OBJECT result EXPORTING VAL = lv_payload.
     result->main_begin( ).
     result->main_loop( ).
 
@@ -479,7 +479,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
   METHOD test_constructor.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = `test payload`.
+    CREATE OBJECT lo_handler EXPORTING VAL = `test payload`.
 
     cl_abap_unit_assert=>assert_equals( exp = `test payload`
                                         act = lo_handler->mv_request_json ).
@@ -494,7 +494,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value" : { "S_FRONT":{"ORIGIN":"ORIGIN","PATHNAME":"PATHNAME","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_post EXPORTING val = lv_payload.
+    CREATE OBJECT lo_post EXPORTING VAL = lv_payload.
     lo_post->main_begin( ).
 
     cl_abap_unit_assert=>assert_bound( lo_post->mo_action ).
@@ -517,7 +517,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/sap/test","SEARCH":"?param=1"}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -537,7 +537,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://example.org","PATHNAME":"/app","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -555,7 +555,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/ui2/flp","SEARCH":"?scenario=LAUNCHPAD"}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     lo_handler->ms_request = lo_handler->request_json_to_abap( lv_payload ).
 
     lo_handler->session_merge( ).
@@ -573,7 +573,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/sap/bc/z2ui5","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `https://myhost.com`
@@ -591,7 +591,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/ui2/flp","SEARCH":"?scenario=LAUNCHPAD"}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `https://myhost.com`
@@ -612,7 +612,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""},"MODEL":{"NAME":"test-value"}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     " the request tree itself, read below the path of its MODEL node - no
@@ -632,7 +632,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""},"MODEL":{"NAME":"test-value"}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_bound( ls_request-o_model ).
@@ -654,7 +654,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150}},` &&
                  `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"com.sap.ui:sdk:1.120.0","THEME":"sap_horizon"}}}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_bound( ls_request-s_front-o_comp_data ).
@@ -690,7 +690,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"CONFIG":{"S_DEVICE":{"RESIZE":{"WIDTH":1e10,"HEIGHT":800}},` &&
                  `"S_FOCUS":{"ID":"in","SELECTION_START":1e-7,"SELECTION_END":3},` &&
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":1e-7,"Y":1e10}}}}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
@@ -718,7 +718,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"iOS","VERSION":"17"}}}}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_device-os-ios
                                         act = ls_request-s_front-s_device-os-name ).
@@ -751,7 +751,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_not_bound( ls_request-s_front-o_comp_data ).
@@ -772,7 +772,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":["first","second"]}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -819,7 +819,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":["plain",5,true,{"KEY":"val"},[1,2],false,"true"]}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 7
@@ -913,7 +913,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[]}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_initial( ls_request-s_front-t_event_arg ).
     cl_abap_unit_assert=>assert_equals( exp = `MY_EVENT`
@@ -921,7 +921,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[null,"",{},{"K":"a\"b\\c\nd\u0041"},"last"]}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 5
@@ -982,7 +982,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " 101 arguments: the 99 arrays, one more array and a string
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `[],"last"]}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     TRY.
         ls_request = lo_handler->request_json_to_abap( lv_payload ).
         cl_abap_unit_assert=>fail( `101 event arguments were accepted` ).
@@ -995,7 +995,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " among them included
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `{"KEY":"val"}]}}}`.
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = 100
                                         act = lines( ls_request-s_front-t_event_arg ) ).
@@ -1020,7 +1020,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150},"POPUP":{"ID":"dlg","X":3,"Y":40}},` &&
                  `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"g","THEME":"sap_horizon"}}}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
@@ -1105,7 +1105,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_second TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp36 TYPE REF TO z2ui5_cl_ui5_app_start.
     DATA lo_startup LIKE temp36.
-    CREATE OBJECT lo_first TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_START"}}}`.
+    CREATE OBJECT lo_first TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_START"}}}`.
     lo_first->main( ).
     lv_id = lo_first->mo_action->mo_app->ms_draft-id.
     cl_abap_unit_assert=>assert_not_initial( lv_id ).
@@ -1134,7 +1134,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -1150,7 +1150,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -1169,7 +1169,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " a sticky handler whose next body fails to parse still holds the
     " previous roundtrip's action - its event must not annotate the failure
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action TYPE z2ui5_cl_ui5_action EXPORTING VAL = lo_handler.
     lo_handler->mo_action->ms_actual-event = `PREVIOUS_EVENT`.
 
@@ -1197,7 +1197,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"CONFIG":{"ComponentData":{"startupParameters":{"app_start":["-ns-zcl_my_app"]}}}}}}`.
 
-    CREATE OBJECT lo_handler EXPORTING val = lv_payload.
+    CREATE OBJECT lo_handler EXPORTING VAL = lv_payload.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `/NS/ZCL_MY_APP`
@@ -1213,7 +1213,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " the 500 body quotes app_start - client-controlled, so markup in it is
     " stripped the way factory_first_start strips it
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_control-app_start = `ZCL_X<script>alert(1)</script>`.
 
     lv_info = lo_handler->request_context_info( ).
@@ -1229,7 +1229,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_no_comp_data TYPE REF TO z2ui5_if_ui5_ajs.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
 
     " a percent-encoded namespace in the query is the class name it spells
     cl_abap_unit_assert=>assert_equals(
@@ -1263,7 +1263,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_handler=>app_start_normalize( `` ) ).
 
     " the query path reads the launchpad spelling too now
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     cl_abap_unit_assert=>assert_equals(
         exp = `/NS/ZCL_APP`
         act = lo_handler->request_app_start( iv_search    = `?app_start=-ns-zcl_app`
@@ -1285,7 +1285,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DO 400 TIMES.
       lv_long = lv_long && `E`.
     ENDDO.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action TYPE z2ui5_cl_ui5_action EXPORTING VAL = lo_handler.
     lo_handler->mo_action->ms_actual-event = lv_long.
     lo_handler->mo_action->mo_app->ms_draft-id_prev = lv_long.
@@ -1312,7 +1312,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " the url comes off the request and is quoted in the 500 body: markup
     " and quotes a crafted request puts into it do not reach the body
     " (protocol check error.no-reflection), a blank does not either
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-pathname = `/sap/bc/z2ui5`.
     lo_handler->ms_request-s_front-search   = `?app_start=ZCL_X&p=<script>alert("x")</script><img src='y'> z`.
 
@@ -1439,7 +1439,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " class and the draft, and wins over the query
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
 
     ls_request = lo_handler->request_json_to_abap(
         `{"value":{"S_FRONT":{"SEARCH":"?app_start=zcl_other","HASH":"#/app/zcl_x/abc123",` &&
@@ -1533,7 +1533,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA temp11 TYPE xsdboolean.
     DATA temp12 TYPE xsdboolean.
     DATA temp13 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
 
     CLEAR ls_response.
     ls_response-s_front-id = `ID123`.
@@ -1564,7 +1564,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA temp14 TYPE xsdboolean.
     DATA temp15 TYPE xsdboolean.
     DATA temp16 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     ls_response-s_front-id = `ID123`.
 
     lv_json = lo_handler->response_abap_to_json( ls_response ).
@@ -1594,7 +1594,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lv_json TYPE string.
     DATA temp17 TYPE xsdboolean.
     DATA temp18 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     temp37 = `01`.
     lv_ctrl = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( temp37 ).
     ls_response-s_front-id = `ID123`.
@@ -1619,7 +1619,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lv_json TYPE string.
     DATA temp19 TYPE xsdboolean.
     DATA temp20 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     ls_response-s_front-id = `ID123`.
 
     lv_json = lo_handler->response_abap_to_json( ls_response ).
@@ -1646,7 +1646,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA temp22 TYPE xsdboolean.
     DATA temp23 TYPE xsdboolean.
     DATA temp24 TYPE xsdboolean.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     ls_response-s_front-id = `ID123`.
     CLEAR temp38.
     temp38-o_json = z2ui5_cl_ui5_ajs=>parse( `["CONTROL_BY_ID","tab","","setHiddenInPopin",{"A":1}]` ).
@@ -1687,7 +1687,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " sync, no slot of the response read back
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
     li_client->view_display( `<View/>` ).
 
@@ -1701,7 +1701,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the same holds whichever slot was displayed...
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
     li_client->popup_display( `<Dialog/>` ).
 
@@ -1722,7 +1722,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp25 TYPE xsdboolean.
     DATA temp1 LIKE sy-subrc.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
 
     READ TABLE lo_handler->mo_action->ms_next-t_action_front WITH KEY method = `display` TRANSPORTING NO FIELDS.
     temp1 = sy-subrc.
@@ -1788,7 +1788,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " carry the model: the nested view inherits the MAIN model by UI5
     " propagation, so without the push it would bind against the data of the
     " previous roundtrip (three-column samples 098/104)
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
@@ -1813,7 +1813,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
 
     " main_process always takes a before-main snapshot
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
 
@@ -1871,7 +1871,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
 
     " an attribute bound by this main( ) has no snapshot - the client holds
     " no value for it, so it counts as changed and the model travels
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -1899,7 +1899,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the caller binds and changes a value and hops away in the same main( ):
     " no response of its own carries the change, so the container that
     " prepare_app_stack saved is flagged - its next roundtrip pushes
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_change_call.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_caller = lo_handler->mo_action->mo_app.
@@ -1924,7 +1924,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA li_client TYPE REF TO z2ui5_if_client.
     DATA li_views TYPE REF TO z2ui5_if_ui5_ajs.
     DATA temp3 TYPE REF TO z2ui5_cl_ui5_frontend.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
     li_client->popover_display( xml   = `<Popover/>`
@@ -1962,7 +1962,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
     DATA temp41 TYPE REF TO z2ui5_cl_ui5_frontend.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
     li_client->view_display( `<First/>` ).
@@ -1981,7 +1981,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " response then carries none (response_abap_to_json)
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp42 TYPE REF TO z2ui5_cl_ui5_frontend.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
 
     CREATE OBJECT temp42 TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = lo_handler->mo_action.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
@@ -1996,7 +1996,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
     DATA temp43 TYPE REF TO z2ui5_cl_ui5_frontend.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
 
     li_client->popup_destroy( ).
@@ -2013,7 +2013,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the first roundtrip of a page load carries the block - it is stored on
     " the app, and therefore in its draft
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-s_device-system   = `desktop`.
     lo_handler->ms_request-s_front-s_device-os-name  = `Windows`.
     lo_handler->ms_request-s_front-s_ui5-version     = `1.120.0`.
@@ -2032,7 +2032,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the page location travels with app-start-shaped requests and is stored
     " with the draft; an event roundtrip omits it and reads it back
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-origin   = `https://host`.
     lo_handler->ms_request-s_front-pathname = `/sap/bc/z2ui5`.
     lo_handler->ms_request-s_front-search   = `?app_start=Z_MY_APP`.
@@ -2070,7 +2070,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " request carries the pathname once, every later event roundtrip omits
     " it and must still read check_launchpad from the draft-restored value
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-origin   = `https://host`.
     lo_handler->ms_request-s_front-pathname = `/sap/bc/ui2/flp`.
     lo_handler->ms_request-s_front-s_device-system = `desktop`.
@@ -2098,7 +2098,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " a later roundtrip sends none of it and is answered from the draft - but
     " orientation and resize are NOT session-constant and win from the request
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CLEAR lo_handler->mo_action->mo_app->ms_session.
     lo_handler->mo_action->mo_app->ms_session-s_ui5-version = `1.120.0`.
     lo_handler->mo_action->mo_app->ms_session-s_device-system = `phone`.
@@ -2130,7 +2130,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the stored block - the device profile stays, the live fields merge as
     " on any event roundtrip - and the next one is answered from the draft
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-s_device-system      = `phone`.
     lo_handler->ms_request-s_front-s_device-os-name     = `iOS`.
     lo_handler->ms_request-s_front-s_device-orientation = `portrait`.
@@ -2181,7 +2181,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the same draft reopened from ANOTHER browser: its first roundtrip
     " carries a block again, and that block replaces what the draft held
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CLEAR lo_handler->mo_action->mo_app->ms_session.
     lo_handler->mo_action->mo_app->ms_session-s_device-system = `phone`.
     lo_handler->mo_action->mo_app->ms_session-s_device-os-name = `iOS`.
@@ -2227,7 +2227,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " an app that calls nav_app_call unconditionally in main( ) must not
     " loop the dispatch forever - the handler raises once the limit is hit
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->mv_dispatch_limit = 5.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     " db_save asserts a draft id, normally set by the action factories
@@ -2252,7 +2252,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " nothing on the stack: the leave has nowhere to go and the roundtrip
     " ends with this app - it does not hop to ITSELF (a second container
     " chained to its own draft, main( ) run a second time)
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_app.
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2279,7 +2279,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " stayed in use: the leave has nowhere to go, the stack is dropped, the
     " user is told, and the roundtrip ends on this app - pressing Back does
     " not raise NO_DRAFT_ENTRY out of the whole roundtrip
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_app.
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2317,7 +2317,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " a sticky app under KEEP routing: its draft id goes into the URL, so
     " the draft has to exist for Back/Forward and a bookmark to restore it
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2330,7 +2330,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_handler->mo_action->mo_app->mv_check_initialized ).
 
     " a sticky app that asked for neither keeps skipping the serialization
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2349,7 +2349,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " a sticky roundtrip that handed out a link to its own state
     " (app_state_get_href keeps the id) saves the draft the link names
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_noop.
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2372,7 +2372,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " app carries whenever the roundtrip did not set one itself, so a later
     " render of the same app stays routed without queueing set_nav_routing
     " again - and an app that never opted in keeps sending nothing.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -2395,7 +2395,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     temp30 = boolc( system_actions_of( lo_handler ) CS `setNavRouting` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp30 ).
 
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
 
@@ -2416,7 +2416,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " and the PREVIOUS app's KEEP/FRESH would keep writing
     " '#/app/<CLASS>/<DRAFT>' for an app that never opted in - seen live on
     " the samples overview after nav_app_leave from a routed sample.
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_handler->ms_request-s_front-id          = `PREV_DRAFT`.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2432,7 +2432,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " too - a reload, or Back/Forward under FRESH routing re-creating an app
     " that only inherited its mode - and must NOT switch routing off: the
     " frontend is in the mode that produced the route
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->ms_actual-check_on_navigated = abap_true.
@@ -2444,7 +2444,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " while a hop into an app WITH a mode - its own, or the one a called app
     " inherits from its caller (z2ui5_cl_ui5_action) - still sends that mode
-    CREATE OBJECT lo_handler EXPORTING val = ``.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_handler->mo_action->mo_app->mo_app TYPE ltcl_app_nav_loop.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -3897,7 +3897,7 @@ CLASS ltcl_06_draft IMPLEMENTATION.
   METHOD tick_on.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_handler TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event && `","TIMER":true}}}`.
+    CREATE OBJECT lo_handler TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event && `","TIMER":true}}}`.
     lo_handler->main_begin( ).
     lo_handler->main_loop( ).
     result = lo_handler->ms_response-s_front-id.
@@ -3974,7 +3974,7 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     " the browser re-arms the tick itself - the app answers a tick with no
     " action at all, and an unchanged one with the draft it continued
     lv_first = tick_on( lo_arm->ms_response-s_front-id ).
-    CREATE OBJECT lo_second TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"TICK","TIMER":true}}}`.
+    CREATE OBJECT lo_second TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"TICK","TIMER":true}}}`.
     lo_second->main_begin( ).
     lo_second->main_loop( ).
     temp81 = boolc( lo_second->mv_response CS `START_TIMER` ).
@@ -4580,7 +4580,7 @@ CLASS ltcl_07_timer IMPLEMENTATION.
 
     " the page of a Back/Forward restore or of an app-state link holds no
     " timer: the request names no draft id, only the draft to restore
-    CREATE OBJECT lo_restore TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` && `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}`.
+    CREATE OBJECT lo_restore TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` && `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}`.
     lo_restore->main_begin( ).
     lo_restore->main_loop( ).
     temp84 = boolc( lo_restore->ms_response-s_front-app CS `APP_TIMER` ).
@@ -4644,12 +4644,12 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     lo_start = started_with( temp40 ).
     " the first tick still changes the app (check_on_init( ) is false from
     " now on); the second changes nothing
-    CREATE OBJECT lo_first TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && lo_start->ms_response-s_front-id && `","EVENT":"REFRESH","TIMER":true}}}`.
+    CREATE OBJECT lo_first TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && lo_start->ms_response-s_front-id && `","EVENT":"REFRESH","TIMER":true}}}`.
     lo_first->main_begin( ).
     lo_first->main_loop( ).
     lv_first = lo_first->ms_response-s_front-id.
 
-    CREATE OBJECT lo_second TYPE z2ui5_cl_ui5_handler EXPORTING val = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"REFRESH","TIMER":true}}}`.
+    CREATE OBJECT lo_second TYPE z2ui5_cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"REFRESH","TIMER":true}}}`.
     lo_second->main_begin( ).
     lo_second->main_loop( ).
     cl_abap_unit_assert=>assert_equals( exp = 0

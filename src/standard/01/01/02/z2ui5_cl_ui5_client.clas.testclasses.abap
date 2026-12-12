@@ -150,12 +150,12 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD setup.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT mo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = lo_http.
     CREATE OBJECT mo_test_app.
     mo_action->mo_app->mo_app = mo_test_app.
     mo_action->mo_app->mv_check_initialized = abap_false.
-    CREATE OBJECT mo_client EXPORTING action = mo_action.
+    CREATE OBJECT mo_client EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
@@ -2249,8 +2249,8 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
     DATA temp126 TYPE ltcl_app_price_editor=>ty_s_pos.
-    CREATE OBJECT lo_http TYPE z2ui5_cl_ui5_handler EXPORTING val = ``.
-    CREATE OBJECT mo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = lo_http.
     CREATE OBJECT mo_app.
 
     ls_product-name  = `Notebook`.
@@ -2283,7 +2283,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     ENDIF.
     mo_action->ms_actual-event = event.
 
-    CREATE OBJECT lo_client TYPE z2ui5_cl_ui5_client EXPORTING action = mo_action.
+    CREATE OBJECT lo_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
     mo_app->z2ui5_if_app~main( lo_client ).
 
   ENDMETHOD.

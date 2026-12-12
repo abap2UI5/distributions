@@ -43,8 +43,8 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
   METHOD setup.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
-    CREATE OBJECT lo_http EXPORTING val = ``.
-    CREATE OBJECT mo_action EXPORTING val = lo_http.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = lo_http.
     CREATE OBJECT mo_cut EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
