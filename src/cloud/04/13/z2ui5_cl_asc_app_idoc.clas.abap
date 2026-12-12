@@ -107,7 +107,7 @@ CLASS z2ui5_cl_asc_app_idoc DEFINITION
       IMPORTING
         !type         TYPE clike
         partner       TYPE clike
-        !port         TYPE clike
+        port         TYPE clike
       RETURNING
         VALUE(result) TYPE string.
 

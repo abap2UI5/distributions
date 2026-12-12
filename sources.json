@@ -18,25 +18,25 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "702",
-        "commit": "f74e3ac5f1a3a8a956a10634128cf4e1cc46d403",
-        "tree": "9cab68fd95e3c537c9006518c687fa5231492868",
-        "date": "2026-12-12T10:51:47Z"
+        "commit": "cb4ffd4bd1d3cfa65dda98fd6002a69781976413",
+        "tree": "4cfa1f051be5a22d305c8c4608607c0119d0aba2",
+        "date": "2026-12-12T12:22:45Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "702",
-        "commit": "35651a3b8abb5926b04a75d08f31a8803708c4d4",
-        "tree": "df62b43323f99c02999f1417d1c2152029512645",
-        "date": "2026-12-12T10:53:19Z"
+        "commit": "97faa75889a5556d818ff519ad2f57b3faa2020e",
+        "tree": "149edd7d159be3a68618bd32ea6913a6ea77f1dc",
+        "date": "2026-12-12T12:20:09Z"
       }
     },
     "cloud": {
       "abap2UI5": {
         "repository": "abap2UI5/abap2UI5",
         "branch": "cloud",
-        "commit": "b0caf94965c85ecd32527c6e17b7d1b78a8f7949",
-        "tree": "245859f7ac7986e3422a516efbfd7662136fde27",
-        "date": "2026-12-12T12:13:47Z"
+        "commit": "c4d69912d1df495cb35c7469cfe9dae85c6ea2da",
+        "tree": "7d52b29c5f5107b80e5de30fcfffce209e6194fc",
+        "date": "2026-12-12T12:25:31Z"
       },
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
@@ -48,16 +48,16 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "main",
-        "commit": "b80ce77c87c2cec3db05670af0e0c3e7b32c2f90",
-        "tree": "40cd8b095b3fb5eb8fe5fb6a94277d2a743f3613",
-        "date": "2026-12-09T13:49:19Z"
+        "commit": "fba209d0e3c294e236d2429b1c99cb1613cb3083",
+        "tree": "bf09daefebbb9649d9d136b7b3fe1229e6a28120",
+        "date": "2026-12-12T12:16:59Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
         "branch": "main",
-        "commit": "0f9146db28aff80d7889a120f6411d193b972aa4",
-        "tree": "2a84fd8a729a1ba8d43784e9d4d5edcf6ab9d922",
-        "date": "2026-12-12T10:45:36Z"
+        "commit": "8f4fd3db160837aa925405a19e1dee7f9280b8a8",
+        "tree": "601ff724394d3521373250000809ff92d207a5b8",
+        "date": "2026-12-12T12:16:27Z"
       }
     }
   }
