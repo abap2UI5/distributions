@@ -48,9 +48,7 @@ CLASS z2ui5_cl_asc_app_select DEFINITION PUBLIC.
         tabname       TYPE clike
         filter        TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
       RETURNING
-        VALUE(result) TYPE string
-      RAISING
-        z2ui5_cx_utk_util_error.
+        VALUE(result) TYPE string.
 
     "! maintain mode: Go pressed (check_confirmed), the table and its filter
     METHODS result
