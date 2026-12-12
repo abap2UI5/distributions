@@ -1,0 +1,171 @@
+"! <p class="shorttext synchronized" lang="en">abap2UI5 custom controls - FillLevel demo</p>
+"!
+"! Start with: <em>?app_start=z2ui5_cl_cci_sample_31</em>
+"!
+"! The silos, tanks and racks of a site and how full they are, coloured by
+"! the bands of z2ui5_cl_cci_band: nearly empty a warning, above 85 % an
+"! error, in between fine - the same bands the ObjectStatus under each
+"! shape is coloured by in ABAP. <em>Next hour</em> sends other levels, and
+"! the shapes fill and empty smoothly. A click arrives in ABAP.
+"!
+"! Plain SVG, no library. The numbers are made up.
+CLASS /kro/cl_cci_sample_31 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+
+  PUBLIC SECTION.
+    INTERFACES /kro/if_app.
+
+    TYPES:
+      BEGIN OF ty_s_store,
+        name  TYPE string,
+        shape TYPE string,
+        value TYPE /kro/cl_cci_band=>ty_number,
+        state TYPE string,
+        text  TYPE string,
+      END OF ty_s_store.
+
+    " ONLY bound data here - PUBLIC attributes are serialized every roundtrip
+    DATA t_store TYPE STANDARD TABLE OF ty_s_store WITH EMPTY KEY.
+    DATA t_band  TYPE /kro/cl_cci_band=>ty_t_band.
+    DATA info    TYPE string.
+
+  PROTECTED SECTION.
+    DATA client TYPE REF TO /kro/if_client.
+    DATA hour   TYPE i.
+
+    METHODS view_display.
+    METHODS on_event.
+    METHODS data_fill.
+
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS /kro/cl_cci_sample_31 IMPLEMENTATION.
+
+  METHOD /kro/if_app~main.
+
+    me->client = client.
+
+    IF client->check_on_init( ).
+      t_band = VALUE #( ( upto = 10 state = /kro/cl_cci_floor_plan=>cs_state-warning )
+                        ( upto = 85 state = /kro/cl_cci_floor_plan=>cs_state-success ) ).
+      data_fill( ).
+      info = `Click a silo, a tank or a rack.`.
+      view_display( ).
+    ELSEIF client->check_on_navigated( ).
+      view_display( ).
+    ELSEIF client->check_on_event( ).
+      on_event( ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD on_event.
+
+    CASE client->get( )-event.
+      WHEN `PRESS`.
+        info = |{ client->get_event_arg( ) } is { client->get_event_arg( 2 ) } % full.|.
+      WHEN `HOUR`.
+        hour = hour + 1.
+        data_fill( ).
+        info = |Hour { hour + 1 }.|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD data_fill.
+
+    t_store = VALUE #( ( name = `Silo 1` shape = /kro/cl_cci_fill_level=>cs_shape-silo )
+                       ( name = `Silo 2` shape = /kro/cl_cci_fill_level=>cs_shape-silo )
+                       ( name = `Silo 3` shape = /kro/cl_cci_fill_level=>cs_shape-silo )
+                       ( name = `Tank A` shape = /kro/cl_cci_fill_level=>cs_shape-tank )
+                       ( name = `Tank B` shape = /kro/cl_cci_fill_level=>cs_shape-tank )
+                       ( name = `Aisle 01` shape = /kro/cl_cci_fill_level=>cs_shape-rack )
+                       ( name = `Aisle 02` shape = /kro/cl_cci_fill_level=>cs_shape-rack ) ).
+
+    " no random numbers: the same picture on every system
+    LOOP AT t_store ASSIGNING FIELD-SYMBOL(<ls_store>).
+      DATA(lv_value) = CONV /kro/cl_cci_band=>ty_number( ( sy-tabix * 37 + hour * 29 ) MOD 100 ).
+      <ls_store>-value = lv_value.
+      <ls_store>-state = /kro/cl_cci_band=>state_by_bands( val   = lv_value
+                                                            bands = t_band ).
+      <ls_store>-text  = SWITCH #( <ls_store>-state
+                                   WHEN /kro/cl_cci_floor_plan=>cs_state-warning THEN `nearly empty`
+                                   WHEN /kro/cl_cci_floor_plan=>cs_state-error THEN `nearly full`
+                                   ELSE `fine` ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD view_display.
+
+    DATA(view) = /kro/cl_ui5_view_builder=>factory( ).
+
+    DATA(root) = view->ele( n  = `View`
+                            ns = `mvc`
+        )->a( n = `xmlns`
+              v = `sap.m`
+        )->a( n = `xmlns:mvc`
+              v = `sap.ui.core.mvc` ).
+
+    /kro/cl_cci=>xmlns( root ).
+
+    DATA(page) = root->a( n = `displayBlock`
+                          v = `true`
+        )->a( n = `height`
+              v = `100%`
+
+        )->ele( `Page`
+            )->a( n = `title`
+                  v = `abap2UI5 - FillLevel` ).
+
+    page->ele( `headerContent`
+        )->tag( `Button`
+            )->a( n = `text`
+                  v = `Next hour`
+            )->a( n = `press`
+                  v = client->_event( `HOUR` ) ).
+
+    page->tag( `MessageStrip`
+        )->a( n = `text`
+              v = client->_bind( info )
+        )->a( n = `class`
+              v = `sapUiSmallMargin` ).
+
+    DATA(item) = page->ele( `FlexBox`
+        )->a( n = `wrap`
+              v = `Wrap`
+        )->a( n = `items`
+              v = client->_bind( t_store )
+        )->ele( `items`
+            )->ele( `VBox`
+                )->a( n = `alignItems`
+                      v = `Center`
+                )->a( n = `class`
+                      v = `sapUiSmallMargin` ).
+
+    /kro/cl_cci_fill_level=>render(
+        view   = item
+        value  = `{VALUE}`
+        shape  = `{SHAPE}`
+        label  = `{NAME}`
+        bands  = client->_bind( t_band )
+        width  = `7rem`
+        height = `10rem`
+        press  = client->_event( val   = `PRESS`
+                                 t_arg = VALUE #( ( `${NAME}` ) ( `${VALUE}` ) ) ) ).
+
+    item->tag( `ObjectStatus`
+        )->a( n = `text`
+              v = `{TEXT}`
+        )->a( n = `state`
+              v = `{STATE}` ).
+
+    client->view_display( view->stringify( ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
