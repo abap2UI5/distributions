@@ -3,7 +3,6 @@
 | Name | Objects | Standard | Cloud |
 |---|---|---|---|
 | `ZABAP2UI5` | `zabap2ui5_cl_ui5_` | [`zabap2ui5-standard`](https://github.com/abap2UI5/distributions/tree/zabap2ui5-standard) | [`zabap2ui5-cloud`](https://github.com/abap2UI5/distributions/tree/zabap2ui5-cloud) |
-| `/Z2UI5/` | `/z2ui5/cl_ui5_` | [`#z2ui5#-standard`](https://github.com/abap2UI5/distributions/tree/%23z2ui5%23-standard) | [`#z2ui5#-cloud`](https://github.com/abap2UI5/distributions/tree/%23z2ui5%23-cloud) |
 | `/KRO/` | `/kro/cl_ui5_` | [`#kro#-standard`](https://github.com/abap2UI5/distributions/tree/%23kro%23-standard) | [`#kro#-cloud`](https://github.com/abap2UI5/distributions/tree/%23kro%23-cloud) |
 | `/CA2UI5/` | `/ca2ui5/cl_ui5_` | [`#ca2ui5#-standard`](https://github.com/abap2UI5/distributions/tree/%23ca2ui5%23-standard) | [`#ca2ui5#-cloud`](https://github.com/abap2UI5/distributions/tree/%23ca2ui5%23-cloud) |
 
@@ -118,27 +117,17 @@ Rules for a name are abap2UI5's: a customer name has at most 10 characters, a
 registered namespace at most 10 with both slashes. A namespace has to exist in
 the target system (SE03) before the pull.
 
-`/Z2UI5/` is the registered namespace of abap2UI5. Its owner publishes the
-repair license, so a system takes it as recipient - the install steps of the
-`#z2ui5#` branches list the values:
+`/Z2UI5/`, the registered namespace of abap2UI5, is not built here: every
+abap2UI5 repository publishes its own `/Z2UI5/` variants, on the branches
+`standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`, the add-ons included.
+How to enter the namespace (repair license) and pull them:
+[Namespace /Z2UI5/](https://abap2ui5.github.io/docs/configuration/namespace.html).
 
-| Field | Value |
-|---|---|
-| Namespace | `/Z2UI5/` |
-| Role | `C` (recipient) |
-| Repair license | `22919708320202455884` |
-| Short text | abap2UI5 is a framework for developing UI5 apps in ABAP |
-| Owner | https://github.com/abap2UI5 |
-
-On Standard ABAP, set it to modifiable afterwards (SE03, System Change
-Option). A namespace is given these values in `deliveries.json`
-(`namespaces`: `text`, `owner`, `repairLicense`) - the repair license only,
-never the developer license; a namespace without an entry is installed with
-the owner's developer license.
-
-`/Z2UI5/` is not a neighbour of the original: its namespace node
-`/sap/bc/z2ui5` is the ICF node the original abap2UI5 serves its handler from.
-Install one or the other in a system.
+A namespace whose owner publishes a repair license is given it in
+`deliveries.json` (`namespaces`: `text`, `owner`, `repairLicense`), and the
+install steps of its branches name it, so a system takes it as recipient -
+the repair license only, never the developer license; a namespace without an
+entry is installed with the owner's developer license.
 
 ## Workflow
 
