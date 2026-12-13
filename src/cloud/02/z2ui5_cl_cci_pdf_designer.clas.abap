@@ -56,8 +56,9 @@ CLASS z2ui5_cl_cci_pdf_designer DEFINITION
 
     TYPES:
       "! The page the elements are drawn on. <em>format</em> is A3, A4 (the
-      "! default), A5, LETTER or LEGAL, <em>orientation</em> P (portrait, the
-      "! default) or L (landscape). The margins are millimetres; the canvas
+      "! default), A5, LETTER or LEGAL, or a size of its own in mm as
+      "! <em>80x62</em>, <em>orientation</em> P (portrait, the default) or L
+      "! (landscape). The margins are millimetres; the canvas
       "! shows them, it does not hold an element to them.
       BEGIN OF ty_s_page,
         format        TYPE string,
@@ -92,8 +93,9 @@ CLASS z2ui5_cl_cci_pdf_designer DEFINITION
       "! and the width (mm, 0 shares what is left) can be changed on the
       "! canvas, align is one of cs_align.</li>
       "! <li><em>image</em> of an image: its bytes as a data URI
-      "! (data:image/png;base64,...); without one the canvas draws a grey
-      "! square. A picture the user puts on it there comes back here.</li>
+      "! (data:image/png;base64,... - a PNG, a JPEG or an SVG file);
+      "! without one the canvas draws a grey square. A picture the user
+      "! puts on it there comes back here.</li>
       "! <li><em>text</em> of a barcode: what it encodes, drawn in its
       "! <em>symbology</em> (cs_symbology; empty is Code 128) with the values
       "! in the place of its placeholders; GS1 data in the notation (00)... of
