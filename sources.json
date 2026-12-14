@@ -4,9 +4,9 @@
       "abap2UI5": {
         "repository": "abap2UI5/abap2UI5",
         "branch": "702",
-        "commit": "0524947fc14e7e4fc1d52d4f80b2f20efacb5b64",
-        "tree": "45b3a4868965ca4c3186a49f064f3e381303ac98",
-        "date": "2026-12-14T13:27:55Z"
+        "commit": "5d99a2a4ae6f341aa7e5b8f84c073269cdf0f983",
+        "tree": "9dfadf70a2b9dffdb4d415d3c9f8633c4342a4cc",
+        "date": "2026-12-14T13:53:46Z"
       },
       "custom-controls": {
         "repository": "abap2UI5-addons/custom-controls",
@@ -18,9 +18,9 @@
       "ui-toolkit": {
         "repository": "abap2UI5-addons/ui-toolkit",
         "branch": "702",
-        "commit": "cb4ffd4bd1d3cfa65dda98fd6002a69781976413",
-        "tree": "4cfa1f051be5a22d305c8c4608607c0119d0aba2",
-        "date": "2026-12-12T12:22:45Z"
+        "commit": "818c59770fb818a4a4ddaf6c4f8f2cbb00b00b02",
+        "tree": "c5e97fb86b2c7f10f096b0c4439a6f1f39836554",
+        "date": "2026-12-14T13:55:29Z"
       },
       "system-cockpit": {
         "repository": "abap2UI5-addons/app-system-cockpit",
