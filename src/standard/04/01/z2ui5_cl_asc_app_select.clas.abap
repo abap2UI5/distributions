@@ -147,7 +147,7 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
   METHOD on_event.
         DATA temp2 TYPE REF TO z2ui5_cl_asc_app_display.
 
-    CASE client->get( )-event.
+    CASE client->get_event( ).
 
       WHEN `POPUP_LAYOUT`.
         client->nav_app_call( z2ui5_cl_utk_layo_manager=>choose_layout(
@@ -352,16 +352,19 @@ CLASS z2ui5_cl_asc_app_select IMPLEMENTATION.
         DATA ls_filter LIKE LINE OF mt_filter_init.
           FIELD-SYMBOLS <filter> LIKE LINE OF mo_multiselect->ms_result-t_filter.
 
+    " the name as typed - a blank copied along before or after it is no
+    " part of the name
+    mv_tabname = to_upper( condense( mv_tabname ) ).
+
     " a layout belongs to the table it was chosen for (handle02) - loading
     " another table must not carry it over, or GO applies it to the wrong table
-    IF to_upper( ms_layout-handle02 ) <> to_upper( mv_tabname ).
+    IF to_upper( ms_layout-handle02 ) <> mv_tabname.
       CLEAR ms_layout.
     ENDIF.
 
     " no table yet, or one that does not exist: show the screen without
     " select-options, so the user can enter a name - GO asks for one first
     CLEAR: mr_table, mo_multiselect.
-    mv_tabname = to_upper( mv_tabname ).
     mv_tabname_loaded = mv_tabname.
     IF mv_tabname IS NOT INITIAL.
       mr_table = z2ui5_cl_utk_util_context=>rtti_create_tab_by_name( mv_tabname ).

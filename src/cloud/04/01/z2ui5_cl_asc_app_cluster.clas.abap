@@ -178,7 +178,7 @@ CLASS z2ui5_cl_asc_app_cluster IMPLEMENTATION.
     DATA lo_confirm TYPE REF TO z2ui5_cl_utk_pop_confirm.
 
     TRY.
-        lo_confirm ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        lo_confirm ?= client->get_app_prev( ).
       CATCH cx_root.
         " back from a popup of the embedded app, not from ours
         RETURN.

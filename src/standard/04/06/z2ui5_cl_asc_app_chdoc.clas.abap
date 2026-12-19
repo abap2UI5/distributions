@@ -1,8 +1,9 @@
 "! Change documents - what RSSCD100 shows in SAP GUI: the changes of an
 "! object of a change document object class in a time span, newest first -
 "! who changed which field of which table, with the old and the new value.
-"! Read-only; Standard ABAP and ABAP Cloud (changdoc_read reads
-"! CHANGEDOCUMENT_READ there and CL_CHDO_READ_TOOLS here).
+"! Read-only; Standard ABAP and ABAP Cloud (changdoc_read calls the
+"! function module CHANGEDOCUMENT_READ on Standard ABAP and
+"! CL_CHDO_READ_TOOLS on ABAP Cloud).
 "!
 "! Start with ?app_start=z2ui5_cl_asc_app_chdoc (start parameters
 "! objectclass and objectid preset the selection), or nav_app_call(

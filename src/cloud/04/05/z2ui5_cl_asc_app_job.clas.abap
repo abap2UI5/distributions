@@ -560,11 +560,11 @@ CLASS z2ui5_cl_asc_app_job IMPLEMENTATION.
     DATA lv_jobcount TYPE string.
 
     " the browser names the row (name and count), the job comes from the
-    " list read here
+    " list read here - mt_row_read, not the bound mt_row the browser sends
     lv_jobname  = client->get_event_arg( ).
     lv_jobcount = client->get_event_arg( 2 ).
-    READ TABLE mt_row INTO ls_row WITH KEY jobname  = lv_jobname
-                                           jobcount = lv_jobcount.
+    READ TABLE mt_row_read INTO ls_row WITH KEY jobname  = lv_jobname
+                                                jobcount = lv_jobcount.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.

@@ -123,7 +123,7 @@ CLASS z2ui5_cl_asc_app_display IMPLEMENTATION.
 
   METHOD on_event.
 
-    CASE client->get( )-event.
+    CASE client->get_event( ).
       WHEN `REFRESH`.
         set_data( ).
       WHEN `EXPORT`.
@@ -224,7 +224,7 @@ CLASS z2ui5_cl_asc_app_display IMPLEMENTATION.
           on_init( ).
         ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
           on_navigated( ).
-        ELSEIF client->get( )-event IS NOT INITIAL.
+        ELSEIF client->get_event( ) IS NOT INITIAL.
           on_event( ).
         ENDIF.
 
@@ -240,7 +240,7 @@ CLASS z2ui5_cl_asc_app_display IMPLEMENTATION.
     " (IS INSTANCE OF has no 7.02 downport); the TRY holds only the cast
     DATA app TYPE REF TO z2ui5_cl_utk_layo_pop.
     TRY.
-        app ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        app ?= client->get_app_prev( ).
       CATCH cx_sy_move_cast_error.
         RETURN.
     ENDTRY.

@@ -331,8 +331,7 @@ CLASS z2ui5_cl_asc_app_lock IMPLEMENTATION.
         RETURN.
       ENDIF.
       INSERT ls_lock INTO TABLE lt_lock.
-      " highest position first, so a deletion below keeps the next valid
-      INSERT lv_tabix INTO lt_tabix INDEX 1.
+      INSERT lv_tabix INTO TABLE lt_tabix.
     ENDLOOP.
 
     IF lt_lock IS INITIAL.
@@ -345,6 +344,7 @@ CLASS z2ui5_cl_asc_app_lock IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " highest position first, so a deletion keeps the positions below valid
     SORT lt_tabix DESCENDING.
     LOOP AT lt_tabix INTO lv_tabix.
       DELETE mt_row INDEX lv_tabix.

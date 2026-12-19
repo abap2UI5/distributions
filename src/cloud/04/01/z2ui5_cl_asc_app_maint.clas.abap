@@ -584,7 +584,7 @@ DATA key_set     TYPE temp11.
 
     IF ms_transport IS INITIAL.
 
-      mv_ucomm_tmp = client->get( )-event.
+      mv_ucomm_tmp = client->get_event( ).
       client->nav_app_call( z2ui5_cl_utk_pop_show_tr=>factory( ) ).
 
     ELSE.
@@ -1003,7 +1003,7 @@ DATA key_set     TYPE temp11.
 
     IF ms_transport IS INITIAL.
 
-      mv_ucomm_tmp = client->get( )-event.
+      mv_ucomm_tmp = client->get_event( ).
       client->nav_app_call( z2ui5_cl_utk_pop_show_tr=>factory( ) ).
 
     ELSE.
@@ -1776,9 +1776,7 @@ DATA state_snapshot TYPE temp13.
         DATA index TYPE i.
         DATA line LIKE LINE OF mo_layout->ms_layout-t_layout.
         DATA subcol LIKE LINE OF layout->t_sub_col.
-          DATA temp37 LIKE sy-subrc.
             FIELD-SYMBOLS <temp38> LIKE LINE OF mo_layout->ms_layout-t_layout.
-            DATA temp39 LIKE sy-tabix.
           DATA column TYPE string.
       DATA cell TYPE string.
     ASSIGN mt_table->* TO <tab>.
@@ -1876,17 +1874,8 @@ DATA state_snapshot TYPE temp13.
 
           " a subcolumn that names no position keeps the previous one
 
-          READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = subcol-fname TRANSPORTING NO FIELDS.
-          temp37 = sy-subrc.
-          IF temp37 = 0.
-
-
-            temp39 = sy-tabix.
-            READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = subcol-fname ASSIGNING <temp38>.
-            sy-tabix = temp39.
-            IF sy-subrc <> 0.
-              ASSERT 1 = 0.
-            ENDIF.
+          READ TABLE mo_layout->ms_layout-t_layout WITH KEY fname = subcol-fname ASSIGNING <temp38>.
+          IF sy-subrc = 0.
             line = <temp38>.
           ENDIF.
 
@@ -2132,28 +2121,14 @@ DATA state_snapshot TYPE temp13.
   METHOD row_select.
 
     DATA lt_arg TYPE string_table.
-    DATA temp46 LIKE sy-subrc.
     DATA ls_arg LIKE LINE OF lt_arg.
-    FIELD-SYMBOLS <temp17> LIKE LINE OF lt_arg.
-    DATA temp18 LIKE sy-tabix.
     DATA read_only LIKE ms_config-read_only.
-    lt_arg = client->get( )-t_event_arg.
 
-    READ TABLE lt_arg INDEX 1 TRANSPORTING NO FIELDS.
-    temp46 = sy-subrc.
-    IF NOT temp46 = 0.
+    lt_arg = client->get( )-t_event_arg.
+    READ TABLE lt_arg INTO ls_arg INDEX 1.
+    IF sy-subrc <> 0.
       RETURN.
     ENDIF.
-
-
-
-    temp18 = sy-tabix.
-    READ TABLE lt_arg INDEX 1 ASSIGNING <temp17>.
-    sy-tabix = temp18.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    ls_arg = <temp17>.
 
     " the row is shown in any case - read-only while another user edits
     " the table (edit_lock has said who)
@@ -2320,7 +2295,7 @@ DATA state_snapshot TYPE temp13.
           DATA temp5 TYPE xsdboolean.
           FIELD-SYMBOLS <tab_edit> TYPE data.
           FIELD-SYMBOLS <tab_edit_tmp> TYPE data.
-    CASE client->get( )-event.
+    CASE client->get_event( ).
 
       WHEN 'BACK'.
 
@@ -2900,7 +2875,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
     TRY.
 
 
-        temp63 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        temp63 ?= client->get_app_prev( ).
 
         app = temp63.
 
@@ -2947,7 +2922,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
     TRY.
         " War es das Layout?
 
-        temp64 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        temp64 ?= client->get_app_prev( ).
 
         app = temp64.
 
@@ -2983,14 +2958,14 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
       RETURN.
     ENDIF.
 
-    CASE client->get( )-event.
+    CASE client->get_event( ).
       WHEN 'TRANSPORT_ALL'.
 
         transport_all( ).
 
       WHEN 'TRANSPORT_CHANGE'.
 
-        mv_ucomm_tmp = client->get( )-event.
+        mv_ucomm_tmp = client->get_event( ).
         client->nav_app_call( z2ui5_cl_utk_pop_show_tr=>factory( ) ).
 
     ENDCASE.
@@ -3260,7 +3235,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
 
     TRY.
 
-        temp67 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        temp67 ?= client->get_app_prev( ).
 
         app = temp67.
 
@@ -3412,7 +3387,7 @@ url = client->get( )-s_config-search ) INTO TABLE temp61.
   METHOD on_event_table_input.
       DATA table TYPE string.
 
-    IF client->get( )-event = `TABLE_OPEN`.
+    IF client->get_event( ) = `TABLE_OPEN`.
 
 
       table = to_upper( condense( mv_table_input ) ).

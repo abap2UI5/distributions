@@ -29,9 +29,10 @@ CLASS z2ui5_cl_asc_app_numrange DEFINITION
         to_number   TYPE string,
         current     TYPE string,
         external    TYPE string,
-        "! the share of the interval given, 0 to 100 - empty for an external
-        "! or alphanumeric interval
+        "! the share of the interval given, 0 to 100 - 0 for an external or
+        "! alphanumeric interval, which has no share
         used        TYPE i,
+        "! the share as the list shows it (`25 %`) - empty where there is none
         used_text   TYPE string,
         "! the ValueState of the share: Error from 90 %, Warning from 70 %
         state       TYPE string,

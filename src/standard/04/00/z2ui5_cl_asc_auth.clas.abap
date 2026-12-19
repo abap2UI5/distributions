@@ -107,9 +107,10 @@ CLASS z2ui5_cl_asc_auth DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    "! the default for an import into a table on Standard ABAP: a table of
-    "! the customer (customer_only), and the change authorization SM30 asks
-    "! for
+    "! the default for a table written on Standard ABAP - an import of the
+    "! table transfer (customer_only: a table of the customer only) and a
+    "! table of the mass transport (any table) - and the change
+    "! authorization SM30 asks for
     METHODS check_table_change
       IMPORTING
         !object        TYPE string

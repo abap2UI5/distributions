@@ -359,9 +359,7 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
       DATA lr_all LIKE REF TO temp24.
       DATA lv_field LIKE LINE OF fields.
         DATA lv_name TYPE string.
-        DATA temp25 LIKE sy-subrc.
           FIELD-SYMBOLS <temp26> LIKE LINE OF lt_all.
-          DATA temp27 LIKE sy-tabix.
     FIELD-SYMBOLS <line> TYPE ANY.
       FIELD-SYMBOLS <target> TYPE any.
     lt_all = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ).
@@ -382,17 +380,8 @@ CLASS z2ui5_cl_asc_file IMPLEMENTATION.
 
         lv_name = to_upper( lv_field ).
 
-        READ TABLE lt_all WITH KEY name = lv_name TRANSPORTING NO FIELDS.
-        temp25 = sy-subrc.
-        IF temp25 = 0.
-
-
-          temp27 = sy-tabix.
-          READ TABLE lt_all WITH KEY name = lv_name ASSIGNING <temp26>.
-          sy-tabix = temp27.
-          IF sy-subrc <> 0.
-            ASSERT 1 = 0.
-          ENDIF.
+        READ TABLE lt_all WITH KEY name = lv_name ASSIGNING <temp26>.
+        IF sy-subrc = 0.
           INSERT <temp26> INTO TABLE lt_comp.
         ENDIF.
       ENDLOOP.

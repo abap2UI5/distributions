@@ -521,11 +521,11 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
   METHOD on_event.
 
     " read-only: the popup only closes - whatever else a request asks for
-    IF mv_read_only = abap_true AND client->get( )-event <> 'POPUP_CLOSE'.
+    IF mv_read_only = abap_true AND client->get_event( ) <> 'POPUP_CLOSE'.
       RETURN.
     ENDIF.
 
-    CASE client->get( )-event.
+    CASE client->get_event( ).
 
       WHEN 'POPUP_DELETE'.
 
@@ -868,123 +868,57 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
   METHOD call_popup_f4.
 
     FIELD-SYMBOLS <row> TYPE any.
-
-    DATA lt_arg TYPE string_table.
-    DATA temp17 TYPE string.
-    DATA temp18 TYPE string.
-    DATA temp19 LIKE sy-subrc.
-    DATA temp20 LIKE sy-subrc.
-    DATA dfies LIKE LINE OF mt_dfies.
-    FIELD-SYMBOLS <temp13> LIKE LINE OF mt_dfies.
-    DATA temp14 LIKE sy-tabix.
     FIELD-SYMBOLS <value_struc> TYPE any.
-    DATA temp21 TYPE string.
-    lt_arg = client->get( )-t_event_arg.
+    DATA lv_value TYPE string.
 
+    mv_f4_fname = client->get_event_arg( ).
 
-    CLEAR temp17.
-
-    READ TABLE lt_arg INTO temp18 INDEX 1.
-    IF sy-subrc = 0.
-      temp17 = temp18.
-    ENDIF.
-    mv_f4_fname = temp17.
-
-
-
-    temp20 = sy-subrc.
     READ TABLE mt_dfies WITH KEY fieldname = mv_f4_fname TRANSPORTING NO FIELDS.
-    temp19 = sy-subrc.
-    sy-subrc = temp20.
-    IF NOT temp19 = 0.
+    IF sy-subrc <> 0.
       " no field named by the event - nothing to help with
       RETURN.
     ENDIF.
 
-
-
-    temp14 = sy-tabix.
-    READ TABLE mt_dfies WITH KEY fieldname = mv_f4_fname ASSIGNING <temp13>.
-    sy-tabix = temp14.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    dfies = <temp13>.
-
     ASSIGN ms_data_row->* TO <row>.
 
-    ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
+    ASSIGN COMPONENT mv_f4_fname OF STRUCTURE <row> TO <value_struc>.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
 
-
-    temp21 = <value_struc>.
+    lv_value = <value_struc>.
     client->nav_app_call( z2ui5_cl_utk_pop_val_help=>factory( i_table = mv_tabname
-                                                            i_fname = mv_f4_fname
-                                                            i_value = temp21 ) ).
+                                                              i_fname = mv_f4_fname
+                                                              i_value = lv_value ) ).
 
   ENDMETHOD.
 
   METHOD call_popup_shlp.
 
     FIELD-SYMBOLS <row> TYPE any.
-
-    DATA lt_arg TYPE string_table.
-    DATA temp22 TYPE string.
-    DATA temp23 TYPE string.
-    DATA temp24 LIKE sy-subrc.
-    DATA temp25 LIKE sy-subrc.
-    DATA dfies LIKE LINE OF mt_dfies.
-    FIELD-SYMBOLS <temp15> LIKE LINE OF mt_dfies.
-    DATA temp16 LIKE sy-tabix.
     FIELD-SYMBOLS <value_struc> TYPE any.
-    DATA temp26 TYPE string.
-    lt_arg = client->get( )-t_event_arg.
+    DATA lv_value TYPE string.
 
+    mv_shlpfield = client->get_event_arg( ).
 
-    CLEAR temp22.
-
-    READ TABLE lt_arg INTO temp23 INDEX 1.
-    IF sy-subrc = 0.
-      temp22 = temp23.
-    ENDIF.
-    mv_shlpfield = temp22.
-
-
-
-    temp25 = sy-subrc.
     READ TABLE mt_dfies WITH KEY fieldname = mv_shlpfield TRANSPORTING NO FIELDS.
-    temp24 = sy-subrc.
-    sy-subrc = temp25.
-    IF NOT temp24 = 0.
+    IF sy-subrc <> 0.
       " no field named by the event - nothing to help with
       RETURN.
     ENDIF.
 
-
-
-    temp16 = sy-tabix.
-    READ TABLE mt_dfies WITH KEY fieldname = mv_shlpfield ASSIGNING <temp15>.
-    sy-tabix = temp16.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    dfies = <temp15>.
-
     ASSIGN ms_data_row->* TO <row>.
 
-    ASSIGN COMPONENT dfies-fieldname OF STRUCTURE <row> TO <value_struc>.
+    ASSIGN COMPONENT mv_shlpfield OF STRUCTURE <row> TO <value_struc>.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
 
-
-    temp26 = <value_struc>.
+    lv_value = <value_struc>.
     client->nav_app_call( z2ui5_cl_utk_pop_shlp=>factory( i_table = mv_tabname
-                                                             i_fname = mv_shlpfield
-                                                             i_value = temp26
-                                                             i_data  = ms_data_row )   ).
+                                                          i_fname = mv_shlpfield
+                                                          i_value = lv_value
+                                                          i_data  = ms_data_row ) ).
 
   ENDMETHOD.
 
@@ -1083,7 +1017,7 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
     TRY.
         " War es die F4 Hilfe?
 
-        temp27 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        temp27 ?= client->get_app_prev( ).
 
         app = temp27.
 
@@ -1132,7 +1066,7 @@ CLASS z2ui5_cl_asc_pop_edit IMPLEMENTATION.
     TRY.
         " War es die Such-Hilfe?
 
-        temp30 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+        temp30 ?= client->get_app_prev( ).
 
         app = temp30.
 
