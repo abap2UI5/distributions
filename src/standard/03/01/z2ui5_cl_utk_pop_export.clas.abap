@@ -444,7 +444,7 @@ z2ui5_cl_utk_util_context=>conv_encode_x_base64( lv_xlsx ).
       RETURN.
     ENDIF.
 
-    CASE client->get( )-event.
+    CASE client->get_event( ).
 
       " raised by the start_timer follow-up action of on_confirm( )
       WHEN `CALLBACK_DOWNLOAD`.
