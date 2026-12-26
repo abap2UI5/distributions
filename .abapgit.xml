@@ -2,9 +2,9 @@
 <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
  <asx:values>
   <DATA>
-   <NAME>abap2UI5 distributions - main is not to be pulled, choose a delivery branch</NAME>
+   <NAME>abap2UI5</NAME>
    <MASTER_LANGUAGE>E</MASTER_LANGUAGE>
-   <STARTING_FOLDER>/pull-a-delivery-branch-not-main/</STARTING_FOLDER>
+   <STARTING_FOLDER>/src/</STARTING_FOLDER>
    <FOLDER_LOGIC>PREFIX</FOLDER_LOGIC>
   </DATA>
  </asx:values>
