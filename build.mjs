@@ -87,7 +87,9 @@ const ADDONS = COMPONENTS.slice(1);
 const TOOLING = [
   ".github/abaplint/rename.jsonc",
   ".github/scripts/rename-literal-gate.mjs",
+  ".github/scripts/lib/invoked-directly.mjs",
   ".github/scripts/lib/walk.mjs",
+  "tools/app2abap/ui5-namespace.js",
   "tools/bsp_rename/rename-bsp.mjs",
   "LICENSE",
   ".abapgit.xml",
@@ -336,6 +338,9 @@ const staged = (c) => `a${c.folder}`;
 function stage(variant, work) {
   rmSync(work, { recursive: true, force: true });
   cpSync(join(here, "upstream"), work, { recursive: true });
+  // abap2UI5's .js files are CommonJS; without a package.json of its own the
+  // checkout inherits "type": "module" from this repository
+  writeFileSync(join(work, "package.json"), `${JSON.stringify({ private: true })}\n`);
   cpSync(join(here, "src", variant, CORE.folder), join(work, "src"), { recursive: true });
   for (const c of ADDONS) cpSync(join(here, "src", variant, c.folder), join(work, "src", staged(c)), { recursive: true });
   return work;
